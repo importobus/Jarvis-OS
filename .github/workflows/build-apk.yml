@@ -68,7 +68,7 @@ jobs:
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           CERT_OUT=$("$APKSIGNER" verify --print-certs _build_src/app/build/outputs/apk/release/app-release.apk)
           echo "$CERT_OUT"
-          ACTUAL_SHA256=$(echo "$CERT_OUT" | grep -m1 "Signer #1 certificate SHA-256 digest:" | awk '{print $NF}' | tr '[:upper:]' '[:lower:]')
+          ACTUAL_SHA256=$(echo "$CERT_OUT" | grep -m1 "certificate SHA-256 digest:" | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
           echo "Actual SHA-256: $ACTUAL_SHA256"
           if [ -n "$EXPECTED_CERT_SHA256" ]; then
             EXPECTED_CLEAN=$(echo "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
@@ -76,8 +76,7 @@ jobs:
               echo "::error::Certificate SHA-256 mismatch!"
               exit 1
             fi
-          else
-            echo "::notice::Save as EXPECTED_CERT_SHA256 secret: $ACTUAL_SHA256"
+            echo "Certificate SHA-256 verified OK."
           fi
 
       - name: Upload Release APK Artifact
