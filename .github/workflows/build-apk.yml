@@ -12,10 +12,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Extract latest JARVIS ZIP
         run: |
-          ZIP=$(find . -maxdepth 1 -type f -iname "jarvis-*.zip" -printf "%T@ %p\n" | sort -nr | head -n 1 | cut -d' ' -f2-)
+          ZIP=$(for f in jarvis-*.zip; do
+            [ -f "$f" ] || continue
+            ts=$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)
+            echo "$ts $f"
+          done | sort -k1,1nr -k2,2Vr | head -n 1 | cut -d' ' -f2-)
           if [ -z "$ZIP" ]; then
             echo "::error::No jarvis-*.zip file found in repository root!"
             exit 1
@@ -31,10 +37,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Gradle 8.7
+      - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: '9.6.0'
 
       - name: Accept Android SDK Licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -52,14 +58,14 @@ jobs:
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/jarvis-release.jks"
 
-      - name: Build Signed Release APK
+      - name: Run Unit Tests & Build Signed Release APK
         working-directory: _build_src
         env:
           JARVIS_KEYSTORE_PATH: ${{ runner.temp }}/jarvis-release.jks
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK Signature Fingerprint (apksigner)
         env:
@@ -82,6 +88,6 @@ jobs:
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-v0.3-probe-release-apk
+          name: jarvis-v2.9.0-corec7-release-apk
           path: _build_src/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
