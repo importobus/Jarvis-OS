@@ -205,6 +205,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val wasSleeping = (currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0)
         currentFpsTier = tier
         if (tier == Cp07FpsTier.STATIC_SLEEP_0) {
+            _coreRenderer?.stopLivingDynamics()
             runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         } else if (wasSleeping && attached && !paused && rendererInitialized) {
             runOnUiThread {
@@ -216,6 +217,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun release() {
+        _coreRenderer?.stopLivingDynamics()
         paused = true
         attached = false
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
