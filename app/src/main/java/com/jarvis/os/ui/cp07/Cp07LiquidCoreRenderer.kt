@@ -332,6 +332,12 @@ class Cp07LiquidCoreRenderer(
         val nucX = px + kotlin.math.cos(t * 1.3f) * 0.14f
         val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
 
+        val livingFrame = synchronized(lock) {
+            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+        }
+        val daughter = livingFrame.children.firstOrNull()
+        val daughterScale = pRadScale
+
         GLES30.glUniform2f(uRes, viewportW.toFloat(), viewportH.toFloat())
         GLES30.glUniform1f(uTime, t)
         GLES30.glUniform1f(uMat, Cp07UniformMath.normalizedMaterialFactor(state))
@@ -339,11 +345,6 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uPRad, pRadScale * livingFrame.parentRadius)
         GLES30.glUniform2f(uPillSize, islandW, islandH)
         GLES30.glUniform1f(uPillBlend, blend)
-        val livingFrame = synchronized(lock) {
-            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
-        }
-        val daughter = livingFrame.children.firstOrNull()
-        val daughterScale = pRadScale
         GLES30.glUniform2f(uCPos,
             px + (daughter?.x ?: 0f) * daughterScale,
             py + (daughter?.y ?: 0f) * daughterScale)
