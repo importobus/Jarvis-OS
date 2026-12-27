@@ -1,0 +1,8 @@
+# R06 — Time & Reminder Reliability (partial)
+Base: R05_DEVICE_FOUNDATION. Source changes: 8 modified Kotlin files + QuickReminderParser.kt. No source deleted. No redesign, no CP07 or Gemini Live changes. Historical APKs are NOT R06.
+
+Implemented: persistent staged battery latch (SharedPreferences); deterministic relative Arabic/English reminder parser preserving original title, Arabic/Persian digits and bounds; conditional SQLite claim rejects duplicate, cancelled, early and context-only alarm; snooze only DONE, max six; explicit timed reminders no longer suppressed by routine toggle; silent delivery during quiet/call/driving; unique PendingIntent URI and tagged notifications; reschedule timed reminders on clock/timezone changes; truthful quick-sheet feedback. No new schema.
+
+Evidence: 23 R06 Kotlin checks, 24 R05 regression checks, 11 source-extracted SQLite predicate checks. Android compilation and device delivery NOT verified. Existing 430 JVM suite not rerun. Claim-before-notification can lose delivery on process crash or blocked notification permission; exact alarms may be inexact without permission; persistence uses apply() and abrupt kill can lose latch; old untagged notifications may remain; absolute timestamp semantics retained across timezone changes. Context reminder delivery and recurrence not completed. Existing scheduler does not guarantee notification receipt. No full Time Studio, timers, generic rules or personality integration yet.
+
+Next: compile Android with Gemini, validate permissions, delivery journal/recovery, recurring alarms, countdown/stopwatch, settings and Smart Rules. Read master/R06/ledger.json and evidence/diff.json; keep prior backlog. Run bash master/R06/run_checks.sh and python master/R06/check_sql.py from root.

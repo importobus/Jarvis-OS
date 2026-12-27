@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V233HardeningAndFeaturesTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.874Z" hostname="59aa81bd3017" time="0.024">
+  <properties/>
+  <testcase name="humanGestureEngine_computeVoiceCancelDirection_matchesLayoutDirection" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.002"/>
+  <testcase name="voiceEngineRouter_selectSttChain_offlineExcludesGeminiLive" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.0"/>
+  <testcase name="jarvisNotificationService_normalizeArabicDigits_convertsArabicIndic" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.0"/>
+  <testcase name="waCommerceController_scoreBuyingIntent_classifiesArabicQueries" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="humanGestureEngine_clampXOutsideEdgeZones_respects48dpMargin" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.002"/>
+  <testcase name="ambientCompanionEngine_scrubPrivacyForBuffer_scrubsOtpPhoneAndTruncates" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="waSelectorConfig_isBlockedSafetyText_distinguishesDisplayFromBlockedTerms" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.006"/>
+  <testcase name="humanGestureEngine_cubicBezier_endpoints" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="currencyAndUnitParser_convertToYerAndApplyMargin" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="currencyAndUnitParser_extractPrices_parsesRmbAndUsd" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.003"/>
+  <testcase name="jarvisDb_containsWholeToken_matchesExactWordBoundary" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.0"/>
+  <testcase name="voiceEngineRouter_selectSttChain_onlineIncludesGeminiLive" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="arabicTtsNormalizer_splitForTts_splitsLongTextWithoutDataLoss" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.002"/>
+  <testcase name="humanGestureEngine_resolveLongPressDurationMs_withinHumanRange" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.002"/>
+  <testcase name="workVaultRepository_isSafeFileName_blocksTraversalAndEmpty" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="humanGestureEngine_easeInOutQuint_endpointsAndMidpoint" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.001"/>
+  <testcase name="humanGestureEngine_computeSwipeToReplyVector_directionAndSafeEdges" classname="com.jarvis.os.V233HardeningAndFeaturesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

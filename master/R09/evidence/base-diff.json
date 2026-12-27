@@ -1,0 +1,21 @@
+{
+  "base": "JARVIS_OS_V3_R08_SOURCE_ONLY.zip",
+  "sha256": "e40427c281513912ddb19a9470e180accbbc9a0df7f7d526aacace73d5bd279c",
+  "modified": [
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/java/com/jarvis/os/ActionEngine.kt",
+    "app/src/main/java/com/jarvis/os/AlarmReceiver.kt",
+    "app/src/main/java/com/jarvis/os/BootReceiver.kt",
+    "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "app/src/main/java/com/jarvis/os/MainActivity.kt",
+    "app/src/main/java/com/jarvis/os/SchedulerManager.kt",
+    "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt",
+    "app/src/test/java/com/jarvis/os/V280AutoReplySupplierAndUiTest.kt"
+  ],
+  "added_source": [
+    "app/src/test/java/com/jarvis/os/R09WindowInteractionTest.kt",
+    "app/src/main/java/com/jarvis/os/ReminderDelivery.kt"
+  ],
+  "missing": []
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.AppSelectorRegistryTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:03.185Z" hostname="803f5163f519" time="0.2">
+  <properties/>
+  <testcase name="parseRejectsInvalidOrWrongSchemaJson" classname="com.jarvis.os.AppSelectorRegistryTest" time="0.014"/>
+  <testcase name="builtInStarterProfiles_coverAllEightAppsWithSafeLocators" classname="com.jarvis.os.AppSelectorRegistryTest" time="0.151"/>
+  <testcase name="proposeProfileFromUiMap_detectsModifiedDiffAgainstExisting" classname="com.jarvis.os.AppSelectorRegistryTest" time="0.022"/>
+  <testcase name="proposeProfileFromUiMap_classifiesSlotsAndFiltersBlockedTerms" classname="com.jarvis.os.AppSelectorRegistryTest" time="0.002"/>
+  <testcase name="roundTripSerializeAndParseProfile" classname="com.jarvis.os.AppSelectorRegistryTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

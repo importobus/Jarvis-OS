@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.WorkspacePolicyTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:14.353Z" hostname="cd740528c6bd" time="0.002">
+  <properties/>
+  <testcase name="narrowWindow" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="staleIndices" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="outcomes" classname="com.jarvis.os.WorkspacePolicyTest" time="0.001"/>
+  <testcase name="cursorKeepsBody" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="differencesPreserveOrder" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="rejectOffscreen" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="approval" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <testcase name="reversedSelection" classname="com.jarvis.os.WorkspacePolicyTest" time="0.001"/>
+  <testcase name="splitWindow" classname="com.jarvis.os.WorkspacePolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

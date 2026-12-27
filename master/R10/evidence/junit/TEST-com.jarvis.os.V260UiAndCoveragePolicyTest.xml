@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V260UiAndCoveragePolicyTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.911Z" hostname="cd740528c6bd" time="0.012">
+  <properties/>
+  <testcase name="dedup_emptyOrBlankText_alwaysDropped" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="dedup_maxVisibleBubblesCap_evictsOldestAtFour" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="dedup_duplicateAfterWindowExpires_isAllowed" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_batteryOptExemptFalse_aloneYieldsWarningNotHealthy" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.002"/>
+  <testcase name="dedup_whitespaceAndTrimNormalization_matchesDuplicate" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_thermalHardStop_47C_overridesChargingAndExemption" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="back_cp07OpenOnNonHomeTab_closesCp07BeforeSwitchingTab" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="health_lowVoltageOnly_3500mV_atHighPct_triggersCritical" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="back_negativeOrOutOfBoundsTabIndex_normalizesSafely" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_chargingAtSafeMetrics_returnsHealthyGreen" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="dedup_userBubbleSameCommand_isNeverSuppressedByAssistantRule" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="back_cp07ClosedOnHomeTab_returnsExit" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_thermalWarning_43_5C_whileDischarging_notGreen" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="shadowDeal_detectStaleLoops_ordersByMostOverdueAndIgnoresClosed" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_criticalScreenshotCase_5pct_3330mV_43_5C_neverGreen" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.004"/>
+  <testcase name="nls_cleanGroupTitle_stripsArabicAndEnglishMessageCounts" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="shadowDeal_isClosedTrueOnlyForClosedAndLost" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="nls_isTwinHandle_distinguishesPrimaryVsTwin" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="health_invalidVoltageSentinel_0mV_doesNotFalseAlarm" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="back_cp07OpenOnHomeTab_returnsCloseCp07" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="back_cp07ClosedOnNonHomeTab_returnsGoHome" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="dedup_duplicateAssistantBubbleWithinWindow_isDropped" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <testcase name="nls_normalizeArabicDigits_convertsIndicAndPersianDigitsForOtpGuard" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.001"/>
+  <testcase name="shadowDeal_formatDynamicIslandReminder_formatsBrandAndYerPrice" classname="com.jarvis.os.V260UiAndCoveragePolicyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,38 @@
+{
+  "app/src/test/java/com/jarvis/os/WorkspacePolicyTest.kt": {
+    "r01": null,
+    "r02": "5d91a4ebe46d89c10362bac139ef96a2e0bd88ff58caa85937c25ae7af13d1d3"
+  },
+  "app/src/main/res/layout/activity_main.xml": {
+    "r01": "064b92bdae93345961b13315f273e70b6fd83bbb924e60d29568a16a7f1fda46",
+    "r02": "da79e5a3a8722169ace963901f4c0154094db2a776507c8cfbffd29b785a3917"
+  },
+  "app/src/main/java/com/jarvis/os/ActionEngine.kt": {
+    "r01": "a3dd097b88415446ded0465dc4f42be58854c57bccac374ce73a70e047dd1b26",
+    "r02": "8ea9041c57431f0adbde17db4440bfa8f992d93279247beffe4002421e8950bb"
+  },
+  "app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt": {
+    "r01": "4a205b63993ac7043a773cfb0c0eb833b3ad9fa4e9c1965863c191ee04e4f2a3",
+    "r02": "f51b5a658e16206c9cc76b39550de899d89cd9ae00f703bfa794c22bc603a119"
+  },
+  "app/src/main/java/com/jarvis/os/WakeWordMonitor.kt": {
+    "r01": "e988ff7bfbcdb37ca78758a784951424a8dba3db9fb12335aee1b157a7ecb90d",
+    "r02": "b9d98e21a4b63dc6bba358c223ec803afc809fa67da06857dc40f566f6249ef8"
+  },
+  "app/src/main/java/com/jarvis/os/SessionWorkspace.kt": {
+    "r01": null,
+    "r02": "c51c8522bae5e6129725d697740764806540458af7af1a893a143f9a583e611a"
+  },
+  "app/src/main/java/com/jarvis/os/UnifiedLocalSearchSheet.kt": {
+    "r01": "6d9e9a34b1909ba8d0106be2fe8b33a3f7236f727822a9442b77bf5d1274394a",
+    "r02": "cc42e02bd8992f1cb91563b932bbaad2fdfae8be13252a1e6bdde06c3f63713c"
+  },
+  "app/src/main/java/com/jarvis/os/WorkspacePolicy.kt": {
+    "r01": null,
+    "r02": "c6a8d5591cf9fccbb4e4a572603d312f806a0b25e69ca42b358ae9432835d5e7"
+  },
+  "app/src/main/java/com/jarvis/os/MainActivity.kt": {
+    "r01": "05053f9d899bc0ff8b23c6ae6797b8698c8b11769531ea4d47de95f4d505914d",
+    "r02": "62ad05a702d3427c4ef6dba3caf4f113065adc9f55907b747fe45f993efb6275"
+  }
+}

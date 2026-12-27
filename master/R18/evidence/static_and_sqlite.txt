@@ -1,0 +1,10 @@
+R18 HOST & STATIC VERIFICATION (no kotlinc/gradle/Android SDK in VM)
+handoff/04_TEST_SQLITE_SCHEMA.py exit=0: PASS — SQLite v7 recipe tables, unique recipe_id, states and interrupted checkpoint. Schema-only test, not Android runtime.
+master/R15/check_sql.py exit=0: PASS 6 SQLite checks
+R18 LIKE ESCAPE '!' SQLite check: PASS 3 assertions
+Protected files: 20/20 byte-identical
+MainActivity.kt lines: 565
+Layouts: 6
+Global cookie purge hits: 0
+Whisper port 8081 preserved: YES
+LOCAL_USER_APPROVED preserved: YES

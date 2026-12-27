@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>JARVIS OS — LIQUID CORE CP07</title>
+  <style>
+    :root {
+      --bg: #030509;
+      --panel: rgba(11, 15, 24, 0.90);
+      --panel-soft: rgba(15, 21, 34, 0.84);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-hi: rgba(255, 255, 255, 0.24);
+      --text: #eef3fa;
+      --muted: #8b9bb4;
+      --accent: #93c5fd;
+      --ok: #5eead4;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background: radial-gradient(circle at 50% 42%, #0b1120 0%, #05070d 55%, #020306 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .phone-context.studio-only { pointer-events: none; visibility: hidden; opacity: 0; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 360px) { .dock { padding: 7px; } .btn-row { gap: 3px; } .state-row { gap: 2px; } button { font-size: 9.5px; } }
+    @media (max-height: 590px) {
+      .phone-context { padding-top: calc(43px + var(--sat)); padding-bottom: calc(138px + var(--sab)); }
+      .ctx-card { padding: 5px 8px; }
+      .ctx-stack { gap: 4px; }
+      .ctx-row-2 { gap: 4px; }
+      .dock { gap: 4px; padding: 6px 8px; }
+      .dock button { padding-top: 5px; padding-bottom: 5px; }
+    }
+
+    /* ==================== LIVE MOBILE CONTEXT LAYER (SIMULATED ADAPTER) ==================== */
+    .phone-context {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(58px + var(--sat)) calc(12px + var(--sar)) calc(176px + var(--sab)) calc(12px + var(--sal));
+      pointer-events: none;
+      z-index: 5;
+      transition: opacity 0.2s ease;
+    }
+
+    .ctx-stack {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .ctx-card {
+      pointer-events: auto;
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: right;
+      cursor: pointer;
+      transition: border-color 0.16s ease, transform 0.12s ease, background 0.16s ease;
+    }
+    .ctx-card:active { transform: scale(0.975); }
+    .ctx-card.hit-ok { border-color: rgba(94, 234, 212, 0.78); background: rgba(13, 36, 38, 0.88); }
+    .ctx-card.hit-info { border-color: rgba(147, 197, 253, 0.78); background: rgba(16, 28, 48, 0.88); }
+    .ctx-card.hit-err { border-color: rgba(248, 113, 113, 0.78); background: rgba(42, 16, 20, 0.88); }
+
+    .ctx-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ctx-title { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ctx-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ctx-pill {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ctx-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .live-banner {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 420px;
+      margin: auto auto 0;
+      padding: 8px 11px;
+      border-radius: 13px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .live-banner.show { opacity: 1; transform: translateY(0); }
+    .banner-btns { display: flex; gap: 5px; flex-shrink: 0; }
+    .banner-btns button { padding: 4px 8px; font-size: 10.5px; border-radius: 8px; }
+
+    /* ==================== TRANSPARENT WEBGL2 STAGE & DEBUG OVERLAY ==================== */
+    #touch-surface {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #gl-canvas, #debug-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #debug-canvas { z-index: 12; }
+
+    /* ==================== TOP HUD (64px LEFT CLEARANCE FOR MOBILE CANVAS X) ==================== */
+    .hud-top {
+      position: fixed;
+      top: calc(10px + var(--sat));
+      left: calc(64px + var(--sal));
+      right: calc(12px + var(--sar));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 25;
+    }
+    .brand-chip, .fps-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      box-shadow: 0 0 8px rgba(226, 232, 240, 0.5);
+    }
+    .fps-chip { font-variant-numeric: tabular-nums; color: var(--muted); direction: ltr; }
+    .fps-chip strong { color: var(--ok); font-weight: 600; }
+
+    /* ==================== COMPACT MOBILE-FIRST CONTROL DOCK ==================== */
+    .dock-wrap {
+      position: fixed;
+      left: calc(10px + var(--sal));
+      right: calc(10px + var(--sar));
+      bottom: calc(10px + var(--sab));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 25;
+    }
+    .dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    .phase-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .phase-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phase-sub { color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; direction: ltr; white-space: nowrap; }
+    .progress-track { width: 100%; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #94a3b8, #f8fafc); }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr 0.8fr 0.7fr 0.75fr;
+      gap: 5px;
+    }
+    .state-row {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .state-row::-webkit-scrollbar { display: none; }
+    .state-row button { flex: 1 0 auto; padding: 6px 7px; }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 10.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+    }
+    button:active { transform: scale(0.95); }
+    button.primary { background: rgba(226, 232, 240, 0.15); border-color: rgba(226, 232, 240, 0.34); }
+    button.active { background: rgba(147, 197, 253, 0.18); border-color: rgba(147, 197, 253, 0.56); color: #f0f9ff; }
+    button.state-btn { font-size: 10px; color: var(--muted); }
+    button.state-btn.active { color: var(--text); }
+
+    .fallback-msg {
+      position: fixed; inset: 0; display: none; place-items: center;
+      padding: 24px; text-align: center; color: var(--muted); z-index: 60; background: var(--bg);
+    }
+
+    /* ==================== EXTENDED MOTION INSPECTOR (CP07) ==================== */
+    #motion-toggle {
+      position: fixed;
+      top: calc(52px + var(--sat));
+      left: calc(12px + var(--sal));
+      z-index: 30;
+      padding: 7px 11px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      font-size: 11.5px;
+    }
+    #motion-inspector {
+      position: fixed;
+      z-index: 35;
+      left: calc(10px + var(--sal));
+      right: calc(10px + var(--sar));
+      top: calc(90px + var(--sat));
+      max-width: 420px;
+      max-height: calc(100dvh - 200px - var(--sat) - var(--sab));
+      overflow-y: auto;
+      margin-inline: auto;
+      padding: 11px;
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      background: rgba(9, 14, 24, 0.97);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      direction: ltr;
+    }
+    #motion-inspector[hidden] { display: none; }
+    .motion-head { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; margin-bottom: 8px; gap: 6px; }
+    .motion-head button { padding: 4px 8px; font-size: 10px; }
+    .motion-tools { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+    .motion-tools button { padding: 4px 8px; font-size: 10px; }
+    .motion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 10.5px; color: var(--muted); }
+    .motion-grid strong { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #motion-plot { width: 100%; height: 74px; display: block; margin-top: 8px; border: 1px solid var(--border); border-radius: 9px; background: #060b14; }
+    .motion-timeline {
+      margin-top: 7px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-size: 9.5px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      max-height: 78px;
+      overflow-y: auto;
+      line-height: 1.45;
+    }
+    .motion-note { font-size: 10px; color: var(--muted); margin-top: 6px; direction: rtl; }
+    @media (max-height: 540px) {
+      #motion-inspector { top: calc(44px + var(--sat)); max-height: calc(100dvh - 110px - var(--sat) - var(--sab)); }
+      #motion-toggle { top: calc(8px + var(--sat)); left: calc(8px + var(--sal)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="touch-surface" aria-label="اسحب الكيان أو انقر في أي مكان لتوجيهه"></div>
+
+  <!-- Simulated Mobile Context Overlay (Clearly Labeled Browser Simulation) -->
+  <div class="phone-context" id="phone-context">
+    <div class="ctx-stack">
+      <button class="ctx-card" id="card-wa" data-real="wa">
+        <div class="ctx-main">
+          <span class="ctx-title">WhatsApp · إرسال ملخص لأحمد</span>
+          <span class="ctx-sub">محاكاة نقر إرسال فقط — لا اتصال بواتساب</span>
+        </div>
+        <span class="ctx-pill" id="tag-wa">إرسال</span>
+      </button>
+
+      <div class="ctx-row-2">
+        <button class="ctx-card" id="card-durj" data-real="durj">
+          <div class="ctx-main">
+            <span class="ctx-title">DURJ · سحب تظليل</span>
+            <span class="ctx-sub">محاكاة Drag + ضغط مطوّل</span>
+          </div>
+          <span class="ctx-pill" id="tag-durj">ص 4</span>
+        </button>
+
+        <button class="ctx-card" id="card-listen" data-real="listen">
+          <div class="ctx-main">
+            <span class="ctx-title">استدعاء صوتي</span>
+            <span class="ctx-sub">استجابة صوتية / غشائية</span>
+          </div>
+          <span class="ctx-pill" id="tag-listen">استماع</span>
+        </button>
+      </div>
+
+      <div class="ctx-row-2">
+        <button class="ctx-card" id="card-ambig" data-real="ambig">
+          <div class="ctx-main">
+            <span class="ctx-title">غموض (سارة)</span>
+            <span class="ctx-sub">يتحول لـ ؟ ويطلب التوضيح</span>
+          </div>
+          <span class="ctx-pill" id="tag-ambig">؟</span>
+        </button>
+
+        <button class="ctx-card" id="card-bank" data-real="bank">
+          <div class="ctx-main">
+            <span class="ctx-title">تحويل $5,000</span>
+            <span class="ctx-sub">بوابة موافقة أمان (!)</span>
+          </div>
+          <span class="ctx-pill" id="tag-bank">!</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="live-banner" id="live-banner" role="status">
+      <span id="banner-text">CP07 — محاكاة تفاعلية فقط. لا توجد إجراءات أندرويد فعلية.</span>
+      <div class="banner-btns" id="banner-btns"></div>
+    </div>
+  </div>
+
+  <!-- Transparent WebGL2 Stage + Opt-In Debug Geometry Overlay -->
+  <div id="stage">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="debug-canvas" hidden></canvas>
+  </div>
+
+  <!-- Top HUD (Top-Left cleared 64px for mobile Canvas X button) -->
+  <div class="hud-top">
+    <div class="fps-chip">
+      <strong id="fps-val">—</strong> FPS · <span id="scissor-val">0%</span>
+    </div>
+    <div class="brand-chip">
+      <span>JARVIS · <strong>LIQUID CORE CP07</strong></span>
+      <span class="brand-dot"></span>
+    </div>
+  </div>
+
+  <!-- Compact Control Dock -->
+  <div class="dock-wrap">
+    <div class="dock" role="region" aria-label="التحكم بالكيان">
+      <div class="phase-row">
+        <span class="phase-name" id="phase-label">Idle — سكون عضوي</span>
+        <span class="phase-sub" id="phase-meta">Vol 100% · 1.0x · Balanced</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <div class="btn-row">
+        <button id="btn-cycle" class="primary">▶ دورة</button>
+        <button id="btn-pause">❚❚ إيقاف</button>
+        <button id="btn-cancel">✕ إلغاء</button>
+        <button id="btn-speed" title="تسريع الحركة">1x</button>
+        <button id="btn-world" class="active">جوال</button>
+      </div>
+
+      <div class="state-row">
+        <button class="state-btn" data-state="LISTENING">استماع</button>
+        <button class="state-btn" data-state="THINKING">تفكير</button>
+        <button class="state-btn" data-intent="LONG_PRESS">ضغط مطوّل</button>
+        <button class="state-btn" data-intent="DRAG">سحب</button>
+        <button class="state-btn" data-state="WAITING">انتظار</button>
+        <button class="state-btn" data-state="UNCERTAIN">؟ حيرة</button>
+        <button class="state-btn" data-state="ERROR">! خطأ</button>
+        <button class="state-btn" data-state="SUCCESS">✓ نجاح</button>
+        <button class="state-btn" id="btn-dormant">إخفاء</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="motion-toggle" aria-expanded="false" aria-controls="motion-inspector" title="عرض تشخيص الحركة">⌁ حركة</button>
+  <section id="motion-inspector" aria-label="Motion Inspector" hidden>
+    <div class="motion-head">
+      <strong>Motion Inspector · CP07</strong>
+      <button id="motion-close" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="motion-tools">
+      <button id="btn-tier" title="تبديل مستوى الجودة">Tier: Balanced</button>
+      <button id="btn-debug-geo" title="إظهار هندسة الفيزياء">Debug Geo: Off</button>
+      <button id="btn-kbd-sim" title="محاكاة لوحة المفاتيح للتحقق من تموضع الكيان">Sim Kbd: Off</button>
+    </div>
+    <div class="motion-grid">
+      <span>State / Prev</span><strong id="mi-state">IDLE / IDLE</strong>
+      <span>Reason</span><strong id="mi-reason">INIT</strong>
+      <span>Pos (P / C)</span><strong id="mi-pos">0,0</strong>
+      <span>Vel / Accel</span><strong id="mi-vel">0 / 0</strong>
+      <span>Target Dist</span><strong id="mi-tdist">0</strong>
+      <span>Neck SDF</span><strong id="mi-neck">0</strong>
+      <span>Neck Stability</span><strong id="mi-nstab">0 ms</strong>
+      <span>Separation</span><strong id="mi-release">NONE</strong>
+      <span>Vol Drift (2.5D)</span><strong id="mi-vdrift">0.0%</strong>
+      <span>Merge / Morph</span><strong id="mi-merge">0.00 / 0.00</strong>
+      <span>Contact</span><strong id="mi-contact">UNVERIFIED</strong>
+      <span>Cancel Reason</span><strong id="mi-cancel">NONE</strong>
+      <span>Physics / Render</span><strong id="mi-timing">0.0 / 0.0 ms</strong>
+      <span>Long Frames</span><strong id="mi-long">0</strong>
+    </div>
+    <canvas id="motion-plot" width="320" height="74" aria-label="رسم تغير المسافة والسرعة"></canvas>
+    <div class="motion-timeline" id="mi-timeline">timeline ready...</div>
+    <div class="motion-note">بيانات حية من المحاكاة في المتصفح؛ 2.5D volume proxy تقريبي وليس محاكاة سوائل 3D دقيقة أو قياس Android حقيقي.</div>
+  </section>
+
+  <div class="fallback-msg" id="fallback-msg">WebGL2 غير متوفر في هذا المتصفح.</div>
+
+  <!-- ==================== MODULAR PURE-JS PHYSICS, MOTION DIRECTOR & ANDROID ADAPTER (NODE-TESTABLE) ==================== -->
+  <script id="liquid-core-physics">
+  (function(root) {
+    'use strict';
+
+    const FIXED_DT = 1 / 120;
+    const BASE_RADIUS = 0.255;
+    // 2.5D proxy limitation: BASE_VOL is a 3D sphere-equivalent scalar proxy (r^3) paired with a 2D projected SDF.
+    // It does not model exact 3D Navier-Stokes fluid conservation or neck-bridge cross-sectional volume.
+    const BASE_VOL = BASE_RADIUS * BASE_RADIUS * BASE_RADIUS;
+    const BASE_AREA_2D = Math.PI * BASE_RADIUS * BASE_RADIUS;
+    const CLICK_DUR = 0.21;
+    const LONG_PRESS_DUR = 0.68;
+
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / Math.max(1e-6, e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    function stepSpring(s, target, omega, zeta, dt) {
+      const a = omega * omega * (target - s.v) - 2.0 * zeta * omega * s.dv;
+      s.dv += a * dt;
+      s.v += s.dv * dt;
+      return s.v;
+    }
+
+    function smin(a, b, k) {
+      const kk = Math.max(k, 1e-4);
+      const h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0);
+      return b * (1 - h) + a * h - kk * h * (1 - h);
+    }
+    function smax(a, b, k) { return -smin(-a, -b, k); }
+
+    const PHASE_META = {
+      DORMANT:       { ar: 'Dormant — مختفي (تعليق الرسم)' },
+      SUMMONING:     { ar: 'Summoning — استدعاء عضوي' },
+      IDLE:          { ar: 'Idle — سكون عضوي' },
+      LISTENING:     { ar: 'Listening — استماع صوتي حي' },
+      THINKING:      { ar: 'Thinking — معالجة داخلية هادئة' },
+      ANTICIPATION:  { ar: 'Anticipation — تموضع وتوجيه' },
+      EXTRUSION:     { ar: 'Extrusion — استطالة الغشاء' },
+      NECKING:       { ar: 'Necking — تضيق العنق الهندسي' },
+      PINCH_OFF:     { ar: 'Pinch-off — انفصال طوبولوجي' },
+      ZERO_G:        { ar: 'Zero-G — انزلاق بقصور ذاتي' },
+      CURSOR_MORPH:  { ar: 'Cursor Morph — تحول لمؤشر' },
+      CLICK:         { ar: 'Tap — نقر محقق هندسياً' },
+      LONG_PRESS:    { ar: 'Long Press — ضغط مستمر' },
+      DRAG:          { ar: 'Drag — سحب مرن مستمر' },
+      RETURN:        { ar: 'Return — عودة بانحناء مداري' },
+      REINTEGRATION: { ar: 'Reintegration — اندماج متبادل' },
+      SETTLING:      { ar: 'Settling — امتصاص الاهتزاز' },
+      WAITING:       { ar: 'Waiting — تنفس هادئ منخفض' },
+      UNCERTAIN:     { ar: 'Uncertain — استفهام عضوي (؟)' },
+      ERROR:         { ar: 'Error — بوابة أمان / خطأ (!)' },
+      SUCCESS:       { ar: 'Success — تأكيد بعد التحقق' },
+      DISMISSING:    { ar: 'Dismissing — انسحاب سلس' }
+    };
+
+    const INTERRUPTIBLE_STATES = new Set([
+      'ANTICIPATION', 'EXTRUSION', 'NECKING', 'PINCH_OFF',
+      'ZERO_G', 'CURSOR_MORPH', 'CLICK', 'LONG_PRESS', 'DRAG',
+      'LISTENING', 'THINKING', 'WAITING', 'UNCERTAIN', 'ERROR'
+    ]);
+
+    /* ==================== platform/AndroidInteractionAdapter ==================== */
+    class OverlayPlacementSolver {
+      constructor() {
+        this.stableAnchor = { x: 0.0, y: -0.18 };
+        this.hysteresisThreshold = 0.08;
+      }
+
+      solve(env) {
+        // World coordinates: y in [-1, 1], x in [-aspect, aspect]
+        const kbdBoost = env.keyboardVisible ? 0.34 : 0.0;
+        const sheetBoost = env.bottomSheetVisible ? 0.24 : 0.0;
+        const bottomAvoid = Math.max(kbdBoost, sheetBoost);
+        const topAvoid = env.dialogVisible ? -0.18 : 0.0;
+
+        let candX = 0.0;
+        let candY = clamp(-0.18 + bottomAvoid + topAvoid, -0.42, 0.36);
+
+        // Avoid obstructing primary readable center if obstructions overlap anchor
+        for (const rect of (env.obstructions || [])) {
+          if (candX >= rect.minX && candX <= rect.maxX && candY >= rect.minY && candY <= rect.maxY) {
+            candY = clamp(rect.maxY + 0.16, -0.42, 0.42);
+          }
+        }
+
+        // Stability preference: avoid jittery automatic repositioning
+        const delta = Math.hypot(candX - this.stableAnchor.x, candY - this.stableAnchor.y);
+        if (delta >= this.hysteresisThreshold) {
+          this.stableAnchor = { x: candX, y: candY };
+        }
+        return { x: this.stableAnchor.x, y: this.stableAnchor.y };
+      }
+    }
+
+    class SimulatedAndroidAdapter {
+      constructor() {
+        this.isSimulated = true;
+        this.platform = 'BROWSER_SIMULATED_ADAPTER';
+        this.screenBounds = { width: 360, height: 740, density: 1.5 };
+        this.systemInsets = { top: 24, bottom: 16, left: 0, right: 0 };
+        this.keyboardVisible = false;
+        this.bottomSheetVisible = false;
+        this.dialogVisible = false;
+        this.foregroundApp = 'com.jarvis.sandbox.preview';
+        this.navigationState = 'ACTIVE';
+        this.obstructions = [];
+        this.permissions = { overlay: true, accessibility: false, microphone: false };
+        this.placementSolver = new OverlayPlacementSolver();
+        this.lastExecution = null;
+      }
+
+      updateViewport(width, height, density) {
+        this.screenBounds = { width, height, density };
+      }
+
+      setKeyboardVisible(visible) {
+        this.keyboardVisible = !!visible;
+      }
+
+      computeOverlayAnchor() {
+        return this.placementSolver.solve({
+          keyboardVisible: this.keyboardVisible,
+          bottomSheetVisible: this.bottomSheetVisible,
+          dialogVisible: this.dialogVisible,
+          obstructions: this.obstructions
+        });
+      }
+
+      // Distinguishes visualContact, dispatchedInput, and observedOutcome as separate events
+      recordInteraction(event) {
+        this.lastExecution = {
+          simulated: true,
+          intent: event.intent,
+          requiresApproval: !!event.requiresApproval,
+          approved: !!event.approved,
+          visualContact: !!event.visualContact,
+          dispatchedInput: false, // Browser preview never dispatches real Android OS input
+          observedOutcome: event.visualContact ? 'SIMULATED_CONTACT_ONLY' : 'NO_CONTACT',
+          timestamp: event.timestamp || 0
+        };
+        return this.lastExecution;
+      }
+    }
+
+    /* ==================== physics/TopologyController ==================== */
+    const TopologyController = {
+      computeWeightedSaddle(sim) {
+        // Radius-weighted constriction point between parent and smaller emerging droplet
+        const denom = Math.max(1e-4, sim.pRadius + sim.cRadius);
+        const w = clamp(sim.pRadius / denom, 0.35, 0.80);
+        return {
+          x: sim.px + (sim.cx - sim.px) * w,
+          y: sim.py + (sim.cy - sim.py) * w,
+          weight: w
+        };
+      },
+
+      evalSaddleSDF(sim) {
+        const s = TopologyController.computeWeightedSaddle(sim);
+        const dP = Math.hypot(s.x - sim.px, s.y - sim.py) - sim.pRadius;
+        const dC = Math.hypot(s.x - sim.cx, s.y - sim.cy) - sim.cRadius;
+        let d = smin(dP, dC, Math.max(0.001, sim.neckOsc.v));
+        if (sim.pinchRad > 0.002) {
+          const d1 = Math.hypot(s.x - sim.pinch1X, s.y - sim.pinch1Y) - sim.pinchRad;
+          const d2 = Math.hypot(s.x - sim.pinch2X, s.y - sim.pinch2Y) - sim.pinchRad;
+          d = smax(d, -d1, 0.028);
+          d = smax(d, -d2, 0.028);
+        }
+        return { sdf: d, saddleX: s.x, saddleY: s.y, weight: s.weight };
+      }
+    };
+
+    /* ==================== physics/SurfaceDynamics ==================== */
+    const SurfaceDynamics = {
+      update(sim, pfx, pfy, cfx, cfy, dt) {
+        // Track continuous acceleration magnitudes for inertial lag & diagnostics
+        sim.pax = pfx;
+        sim.pay = pfy;
+        sim.cax = cfx;
+        sim.cay = cfy;
+        sim.accelMag = Math.max(Math.hypot(pfx, pfy), Math.hypot(cfx, cfy));
+
+        // Directional inertial lag (bounded, proportional to acceleration)
+        const lagScale = sim.reducedMotion ? 0.25 : 1.0;
+        const lagTargetX = clamp(-pfx * 0.0085 * lagScale, -0.024, 0.024);
+        const lagTargetY = clamp(-pfy * 0.0085 * lagScale, -0.024, 0.024);
+        stepSpring(sim.inertialX, lagTargetX, 14.0, 0.72, dt);
+        stepSpring(sim.inertialY, lagTargetY, 14.0, 0.72, dt);
+
+        // Localized impact / merge ripple with exponential energy decay (no accumulation)
+        stepSpring(sim.rippleAmp, 0.0, 16.0, 0.42, dt);
+        sim.ripplePhase += dt * 11.5;
+        sim.materialEnergy = clamp(sim.materialEnergy * Math.exp(-dt * 2.4), 0.0, 1.0);
+      },
+
+      injectRipple(sim, strength, angle) {
+        const scale = sim.reducedMotion ? 0.35 : 1.0;
+        sim.rippleAngle = angle;
+        // Bounded injection prevents energy accumulation across repeated interactions
+        sim.rippleAmp.dv = clamp(sim.rippleAmp.dv + strength * scale, -1.6, 1.6);
+        sim.materialEnergy = clamp(sim.materialEnergy + Math.abs(strength) * 0.35 * scale, 0.0, 1.0);
+      }
+    };
+
+    /* ==================== physics/LiquidCorePhysics (CP07) ==================== */
+    class LiquidCorePhysics {
+      constructor() {
+        this.reducedMotion = false;
+        this.reset();
+      }
+
+      reset() {
+        this.time = 0;
+        this.state = 'IDLE';
+        this.prevState = 'IDLE';
+        this.transitionReason = 'INIT';
+        this.stateTime = 0;
+        this.isCancelling = false;
+        this.cancelReason = 'NONE';
+        this.timeline = [];
+
+        this.anchorX = 0.0; this.anchorY = -0.18;
+        this.px = 0.0; this.py = -0.18;
+        this.pvx = 0; this.pvy = 0;
+        this.pax = 0; this.pay = 0;
+
+        this.cx = 0.0; this.cy = -0.18;
+        this.cvx = 0; this.cvy = 0;
+        this.cax = 0; this.cay = 0;
+        this.accelMag = 0;
+        this.cMass = 0.16;
+
+        this.dotScaleOsc = { v: 1.0, dv: 0.0 };
+        this.dotOffsetY  = { v: 0.0, dv: 0.0 };
+        this.presenceOsc = { v: 1.0, dv: 0.0 };
+
+        this.cRadOsc = { v: 0.0, dv: 0.0 };
+        this.pRadius = BASE_RADIUS;
+        this.cRadius = 0.0;
+        this.volumeDrift = 0.0;
+        this.areaProxy = BASE_AREA_2D;
+
+        this.neckOsc  = { v: 0.0, dv: 0.0 };
+        this.neckOpenFrames = 0;
+        this.neckStabilityDuration = 0;
+        this.neckReleaseReason = 'NONE';
+        this.neckDiagnostic = 0;
+        this.saddleX = 0; this.saddleY = -0.18;
+        this.reintegrationDistance = 0;
+        this.mergeProgress = 0;
+
+        this.pinchOsc = { v: 0.0, dv: 0.0 };
+        this.pinch1X = 0; this.pinch1Y = 0;
+        this.pinch2X = 0; this.pinch2Y = 0;
+        this.pinchRad = 0;
+
+        this.hDipole = { v: 0, dv: 0 };
+        this.hQuad   = { v: 0, dv: 0 };
+        this.hOct    = { v: 0, dv: 0 };
+        this.inertialX = { v: 0, dv: 0 };
+        this.inertialY = { v: 0, dv: 0 };
+        this.rippleAmp = { v: 0, dv: 0 };
+        this.ripplePhase = 0;
+        this.rippleAngle = 0;
+        this.materialEnergy = 0;
+
+        this.axisAngle = 0;
+        this.cAngle = 0;
+        this.cStretch = 1.0;
+
+        this.targetX = 0.45; this.targetY = 0.45;
+        this.dragEndX = 0.45; this.dragEndY = 0.45;
+        this.activeIntent = 'TAP'; // TAP | LONG_PRESS | DRAG
+        this.targetPresence = { v: 0, dv: 0 };
+        this.onClickCallback = null;
+        this.clickFired = false;
+        this.clickVerified = false;
+        this.contactMissed = false;
+        this.reintegrationReady = false;
+        this.longPressHeld = 0;
+        this.dragProgress = 0;
+
+        this.isDragging = false;
+        this.dragX = 0; this.dragY = -0.18;
+
+        this.morphType = 0; // 0=NONE, 1=CURSOR, 2=QUESTION, 3=EXCLAMATION, 4=WAITING, 5=SUCCESS, 6=THINKING
+        this.morphOsc = { v: 0, dv: 0 };
+        this.morphTarget = 0;
+        this.cursorAngle = 0;
+        this.cursorPress = { v: 0, dv: 0 };
+        this.clickPulse = { v: 0, dv: 0 };
+        this.semTint = { v: 0, dv: 0 };
+        this.semPulse = 0;
+        this.voiceLevel = 0;
+        this.externalAudioLevel = null; // Set when authorized microphone is active
+
+        this.nucX = 0; this.nucY = 0;
+        this.progress = 0;
+        this.material = 0; // 0=Obsidian Liquid, 1=Liquid Ceramic
+      }
+
+      setState(next, reason = 'TRANSITION') {
+        if (next !== this.state) {
+          this.prevState = this.state;
+          this.state = next;
+          this.transitionReason = reason;
+          this.stateTime = 0;
+          this.timeline.push({ t: Number(this.time.toFixed(2)), from: this.prevState, to: next, reason });
+          if (this.timeline.length > 16) this.timeline.shift();
+        } else {
+          this.stateTime = 0;
+        }
+      }
+
+      setAnchor(x, y) {
+        this.anchorX = clamp(x, -0.55, 0.55);
+        this.anchorY = clamp(y, -0.55, 0.45);
+      }
+
+      summon() {
+        if (this.state === 'DORMANT' || this.state === 'DISMISSING') {
+          this.px = this.anchorX; this.py = this.anchorY - 0.16;
+          this.pvx = 0; this.pvy = 0;
+          this.presenceOsc.v = 0.02; this.presenceOsc.dv = 0;
+          this.setState('SUMMONING', 'USER_SUMMON');
+        }
+      }
+
+      dismiss() {
+        this.onClickCallback = null;
+        this.morphTarget = 0;
+        this.setState('DISMISSING', 'USER_DISMISS');
+      }
+
+      startFullCycle(tx, ty, onClick, opts = {}) {
+        if (this.state === 'DORMANT' || this.state === 'DISMISSING') this.summon();
+        this.isCancelling = false;
+        this.cancelReason = 'NONE';
+        this.activeIntent = opts.intent || 'TAP';
+        this.onClickCallback = onClick || null;
+        this.clickFired = false;
+        this.clickVerified = false;
+        this.contactMissed = false;
+        this.reintegrationReady = false;
+        this.longPressHeld = 0;
+        this.dragProgress = 0;
+        this.mergeProgress = 0;
+
+        this.targetX = (tx !== undefined) ? clamp(tx, -0.82, 0.82) : 0.48;
+        this.targetY = (ty !== undefined) ? clamp(ty, -0.95, 1.05) : 0.52;
+        if (Math.hypot(this.targetX - this.px, this.targetY - this.py) < 0.34) {
+          const ang = Math.atan2(this.targetY - this.py, this.targetX - this.px) || 0.7;
+          this.targetX = clamp(this.px + Math.cos(ang) * 0.52, -0.82, 0.82);
+          this.targetY = clamp(this.py + Math.sin(ang) * 0.52, -0.92, 0.98);
+        }
+
+        if (this.activeIntent === 'DRAG') {
+          this.dragEndX = (opts.endX !== undefined) ? clamp(opts.endX, -0.82, 0.82) : clamp(this.targetX - 0.42, -0.78, 0.78);
+          this.dragEndY = (opts.endY !== undefined) ? clamp(opts.endY, -0.88, 0.98) : clamp(this.targetY - 0.14, -0.78, 0.88);
+        }
+
+        this.axisAngle = Math.atan2(this.targetY - this.py, this.targetX - this.px);
+        this.cAngle = this.axisAngle;
+        this.neckOpenFrames = 0;
+        this.neckStabilityDuration = 0;
+        this.neckReleaseReason = 'NONE';
+
+        // Motion Director chaining: if daughter is already detached in flight/return, redirect smoothly without forced IDLE!
+        if (opts.chainFromFlight && this.cRadius > 0.045 && (this.state === 'RETURN' || this.state === 'ZERO_G' || this.state === 'CURSOR_MORPH')) {
+          this.morphType = 1;
+          this.morphTarget = 1.0;
+          this.setState('ZERO_G', 'CHAINED_REDIRECT');
+          return;
+        }
+
+        this.morphType = 0;
+        this.morphTarget = 0;
+        this.cx = this.px + Math.cos(this.axisAngle) * 0.08;
+        this.cy = this.py + Math.sin(this.axisAngle) * 0.08;
+        this.cvx = this.pvx; this.cvy = this.pvy;
+        this.setState('ANTICIPATION', `INTENT_${this.activeIntent}`);
+      }
+
+      triggerState(name) {
+        if (this.state === 'DORMANT' || this.state === 'DISMISSING') this.summon();
+        this.isCancelling = false;
+        this.cancelReason = 'NONE';
+        this.onClickCallback = null;
+        if (name === 'LISTENING') { this.morphType = 0; this.morphTarget = 0; this.setState('LISTENING', 'SEMANTIC_LISTEN'); }
+        else if (name === 'THINKING') { this.morphType = 6; this.morphTarget = 0; this.setState('THINKING', 'SEMANTIC_THINK'); }
+        else if (name === 'WAITING') { this.morphType = 4; this.morphTarget = 0; this.setState('WAITING', 'SEMANTIC_WAIT'); }
+        else if (name === 'UNCERTAIN') { this.morphType = 2; this.morphTarget = 1.0; this.hDipole.dv += 0.28; this.setState('UNCERTAIN', 'SEMANTIC_UNCERTAIN'); }
+        else if (name === 'ERROR') { this.morphType = 3; this.morphTarget = 1.0; this.hQuad.dv += 0.38; SurfaceDynamics.injectRipple(this, 0.9, 0); this.setState('ERROR', 'SEMANTIC_ERROR'); }
+        else if (name === 'SUCCESS') { this.morphType = 5; this.morphTarget = 0; this.hQuad.dv -= 0.45; this.setState('SUCCESS', 'SEMANTIC_SUCCESS'); }
+        else { this.morphType = 0; this.morphTarget = 0; this.setState('IDLE', 'RESET_IDLE'); }
+      }
+
+      cancel(reason = 'USER_CANCEL') {
+        this.onClickCallback = null;
+        this.clickVerified = false;
+        if (!INTERRUPTIBLE_STATES.has(this.state)) return false;
+        this.isCancelling = true;
+        this.cancelReason = `${reason}_IN_${this.state}`;
+        this.morphTarget = 0;
+        // Preserve velocity continuity from any interruptible phase
+        if (this.cRadius > 0.020 && (this.state === 'EXTRUSION' || this.state === 'NECKING' || this.state === 'PINCH_OFF' ||
+            this.state === 'ZERO_G' || this.state === 'CURSOR_MORPH' || this.state === 'CLICK' ||
+            this.state === 'LONG_PRESS' || this.state === 'DRAG')) {
+          this.setState('RETURN', this.cancelReason);
+        } else {
+          this.morphType = 0;
+          this.setState('SETTLING', this.cancelReason);
+        }
+        return true;
+      }
+
+      evalNeckSaddleSDF() {
+        return TopologyController.evalSaddleSDF(this).sdf;
+      }
+
+      step(dt) {
+        if (this.state === 'DORMANT') return;
+        this.time += dt;
+        this.stateTime += dt;
+
+        const wantPres = (this.state === 'DISMISSING') ? 0.0 : 1.0;
+        stepSpring(this.presenceOsc, wantPres, 12.0, 0.82, dt);
+
+        const isGlyphDot = (this.state === 'UNCERTAIN' || this.state === 'ERROR');
+        stepSpring(this.dotScaleOsc, isGlyphDot ? 0.30 : 1.0, 12.0, 0.78, dt);
+        stepSpring(this.dotOffsetY,  isGlyphDot ? -0.18 : 0.0, 12.0, 0.78, dt);
+
+        // Smooth daughter radius target: during REINTEGRATION shrink continuously with mergeProgress instead of abrupt 0 drop!
+        let cTargetRad = 0.0;
+        if (this.state === 'ANTICIPATION') cTargetRad = 0.068;
+        else if (this.state === 'EXTRUSION' || this.state === 'NECKING' || this.state === 'PINCH_OFF' ||
+                 this.state === 'ZERO_G' || this.state === 'CURSOR_MORPH' || this.state === 'CLICK' ||
+                 this.state === 'LONG_PRESS' || this.state === 'DRAG' || this.state === 'RETURN') {
+          cTargetRad = 0.098;
+        } else if (this.state === 'REINTEGRATION') {
+          cTargetRad = 0.098 * (1.0 - smoothstep(0.0, 1.0, this.mergeProgress));
+        }
+
+        stepSpring(this.cRadOsc, cTargetRad, 11.5, 0.85, dt);
+        this.cRadius = clamp(this.cRadOsc.v, 0.0, 0.12);
+
+        // 2.5D volume proxy conservation & explicit drift diagnostic
+        const volC = this.cRadius * this.cRadius * this.cRadius;
+        const motionAmp = this.reducedMotion ? 0.35 : 1.0;
+        const breathe = ((this.state === 'WAITING')
+          ? 0.005 * Math.sin(this.time * 1.35)
+          : (this.state === 'THINKING')
+            ? 0.007 * Math.sin(this.time * 2.8)
+            : 0.0075 * Math.sin(this.time * 2.0) + 0.0025 * Math.sin(this.time * 3.3)) * motionAmp;
+
+        const volR = Math.cbrt(Math.max(0.004, BASE_VOL - volC));
+        this.pRadius = Math.max(0.002, (volR * clamp(this.dotScaleOsc.v, 0.24, 1.08) + breathe * this.dotScaleOsc.v) * clamp(this.presenceOsc.v, 0, 1.05));
+
+        const effVol = (this.pRadius ** 3 + this.cRadius ** 3);
+        this.volumeDrift = (this.state === 'UNCERTAIN' || this.state === 'ERROR' || this.state === 'DISMISSING' || this.state === 'SUMMONING')
+          ? 0.0
+          : (effVol - BASE_VOL) / BASE_VOL;
+        this.areaProxy = Math.PI * (this.pRadius * this.pRadius + this.cRadius * this.cRadius);
+
+        const driftAmp = (!this.isDragging && (this.state === 'IDLE' || this.state === 'WAITING' || this.state === 'THINKING')) ? motionAmp : 0;
+        const driftX = driftAmp * Math.cos(this.time * 0.75) * 0.019;
+        const driftY = driftAmp * Math.sin(this.time * 0.98) * 0.017;
+        const targetPX = this.isDragging ? this.dragX : (this.anchorX + driftX);
+        const targetPY = this.isDragging ? this.dragY : (this.anchorY + this.dotOffsetY.v + driftY);
+        const pK = this.isDragging ? 28.0 : 12.5;
+        const pD = this.isDragging ? 7.0 : 5.2;
+        let pfx = pK * (targetPX - this.px) - pD * this.pvx;
+        let pfy = pK * (targetPY - this.py) - pD * this.pvy;
+        let cfx = 0, cfy = 0;
+
+        let dipTarget = 0, quadTarget = 0, octTarget = 0;
+        let neckTarget = 0, pinchTarget = 0, pressTarget = 0, pulseTarget = 0;
+        const showTarget = (this.state === 'ANTICIPATION' || this.state === 'EXTRUSION' || this.state === 'NECKING' ||
+                            this.state === 'PINCH_OFF' || this.state === 'ZERO_G' || this.state === 'CURSOR_MORPH' ||
+                            this.state === 'CLICK' || this.state === 'LONG_PRESS' || this.state === 'DRAG') ? 1.0 : 0.0;
+        stepSpring(this.targetPresence, showTarget, 12.0, 0.85, dt);
+
+        if (this.state === 'SUMMONING') {
+          if (this.stateTime >= 0.34) this.setState('IDLE', 'SUMMON_COMPLETE');
+        }
+        else if (this.state === 'DISMISSING') {
+          pfy -= 1.8;
+          if (this.stateTime >= 0.36) { this.pRadius = 0.001; this.setState('DORMANT', 'DISMISS_COMPLETE'); }
+        }
+        else if (this.state === 'IDLE') {
+          this.progress = 0; this.voiceLevel *= Math.max(0, 1 - dt * 8);
+          this.cx += (this.px - this.cx) * Math.min(1, dt * 18);
+          this.cy += (this.py - this.cy) * Math.min(1, dt * 18);
+          this.cvx = this.pvx; this.cvy = this.pvy;
+          if (this.morphOsc.v < 0.02 && this.morphTarget === 0) this.morphType = 0;
+        }
+        else if (this.state === 'LISTENING') {
+          this.cx = this.px; this.cy = this.py;
+          const rawVoice = (this.externalAudioLevel !== null)
+            ? clamp(this.externalAudioLevel, 0, 1)
+            : (0.42 + 0.42 * Math.sin(this.time * 5.2) * Math.sin(this.time * 1.9));
+          this.voiceLevel += (rawVoice - this.voiceLevel) * Math.min(1, dt * 14);
+          quadTarget = 0.017 * Math.sin(this.time * 6.5) * this.voiceLevel * motionAmp;
+          octTarget  = 0.013 * Math.cos(this.time * 9.0) * this.voiceLevel * motionAmp;
+        }
+        else if (this.state === 'THINKING') {
+          this.cx = this.px; this.cy = this.py;
+          // Subtle internal activity without implying completion
+          quadTarget = 0.012 * Math.sin(this.time * 3.1) * motionAmp;
+          octTarget  = 0.009 * Math.cos(this.time * 4.4) * motionAmp;
+          this.semPulse = 0.25 + 0.15 * Math.sin(this.time * 3.0);
+        }
+        else if (this.state === 'ANTICIPATION') {
+          // Visual attention: subtle directional lean toward target before extrusion
+          dipTarget = 0.044; quadTarget = -0.016; neckTarget = 0.14;
+          const ux = Math.cos(this.axisAngle), uy = Math.sin(this.axisAngle);
+          cfx = ux * 1.8 + 16.0 * ((this.px + ux * 0.15) - this.cx) - 8.0 * this.cvx;
+          cfy = uy * 1.8 + 16.0 * ((this.py + uy * 0.15) - this.cy) - 8.0 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          pfx -= cfx * this.cMass * 0.55; pfy -= cfy * this.cMass * 0.55;
+          this.progress = 0.09 * clamp(this.stateTime / 0.26, 0, 1);
+          if (this.stateTime >= 0.26) this.setState('EXTRUSION', 'ANTICIPATION_READY');
+        }
+        else if (this.state === 'EXTRUSION') {
+          dipTarget = 0.060; quadTarget = 0.024; neckTarget = 0.15;
+          const ux = Math.cos(this.axisAngle), uy = Math.sin(this.axisAngle);
+          const sepX = this.cx - this.px, sepY = this.cy - this.py;
+          const sep = Math.hypot(sepX, sepY);
+          cfx = ux * 3.5 - 6.0 * sepX - 4.4 * this.cvx;
+          cfy = uy * 3.5 - 6.0 * sepY - 4.4 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          pfx += 6.0 * sepX * this.cMass * 0.78; pfy += 6.0 * sepY * this.cMass * 0.78;
+          this.progress = 0.09 + 0.14 * clamp(sep / 0.34, 0, 1);
+          if (sep >= 0.32 || this.stateTime >= 0.38) this.setState('NECKING', 'EXTRUSION_THRESHOLD');
+        }
+        else if (this.state === 'NECKING') {
+          const sepX = this.cx - this.px, sepY = this.cy - this.py;
+          const sep = Math.max(1e-4, Math.hypot(sepX, sepY));
+          const ux = sepX / sep, uy = sepY / sep;
+          this.axisAngle = Math.atan2(uy, ux);
+
+          // Geometry-driven constriction progress (primarily from separation, bounded time floor prevents stall)
+          const uGeo = clamp((sep - 0.30) / 0.22, 0, 1);
+          const uFloor = clamp(this.stateTime / 0.50, 0, 1) * 0.35;
+          const u = clamp(Math.max(uGeo, uFloor), 0, 1);
+
+          dipTarget = 0.045 * (1.0 - 0.4 * u);
+          quadTarget = 0.032;
+          neckTarget = 0.14 * (1.0 - 0.88 * smoothstep(0, 1, u));
+          pinchTarget = 0.092 * smoothstep(0.04, 0.92, u);
+
+          const sad = TopologyController.computeWeightedSaddle(this);
+          const nx = -uy, ny = ux, off = 0.122 - 0.056 * u;
+          this.pinch1X = sad.x + nx * off; this.pinch1Y = sad.y + ny * off;
+          this.pinch2X = sad.x - nx * off; this.pinch2Y = sad.y - ny * off;
+
+          cfx = ux * 3.0 - 2.6 * sepX - 3.7 * this.cvx;
+          cfy = uy * 3.0 - 2.6 * sepY - 3.7 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          this.progress = 0.23 + 0.13 * u;
+
+          const saddleEval = TopologyController.evalSaddleSDF(this);
+          const neckOpen = saddleEval.sdf > 0.006;
+          this.neckOpenFrames = neckOpen ? this.neckOpenFrames + 1 : 0;
+          this.neckStabilityDuration = this.neckOpenFrames * dt;
+          const stableOpen = this.neckOpenFrames >= 5 && this.stateTime >= 0.14;
+          const timedFallback = this.stateTime >= 0.75;
+
+          if (stableOpen || timedFallback) {
+            this.neckReleaseReason = stableOpen ? 'SDF_STABLE' : 'TIMEOUT_FALLBACK';
+            this.hDipole.dv -= 0.80; this.hQuad.dv += 0.72; this.hOct.dv -= 0.55;
+            this.pvx -= ux * 0.16; this.pvy -= uy * 0.16;
+            this.cvx += ux * 0.24; this.cvy += uy * 0.24;
+            SurfaceDynamics.injectRipple(this, 0.85, this.axisAngle);
+            this.setState('PINCH_OFF', this.neckReleaseReason);
+          }
+        }
+        else if (this.state === 'PINCH_OFF') {
+          const dx = this.targetX - this.cx, dy = this.targetY - this.cy;
+          cfx = 6.0 * dx - 2.4 * this.cvx;
+          cfy = 6.0 * dy - 2.4 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          this.progress = 0.36 + 0.06 * clamp(this.stateTime / 0.11, 0, 1);
+          if (this.stateTime >= 0.11) this.setState('ZERO_G', 'TOPOLOGY_SEPARATED');
+        }
+        else if (this.state === 'ZERO_G') {
+          const dx = this.targetX - this.cx, dy = this.targetY - this.cy;
+          const dist = Math.hypot(dx, dy);
+          const curl = (this.reducedMotion ? 0.25 : 1.10) * Math.min(dist, 0.6);
+          cfx = 16.5 * dx - dy * curl - 5.4 * this.cvx;
+          cfy = 16.5 * dy + dx * curl - 5.4 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          this.progress = 0.42 + 0.18 * clamp(1 - dist / 0.7, 0, 1);
+          if (dist < 0.22 || this.stateTime > 0.62) {
+            this.morphType = 1; this.morphTarget = 1.0;
+            this.setState('CURSOR_MORPH', 'APPROACH_TARGET');
+          }
+        }
+        else if (this.state === 'CURSOR_MORPH') {
+          const dx = this.targetX - this.cx, dy = this.targetY - this.cy;
+          const dist = Math.hypot(dx, dy);
+          cfx = 30.0 * dx - 9.2 * this.cvx;
+          cfy = 30.0 * dy - 9.2 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          this.cursorAngle = Math.atan2(dy || 0.5, dx || 0.5);
+          this.progress = 0.60 + 0.08 * clamp(this.stateTime / 0.20, 0, 1);
+
+          // Strict geometric contact gate — never bypassed by timer!
+          if (dist < 0.035 && this.morphOsc.v > 0.72) {
+            if (this.activeIntent === 'LONG_PRESS') this.setState('LONG_PRESS', 'CONTACT_VERIFIED');
+            else if (this.activeIntent === 'DRAG') this.setState('DRAG', 'CONTACT_VERIFIED');
+            else this.setState('CLICK', 'CONTACT_VERIFIED');
+          } else if (this.stateTime > 1.15) {
+            this.contactMissed = true;
+            this.onClickCallback = null;
+            this.morphTarget = 0;
+            this.setState('RETURN', 'CONTACT_MISSED_TIMEOUT');
+          }
+        }
+        else if (this.state === 'CLICK') {
+          const dx = this.targetX - this.cx, dy = this.targetY - this.cy;
+          cfx = 44.0 * dx - 12.5 * this.cvx;
+          cfy = 44.0 * dy - 12.5 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          const u = clamp(this.stateTime / CLICK_DUR, 0, 1);
+          if (u < 0.22) { pressTarget = 0.15; pulseTarget = 0; }
+          else if (u < 0.58) {
+            pressTarget = 1.0; pulseTarget = 0.85;
+            if (!this.clickFired && u >= 0.45 && Math.hypot(dx, dy) < 0.045) {
+              this.clickFired = true;
+              this.clickVerified = true;
+              SurfaceDynamics.injectRipple(this, 0.55, this.cursorAngle);
+              if (this.onClickCallback) { const cb = this.onClickCallback; this.onClickCallback = null; cb(); }
+            }
+          }
+          else if (u < 0.82) { pressTarget = -0.16; pulseTarget = 1.0; }
+          else { pressTarget = 0.0; pulseTarget = 0.0; }
+          this.progress = 0.68 + 0.08 * u;
+          if (u >= 1.0) {
+            if (!this.clickFired) { this.contactMissed = true; this.onClickCallback = null; }
+            this.morphTarget = 0.0;
+            const rx = this.px - this.cx, ry = this.py - this.cy;
+            const inv = 1 / Math.max(1e-4, Math.hypot(rx, ry));
+            this.cvx += (-ry * inv) * 0.34; this.cvy += (rx * inv) * 0.34;
+            this.setState('RETURN', this.clickVerified ? 'TAP_RELEASE' : 'TAP_MISSED');
+          }
+        }
+        else if (this.state === 'LONG_PRESS') {
+          const dx = this.targetX - this.cx, dy = this.targetY - this.cy;
+          cfx = 42.0 * dx - 12.5 * this.cvx;
+          cfy = 42.0 * dy - 12.5 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          this.longPressHeld = clamp(this.stateTime / LONG_PRESS_DUR, 0, 1);
+          pressTarget = 0.88 + 0.12 * Math.sin(this.stateTime * 10.0);
+          pulseTarget = 0.45 + 0.45 * this.longPressHeld;
+          this.progress = 0.68 + 0.10 * this.longPressHeld;
+          if (!this.clickFired && this.longPressHeld >= 0.85 && Math.hypot(dx, dy) < 0.045) {
+            this.clickFired = true;
+            this.clickVerified = true;
+            if (this.onClickCallback) { const cb = this.onClickCallback; this.onClickCallback = null; cb(); }
+          }
+          if (this.longPressHeld >= 1.0) {
+            this.morphTarget = 0.0;
+            this.setState('RETURN', 'LONG_PRESS_RELEASE');
+          }
+        }
+        else if (this.state === 'DRAG') {
+          const u = clamp(this.stateTime / 0.62, 0, 1);
+          this.dragProgress = smoothstep(0, 1, u);
+          const curGoalX = this.targetX + (this.dragEndX - this.targetX) * this.dragProgress;
+          const curGoalY = this.targetY + (this.dragEndY - this.targetY) * this.dragProgress;
+          const dx = curGoalX - this.cx, dy = curGoalY - this.cy;
+          cfx = 34.0 * dx - 10.2 * this.cvx;
+          cfy = 34.0 * dy - 10.2 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          pressTarget = 0.72;
+          pulseTarget = 0.35;
+          this.progress = 0.68 + 0.12 * u;
+          const endDist = Math.hypot(this.dragEndX - this.cx, this.dragEndY - this.cy);
+          if (!this.clickFired && u >= 0.92 && endDist < 0.075) {
+            this.clickFired = true;
+            this.clickVerified = true;
+            if (this.onClickCallback) { const cb = this.onClickCallback; this.onClickCallback = null; cb(); }
+          }
+          if ((u >= 1.0 && endDist < 0.075) || this.stateTime >= 1.15) {
+            if (!this.clickFired) { this.contactMissed = true; this.onClickCallback = null; }
+            this.morphTarget = 0.0;
+            this.setState('RETURN', this.clickVerified ? 'DRAG_RELEASE' : 'DRAG_TIMEOUT');
+          }
+        }
+        else if (this.state === 'RETURN') {
+          const dx = this.px - this.cx, dy = this.py - this.cy;
+          const dist = Math.hypot(dx, dy);
+          this.axisAngle = Math.atan2(-dy, -dx);
+          const arcLift = (this.reducedMotion ? 0.30 : 1.35) * smoothstep(0.14, 0.65, dist);
+          cfx = 19.5 * dx - dy * arcLift - 5.6 * this.cvx;
+          cfy = 19.5 * dy + dx * arcLift - 5.6 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          if (dist < 0.44) {
+            // Reciprocal parent membrane pull toward approaching droplet
+            const prox = 1.0 - smoothstep(0.16, 0.44, dist);
+            dipTarget = 0.058 * prox;
+            neckTarget = 0.15 * prox;
+            pfx -= dx * 1.55 * prox;
+            pfy -= dy * 1.55 * prox;
+          }
+          this.progress = 0.76 + 0.14 * clamp(1 - dist / 0.7, 0, 1);
+          if (dist < 0.17 || (this.stateTime > 1.40 && dist < 0.24)) {
+            this.reintegrationReady = true;
+            this.reintegrationDistance = dist;
+            this.mergeProgress = 0.0;
+            this.pvx += this.cvx * this.cMass * 0.85;
+            this.pvy += this.cvy * this.cMass * 0.85;
+            this.hDipole.dv += 0.78; this.hQuad.dv -= 0.68; this.hOct.dv += 0.48;
+            SurfaceDynamics.injectRipple(this, 0.95, this.axisAngle);
+            this.setState('REINTEGRATION', 'PROXIMITY_MERGE');
+          }
+        }
+        else if (this.state === 'REINTEGRATION') {
+          const dx = this.px - this.cx, dy = this.py - this.cy;
+          const dist = Math.hypot(dx, dy);
+          const timeProg = clamp(this.stateTime / 0.26, 0, 1);
+          const proxProg = 1.0 - smoothstep(0.02, 0.18, dist);
+          this.mergeProgress = clamp(Math.max(this.mergeProgress, 0.55 * timeProg + 0.45 * proxProg), 0, 1);
+          neckTarget = 0.15 * (1.0 - this.mergeProgress);
+          dipTarget = 0.045 * (1.0 - this.mergeProgress);
+          // Reciprocal damped capture
+          cfx = 36.0 * dx - 11.0 * this.cvx;
+          cfy = 36.0 * dy - 11.0 * this.cvy;
+          this.cvx += cfx * dt; this.cvy += cfy * dt;
+          pfx -= dx * 0.9 * (1.0 - this.mergeProgress);
+          pfy -= dy * 0.9 * (1.0 - this.mergeProgress);
+          this.progress = 0.90 + 0.06 * this.mergeProgress;
+          if (this.mergeProgress >= 0.95 && dist < 0.085) {
+            this.morphType = (!this.isCancelling && this.clickVerified && !this.contactMissed) ? 5 : 0;
+            this.isCancelling = false;
+            this.setState('SETTLING', 'MERGE_UNIFIED');
+          }
+        }
+        else if (this.state === 'SETTLING') {
+          // Smooth residual blend (no abrupt position snap)
+          this.cx += (this.px - this.cx) * Math.min(1, dt * 16);
+          this.cy += (this.py - this.cy) * Math.min(1, dt * 16);
+          this.semPulse = (this.morphType === 5) ? Math.sin(clamp(this.stateTime / 0.36, 0, 1) * Math.PI) : 0;
+          this.progress = 0.96 + 0.04 * clamp(this.stateTime / 0.44, 0, 1);
+          if (this.stateTime >= 0.46) {
+            this.morphType = 0; this.semPulse = 0; this.mergeProgress = 0;
+            this.setState('IDLE', 'SETTLE_COMPLETE');
+          }
+        }
+        else if (this.state === 'WAITING') {
+          this.cx = this.px; this.cy = this.py;
+          this.semPulse = 0.15 + 0.10 * Math.sin(this.time * 1.45);
+        }
+        else if (this.state === 'UNCERTAIN') {
+          this.cx = this.px; this.cy = this.py;
+          this.semPulse = 0.28 + 0.14 * Math.sin(this.time * 2.4);
+        }
+        else if (this.state === 'ERROR') {
+          this.cx = this.px; this.cy = this.py;
+          this.semPulse = Math.abs(Math.sin(this.stateTime * 9.5)) * Math.exp(-this.stateTime * 1.6);
+          if (this.stateTime < 0.40) pfx += Math.sin(this.stateTime * 38.0) * 1.1 * Math.exp(-this.stateTime * 4.5);
+        }
+        else if (this.state === 'SUCCESS') {
+          this.cx = this.px; this.cy = this.py;
+          const u = clamp(this.stateTime / 0.42, 0, 1);
+          quadTarget = -0.034 * Math.sin(u * Math.PI);
+          this.semPulse = Math.sin(u * Math.PI);
+          if (u >= 1.0) { this.morphType = 0; this.semPulse = 0; this.setState('IDLE', 'SUCCESS_COMPLETE'); }
+        }
+
+        // Surface Dynamics update (inertial lag + localized ripples + energy decay)
+        SurfaceDynamics.update(this, pfx, pfy, cfx, cfy, dt);
+
+        this.pvx += pfx * dt; this.pvy += pfy * dt;
+        this.px += this.pvx * dt; this.py += this.pvy * dt;
+        if (this.state === 'ANTICIPATION' || this.state === 'EXTRUSION' || this.state === 'NECKING' ||
+            this.state === 'PINCH_OFF' || this.state === 'ZERO_G' || this.state === 'CURSOR_MORPH' ||
+            this.state === 'CLICK' || this.state === 'LONG_PRESS' || this.state === 'DRAG' ||
+            this.state === 'RETURN' || this.state === 'REINTEGRATION') {
+          this.cx += this.cvx * dt; this.cy += this.cvy * dt;
+        }
+
+        const cSpd = Math.hypot(this.cvx, this.cvy);
+        if (cSpd > 0.04) this.cAngle = Math.atan2(this.cvy, this.cvx);
+        this.cStretch = clamp(1.0 + cSpd * 0.16, 1.0, 1.30);
+
+        stepSpring(this.hDipole, dipTarget, 12.0, 0.34, dt);
+        stepSpring(this.hQuad,   quadTarget, 15.0, 0.30, dt);
+        stepSpring(this.hOct,    octTarget, 19.5, 0.38, dt);
+        stepSpring(this.neckOsc, neckTarget, 17.0, 0.78, dt);
+        stepSpring(this.pinchOsc, pinchTarget, 18.5, 0.80, dt);
+        this.pinchRad = Math.max(0, this.pinchOsc.v);
+
+        const sadNow = TopologyController.evalSaddleSDF(this);
+        this.neckDiagnostic = sadNow.sdf;
+        this.saddleX = sadNow.saddleX;
+        this.saddleY = sadNow.saddleY;
+
+        stepSpring(this.morphOsc, this.morphTarget, 14.5, 0.76, dt);
+        stepSpring(this.cursorPress, pressTarget, 28.0, 0.65, dt);
+        stepSpring(this.clickPulse, pulseTarget, 18.0, 0.68, dt);
+        const wantTint = (this.morphType === 2 || this.morphType === 3 || this.morphType === 5 || this.morphType === 6) ? 1.0 : 0.0;
+        stepSpring(this.semTint, wantTint, 9.0, 0.85, dt);
+
+        const nucSpeed = this.state === 'THINKING' ? 2.4 : 1.05;
+        this.nucX = Math.cos(this.time * nucSpeed) * 0.048 + this.pvx * 0.05 + this.inertialX.v;
+        this.nucY = Math.sin(this.time * nucSpeed * 1.28) * 0.048 + this.pvy * 0.05 + this.inertialY.v;
+      }
+
+      getWorldBounds(out) {
+        const rp = Math.max(this.pRadius, 0.14) + 0.14;
+        let minX = this.px - rp, maxX = this.px + rp;
+        let minY = this.py - rp, maxY = this.py + rp;
+        if (this.cRadius > 0.008) {
+          const rc = this.cRadius + 0.20;
+          minX = Math.min(minX, this.cx - rc); maxX = Math.max(maxX, this.cx + rc);
+          minY = Math.min(minY, this.cy - rc); maxY = Math.max(maxY, this.cy + rc);
+        }
+        if (this.targetPresence.v > 0.02) {
+          minX = Math.min(minX, this.targetX - 0.15); maxX = Math.max(maxX, this.targetX + 0.15);
+          minY = Math.min(minY, this.targetY - 0.15); maxY = Math.max(maxY, this.targetY + 0.15);
+        }
+        if (this.morphType === 2 || this.morphType === 3) {
+          maxY = Math.max(maxY, this.py + 0.70);
+          minX = Math.min(minX, this.px - 0.34);
+          maxX = Math.max(maxX, this.px + 0.34);
+        }
+        out.minX = minX; out.maxX = maxX; out.minY = minY; out.maxY = maxY;
+        return out;
+      }
+    }
+
+    /* ==================== motion/MotionDirector & SemanticMotionController ==================== */
+    class MotionDirector {
+      constructor(sim, adapter) {
+        this.sim = sim;
+        this.adapter = adapter;
+        this.motionMemory = []; // Bounded, disposable, zero private content
+      }
+
+      recordMemory(intent, target) {
+        this.motionMemory.push({
+          t: Number(this.sim.time.toFixed(2)),
+          pos: [Number(this.sim.px.toFixed(3)), Number(this.sim.py.toFixed(3))],
+          vel: [Number(this.sim.pvx.toFixed(3)), Number(this.sim.pvy.toFixed(3))],
+          accel: Number(this.sim.accelMag.toFixed(3)),
+          target: target ? [Number(target.x.toFixed(3)), Number(target.y.toFixed(3))] : null,
+          intent,
+          energy: Number(this.sim.materialEnergy.toFixed(3))
+        });
+        if (this.motionMemory.length > 8) this.motionMemory.shift();
+      }
+
+      // Contract: Intent -> Target -> Constraints -> Motion Plan -> Physics Execution -> Verification -> Resolution
+      execute(plan) {
+        const intent = plan.intent || 'TAP';
+        const target = plan.target || null;
+        const constraints = Object.assign({ requiresApproval: false, approved: true }, plan.constraints || {});
+
+        // Authorization gate for consequential actions
+        if (constraints.requiresApproval && !constraints.approved) {
+          this.sim.triggerState('ERROR');
+          this.recordMemory('AUTH_BLOCKED', target);
+          return { status: 'APPROVAL_REQUIRED', adapterEvent: this.adapter.recordInteraction({ intent, requiresApproval: true, approved: false, visualContact: false, timestamp: this.sim.time }) };
+        }
+
+        // Sync stable overlay anchor from Android adapter
+        const anchor = this.adapter.computeOverlayAnchor();
+        this.sim.setAnchor(anchor.x, anchor.y);
+
+        if (intent === 'SUMMON') { this.sim.summon(); this.recordMemory(intent, null); return { status: 'EXECUTING' }; }
+        if (intent === 'DISMISS') { this.sim.dismiss(); this.recordMemory(intent, null); return { status: 'EXECUTING' }; }
+        if (intent === 'CANCEL') { const ok = this.sim.cancel(plan.reason || 'DIRECTOR_CANCEL'); this.recordMemory(intent, null); return { status: ok ? 'CANCELLED' : 'IGNORED' }; }
+        if (['IDLE', 'LISTENING', 'THINKING', 'WAITING', 'UNCERTAIN', 'ERROR', 'SUCCESS'].includes(intent)) {
+          this.sim.triggerState(intent);
+          this.recordMemory(intent, null);
+          return { status: 'EXECUTING' };
+        }
+
+        const chainFromFlight = (this.sim.state === 'RETURN' || this.sim.state === 'ZERO_G');
+        const wrappedCb = () => {
+          const ev = this.adapter.recordInteraction({
+            intent,
+            requiresApproval: constraints.requiresApproval,
+            approved: constraints.approved,
+            visualContact: this.sim.clickVerified,
+            timestamp: this.sim.time
+          });
+          if (typeof plan.onVerified === 'function') plan.onVerified(ev);
+        };
+
+        this.sim.startFullCycle(target ? target.x : undefined, target ? target.y : undefined, wrappedCb, {
+          intent,
+          endX: target && target.endX,
+          endY: target && target.endY,
+          chainFromFlight
+        });
+        this.recordMemory(intent, target);
+        return { status: 'EXECUTING', chained: chainFromFlight };
+      }
+    }
+
+    root.LIQUID_CORE_ENGINE = {
+      FIXED_DT, BASE_RADIUS, BASE_VOL, BASE_AREA_2D, CLICK_DUR, LONG_PRESS_DUR,
+      PHASE_META, INTERRUPTIBLE_STATES,
+      OverlayPlacementSolver, SimulatedAndroidAdapter,
+      TopologyController, SurfaceDynamics, LiquidCorePhysics, MotionDirector
+    };
+  })(typeof globalThis !== 'undefined' ? globalThis : window);
+  </script>
+
+  <!-- ==================== render/MaterialRenderer + PERFORMANCE TIERS + DIAGNOSTICS ==================== -->
+  <script id="liquid-core-app">
+  (function() {
+    'use strict';
+    const {
+      FIXED_DT, BASE_VOL, PHASE_META,
+      SimulatedAndroidAdapter, LiquidCorePhysics, MotionDirector
+    } = window.LIQUID_CORE_ENGINE;
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+    const QUALITY_TIERS = [
+      { id: 'High',          dprCap: 1.75, waitSkip: false, haloMult: 1.0 },
+      { id: 'Balanced',      dprCap: 1.50, waitSkip: true,  haloMult: 1.0 },
+      { id: 'Battery Saver', dprCap: 1.00, waitSkip: true,  haloMult: 0.65 }
+    ];
+    let tierIdx = 1; // Default Balanced
+
+    const canvas = document.getElementById('gl-canvas');
+    const debugCanvas = document.getElementById('debug-canvas');
+    const debugCtx = debugCanvas.getContext('2d');
+    const stage = document.getElementById('stage');
+    const touchSurface = document.getElementById('touch-surface');
+    const gl = canvas.getContext('webgl2', {
+      alpha: true, premultipliedAlpha: false, antialias: false,
+      depth: false, stencil: false, powerPreference: 'high-performance'
+    });
+
+    const diagErrors = [];
+    if (!gl) {
+      document.getElementById('fallback-msg').style.display = 'grid';
+      window.__LIQUID_CORE_DIAG__ = { webgl2: false, compiled: false, errors: ['WebGL2 unavailable'] };
+      return;
+    }
+
+    const VERT_SRC = `#version 300 es
+      in vec2 a_pos;
+      void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+    `;
+
+    // CP07 Refined 5-Tap Analytic 2.5D Volumetric SDF Shader:
+    // - Local feature-scale dome normal depth (fixes flattened droplet/cursor/glyph normals)
+    // - Contact-aware neck/merge crevice shading & subtle ripple surface perturbation
+    // - Preserves Obsidian Liquid / Liquid Ceramic identity
+    const FRAG_SRC = `#version 300 es
+      precision highp float;
+      out vec4 fragColor;
+
+      uniform vec2  u_res;
+      uniform float u_time;
+      uniform float u_mat;
+      uniform vec2  u_pPos;
+      uniform float u_pRad;
+      uniform vec2  u_cPos;
+      uniform float u_cRad;
+      uniform float u_cAng;
+      uniform float u_cStr;
+      uniform float u_axis;
+      uniform vec3  u_harm;
+      uniform vec2  u_inertial;
+      uniform vec3  u_ripple;      // x: amp, y: phase, z: angle
+      uniform float u_neck;
+      uniform vec2  u_p1;
+      uniform vec2  u_p2;
+      uniform float u_pR;
+      uniform vec2  u_saddle;
+      uniform vec2  u_nuc;
+      uniform vec2  u_target;
+      uniform float u_targetPres;
+      uniform float u_morphType;
+      uniform float u_morphAmt;
+      uniform float u_cursorAng;
+      uniform float u_cursorPress;
+      uniform float u_clickPulse;
+      uniform float u_semTint;
+      uniform float u_semPulse;
+      uniform float u_haloMult;
+
+      float smin(float a, float b, float k) {
+        float kk = max(k, 1e-4);
+        float h = clamp(0.5 + 0.5 * (b - a) / kk, 0.0, 1.0);
+        return mix(b, a, h) - kk * h * (1.0 - h);
+      }
+      float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+      float sdSeg(vec2 p, vec2 a, vec2 b) {
+        vec2 pa = p - a, ba = b - a;
+        float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+        return length(pa - ba * h);
+      }
+
+      float sdTriIso(vec2 p, vec2 q) {
+        p.x = abs(p.x);
+        vec2 a = p - q * clamp(dot(p, q) / max(dot(q, q), 1e-6), 0.0, 1.0);
+        vec2 b = p - q * vec2(clamp(p.x / max(q.x, 1e-6), 0.0, 1.0), 1.0);
+        float d2 = min(dot(a, a), dot(b, b));
+        float s = max(p.x * q.y - p.y * q.x, p.y - q.y);
+        return sqrt(d2) * (s < 0.0 ? -1.0 : 1.0);
+      }
+
+      float sdUnevenCap(vec2 p, float r1, float r2, float h) {
+        p.x = abs(p.x);
+        float b = (r1 - r2) / max(h, 1e-5);
+        float a = sqrt(max(1.0 - b * b, 0.0));
+        float k = dot(p, vec2(-b, a));
+        if (k < 0.0) return length(p) - r1;
+        if (k > a * h) return length(p - vec2(0.0, h)) - r2;
+        return dot(p, vec2(a, b)) - r1;
+      }
+
+      float sdCursor(vec2 p, vec2 tip, float ang, float press) {
+        vec2 q = p - tip;
+        float c = cos(-ang), s = sin(-ang);
+        vec2 lp = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
+        float r = 0.011;
+        float sx = max(1.0 - 0.15 * press, 0.70);
+        float sy = 1.0 + 0.07 * press;
+        vec2 t = vec2(lp.y / sy, -(lp.x / sx + r));
+        float L = 0.165, W = 0.076;
+        float tri = sdTriIso(t, vec2(W, L));
+        float notch = sdTriIso(t - vec2(0.0, L * 0.72), vec2(W * 0.70, L * 0.40));
+        return (max(tri, -notch) - r) * min(sx, sy);
+      }
+
+      float sdQuestion(vec2 p, vec2 dotPos, float amt) {
+        float e = clamp(amt, 0.0, 1.0);
+        float s = max(e, 0.001);
+        vec2 q = (p - (dotPos + vec2(0.0, mix(0.11, 0.37, e)))) / s;
+        float ca = cos(-0.30), sa = sin(-0.30);
+        vec2 ap = vec2(ca * q.x - sa * q.y, sa * q.x + ca * q.y);
+        ap.x = abs(ap.x);
+        vec2 sc = vec2(0.778073, -0.628174);
+        float ra = 0.112;
+        float dArc = ((sc.x * ap.y < sc.y * ap.x) ? length(ap - sc * ra) : abs(length(ap) - ra)) - 0.032;
+        float dStem = sdSeg(q, vec2(0.0, -0.102), vec2(0.0, -0.195)) - 0.030;
+        return smin(dArc, dStem, 0.026) * s;
+      }
+
+      float sdExclamation(vec2 p, vec2 dotPos, float amt) {
+        float e = clamp(amt, 0.0, 1.0);
+        float s = max(e, 0.001);
+        vec2 q = (p - (dotPos + vec2(0.0, mix(0.09, 0.18, e)))) / s;
+        return sdUnevenCap(q, 0.026, 0.054, 0.31) * s;
+      }
+
+      float mapSDF(vec2 p) {
+        // Parent with harmonic modes + directional inertial lag + localized ripple
+        vec2 qp = p - (u_pPos + u_inertial * 0.35);
+        float th = atan(qp.y, qp.x) - u_axis;
+        float micro = sin(th * 3.0 + u_time * 1.4) * cos(th * 2.0 - u_time * 1.1) * 0.0034;
+        float rip = u_ripple.x * 0.012 * cos(2.0 * (atan(qp.y, qp.x) - u_ripple.z) - u_ripple.y);
+        float dr = u_harm.x * cos(th) + u_harm.y * cos(2.0 * th) + u_harm.z * cos(3.0 * th) + micro + rip;
+        float dP = length(qp) - (u_pRad + dr);
+
+        // Daughter with velocity elongation
+        float dC = 10.0;
+        if (u_cRad > 0.002) {
+          vec2 qc = p - u_cPos;
+          float c = cos(-u_cAng), s = sin(-u_cAng);
+          vec2 r = vec2(c * qc.x - s * qc.y, s * qc.x + c * qc.y);
+          r.x /= max(u_cStr, 0.6);
+          r.y *= sqrt(max(u_cStr, 0.6));
+          dC = length(r) - u_cRad;
+        }
+
+        // Cursor morph
+        float isCur = step(0.5, u_morphType) * step(u_morphType, 1.5);
+        if (isCur > 0.5 && u_morphAmt > 0.01) {
+          dC = mix(dC, sdCursor(p, u_cPos, u_cursorAng, u_cursorPress), clamp(u_morphAmt, 0.0, 1.0));
+        }
+
+        float d = smin(dP, dC, max(0.001, u_neck));
+
+        if (u_pR > 0.002) {
+          d = smax(d, -(length(p - u_p1) - u_pR), 0.028);
+          d = smax(d, -(length(p - u_p2) - u_pR), 0.028);
+        }
+
+        // Floating ? and ! above contracted bottom dot
+        float isQ = step(1.5, u_morphType) * step(u_morphType, 2.5);
+        float isE = step(2.5, u_morphType) * step(u_morphType, 3.5);
+        if ((isQ + isE) > 0.5 && u_morphAmt > 0.015) {
+          float dG = (isQ > 0.5) ? sdQuestion(p, u_pPos, u_morphAmt) : sdExclamation(p, u_pPos, u_morphAmt);
+          float bridgeK = 0.055 * (1.0 - smoothstep(0.18, 0.50, u_morphAmt));
+          d = smin(d, dG, max(0.001, bridgeK));
+        }
+        return d;
+      }
+
+      vec3 sampleStudio(vec3 R) {
+        float horizon = exp(-abs(R.y - 0.34) * 5.2) * smoothstep(-0.15, 0.75, R.z);
+        float arc = exp(-pow(R.x * 1.45 + 0.32, 2.0) - pow(R.y - 0.70, 2.0) * 5.5);
+        float rim = smoothstep(0.62, 0.96, dot(R, normalize(vec3(0.75, 0.25, 0.55))));
+        return vec3(0.014, 0.020, 0.034)
+             + vec3(0.82, 0.89, 0.98) * arc * 1.05
+             + vec3(0.32, 0.50, 0.72) * horizon * 0.42
+             + vec3(0.46, 0.70, 0.96) * rim * 0.55;
+      }
+
+      void main() {
+        float m = min(u_res.x, u_res.y);
+        vec2 p = (gl_FragCoord.xy - 0.5 * u_res) / (0.5 * max(m, 1.0));
+
+        vec3 ringCol = vec3(0.0);
+        float ringA = 0.0;
+        if (u_targetPres > 0.01) {
+          float td = length(p - u_target);
+          float rR = 0.048 + 0.042 * u_clickPulse;
+          float ring = exp(-pow((td - rR) / 0.006, 2.0)) * 0.55 * u_targetPres;
+          float dotC = exp(-pow(td / 0.010, 2.0)) * 0.42 * u_targetPres;
+          ringCol = vec3(0.58, 0.80, 0.98);
+          ringA = clamp(ring + dotC, 0.0, 0.88);
+        }
+
+        // 5 SDF evaluations per pixel
+        float d = mapSDF(p);
+        float px = 2.0 / max(m, 1.0);
+        if (d > 0.095) {
+          if (ringA < 0.005) discard;
+          fragColor = vec4(ringCol, ringA);
+          return;
+        }
+
+        float eps = 0.004;
+        float dxp = mapSDF(p + vec2(eps, 0.0));
+        float dxm = mapSDF(p - vec2(eps, 0.0));
+        float dyp = mapSDF(p + vec2(0.0, eps));
+        float dym = mapSDF(p - vec2(0.0, eps));
+        vec2 g = vec2(dxp - dxm, dyp - dym) / (2.0 * eps);
+        vec2 n2 = g / max(length(g), 1e-4);
+        float curv = clamp(((dxp + dxm + dyp + dym) - 4.0 * d) / (eps * eps) * 0.045, -1.0, 1.0);
+
+        // CP07: Local feature-scale dome depth so small droplet/cursor/glyphs retain full 3D curvature
+        float distP = length(p - u_pPos);
+        float distC = (u_cRad > 0.005) ? length(p - u_cPos) : 10.0;
+        float nearChild = smoothstep(0.06, -0.06, distC - distP);
+        float isGlyph = step(1.5, u_morphType) * step(u_morphType, 3.5);
+        float localScale = mix(u_pRad * 0.72, max(u_cRad * 0.78, 0.052), nearChild);
+        localScale = mix(localScale, 0.056, isGlyph * u_morphAmt);
+
+        float depth = clamp(-d / max(localScale, 0.045), 0.0, 1.0);
+        float nz = sqrt(clamp(1.0 - (1.0 - depth) * (1.0 - depth) * 0.86, 0.06, 1.0));
+        vec3 N = normalize(vec3(n2 * sqrt(max(1.0 - nz * nz, 0.001)), nz));
+        vec3 V = vec3(0.0, 0.0, 1.0);
+        vec3 R = reflect(-V, N);
+
+        float fres = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.9);
+        vec3 L1 = normalize(vec3(-0.44, 0.76, 0.48));
+        float diff = max(dot(N, L1), 0.0);
+
+        vec3 albedo = mix(vec3(0.015, 0.020, 0.032), vec3(0.66, 0.70, 0.77), u_mat);
+        float f0 = mix(0.09, 0.05, u_mat);
+        float schlick = f0 + (1.0 - f0) * fres;
+
+        // Contact-aware neck/merge shading around weighted saddle constriction
+        float neckProx = exp(-dot(p - u_saddle, p - u_saddle) / 0.018) * smoothstep(0.005, 0.12, u_neck);
+        float sss = (1.0 - depth) * (0.45 + 0.55 * fres) + neckProx * 0.24;
+        float nuc = exp(-dot(p - (u_pPos + u_nuc), p - (u_pPos + u_nuc)) / 0.032) * 0.36;
+
+        vec3 sssCol = mix(vec3(0.28, 0.50, 0.78), vec3(0.52, 0.66, 0.82), u_mat);
+        vec3 rimCol = mix(vec3(0.72, 0.86, 1.00), vec3(0.95, 0.97, 1.00), u_mat);
+
+        float isQ = step(1.5, u_morphType) * step(u_morphType, 2.5);
+        float isE = step(2.5, u_morphType) * step(u_morphType, 3.5);
+        float isS = step(4.5, u_morphType) * step(u_morphType, 5.5);
+        float isT = step(5.5, u_morphType);
+
+        sssCol = mix(sssCol, vec3(0.90, 0.24, 0.28), isQ * u_semTint);
+        rimCol = mix(rimCol, vec3(1.00, 0.58, 0.60), isQ * u_semTint * 0.85);
+
+        vec3 errCol = mix(vec3(0.94, 0.48, 0.16), vec3(0.96, 0.24, 0.22), u_semPulse);
+        sssCol = mix(sssCol, errCol, isE * u_semTint);
+        rimCol = mix(rimCol, vec3(1.00, 0.72, 0.48), isE * u_semTint * 0.85);
+
+        sssCol = mix(sssCol, vec3(0.32, 0.80, 0.74), isS * u_semPulse * 0.75);
+        rimCol = mix(rimCol, vec3(0.76, 0.98, 0.94), isS * u_semPulse * 0.65);
+
+        sssCol = mix(sssCol, vec3(0.42, 0.56, 0.92), isT * u_semTint * 0.55);
+
+        vec3 env = sampleStudio(R);
+        float curvCrevice = clamp(-curv, 0.0, 1.0) * (0.30 + 0.22 * neckProx);
+        float curvCrest   = clamp( curv, 0.0, 1.0) * 0.18;
+
+        vec3 col = albedo * (0.24 + 0.66 * diff) * (1.0 - neckProx * 0.14)
+                 + sssCol * (sss * 0.56 + nuc * (1.0 - u_mat * 0.7) + curvCrevice * 0.40)
+                 + env * schlick * mix(1.22, 0.55, u_mat)
+                 + rimCol * (fres * 0.48 + curvCrest * fres * 0.36);
+        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+
+        float alpha = smoothstep(px * 1.15, -px * 1.15, d);
+        float halo  = exp(-max(d, 0.0) * 26.0) * 0.14 * u_haloMult;
+        vec3 finalCol = mix(sssCol, col, alpha);
+        float finalA  = clamp(max(alpha, halo), 0.0, 1.0);
+
+        if (ringA > finalA) {
+          finalCol = mix(finalCol, ringCol, clamp(ringA, 0.0, 1.0));
+          finalA = max(finalA, ringA);
+        }
+        if (finalA < 0.004) discard;
+        fragColor = vec4(pow(clamp(finalCol, 0.0, 1.0), vec3(0.95)), finalA);
+      }
+    `;
+
+    let prog = null, vao = null, vbo = null, linked = false, contextLost = false;
+    const U = {};
+    const UNIFORM_NAMES = [
+      'u_res','u_time','u_mat','u_pPos','u_pRad','u_cPos','u_cRad','u_cAng','u_cStr',
+      'u_axis','u_harm','u_inertial','u_ripple','u_neck','u_p1','u_p2','u_pR','u_saddle',
+      'u_nuc','u_target','u_targetPres','u_morphType','u_morphAmt','u_cursorAng',
+      'u_cursorPress','u_clickPulse','u_semTint','u_semPulse','u_haloMult'
+    ];
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(sh) || 'Shader compile error';
+        diagErrors.push(log);
+        console.error(log);
+        return null;
+      }
+      return sh;
+    }
+
+    function initGLResources() {
+      const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+      const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+      prog = gl.createProgram();
+      if (vs) gl.attachShader(prog, vs);
+      if (fs) gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      linked = !!(vs && fs && gl.getProgramParameter(prog, gl.LINK_STATUS));
+      if (!linked) {
+        const log = gl.getProgramInfoLog(prog) || 'Program link failed';
+        diagErrors.push(log);
+        document.getElementById('fallback-msg').textContent = 'WebGL2 shader error: ' + log;
+        document.getElementById('fallback-msg').style.display = 'grid';
+        return;
+      }
+      vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(prog, 'a_pos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      UNIFORM_NAMES.forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+    }
+
+    initGLResources();
+
+    // Context-loss recovery
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      contextLost = true;
+      suspend();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      contextLost = false;
+      initGLResources();
+      resizeCanvas();
+      wake();
+    });
+
+    const adapter = new SimulatedAndroidAdapter();
+    const sim = new LiquidCorePhysics();
+    const director = new MotionDirector(sim, adapter);
+
+    // Respect prefers-reduced-motion
+    const rmQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (rmQuery) {
+      sim.reducedMotion = rmQuery.matches;
+      rmQuery.addEventListener?.('change', (e) => { sim.reducedMotion = e.matches; });
+    }
+
+    let paused = false, rafId = null, lastTs = performance.now(), accum = 0, frameTick = 0;
+    const SPEEDS = [1.0, 1.5, 2.0];
+    let speedIdx = 0;
+    let fpsFrames = 0, fpsLast = performance.now(), measuredFps = 0, scissorSavedPct = 0;
+    let lastPhysicsMs = 0, lastRenderMs = 0, longFrameCount = 0;
+    let debugGeoEnabled = false;
+    const bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+
+    function resizeCanvas() {
+      const tier = QUALITY_TIERS[tierIdx];
+      const dpr = Math.min(window.devicePixelRatio || 1, tier.dprCap);
+      const w = Math.max(1, Math.round(stage.clientWidth * dpr));
+      const h = Math.max(1, Math.round(stage.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+        debugCanvas.width = w; debugCanvas.height = h;
+      }
+      adapter.updateViewport(stage.clientWidth, stage.clientHeight, dpr);
+    }
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(stage);
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function projectBoundsToScissor(b, W, H) {
+      const m = Math.min(W, H), halfM = 0.5 * m, pad = Math.ceil(26 * (QUALITY_TIERS[tierIdx].dprCap / 1.5));
+      const x0 = clamp(Math.floor(W * 0.5 + b.minX * halfM - pad), 0, W);
+      const x1 = clamp(Math.ceil (W * 0.5 + b.maxX * halfM + pad), 0, W);
+      const y0 = clamp(Math.floor(H * 0.5 + b.minY * halfM - pad), 0, H);
+      const y1 = clamp(Math.ceil (H * 0.5 + b.maxY * halfM + pad), 0, H);
+      return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
+    }
+
+    function clientToWorld(clientX, clientY) {
+      const r = stage.getBoundingClientRect();
+      const halfM = 0.5 * Math.min(r.width, r.height);
+      return {
+        x:  (clientX - r.left - r.width  * 0.5) / halfM,
+        y: -(clientY - r.top  - r.height * 0.5) / halfM
+      };
+    }
+
+    function worldToCanvas(wx, wy, W, H) {
+      const halfM = 0.5 * Math.min(W, H);
+      return { x: W * 0.5 + wx * halfM, y: H * 0.5 - wy * halfM };
+    }
+
+    function renderDebugOverlay(sc, W, H) {
+      if (!debugGeoEnabled || !debugCtx) return;
+      debugCtx.clearRect(0, 0, W, H);
+      if (sim.state === 'DORMANT') return;
+      const halfM = 0.5 * Math.min(W, H);
+      // Scissor rect (gl y is bottom-up)
+      debugCtx.strokeStyle = 'rgba(94,234,212,0.55)';
+      debugCtx.lineWidth = 1.5;
+      debugCtx.strokeRect(sc.x, H - (sc.y + sc.h), sc.w, sc.h);
+      // Parent & child circles
+      const pPt = worldToCanvas(sim.px, sim.py, W, H);
+      debugCtx.strokeStyle = 'rgba(147,197,253,0.75)';
+      debugCtx.beginPath(); debugCtx.arc(pPt.x, pPt.y, sim.pRadius * halfM, 0, Math.PI * 2); debugCtx.stroke();
+      if (sim.cRadius > 0.005) {
+        const cPt = worldToCanvas(sim.cx, sim.cy, W, H);
+        debugCtx.strokeStyle = 'rgba(251,191,36,0.85)';
+        debugCtx.beginPath(); debugCtx.arc(cPt.x, cPt.y, sim.cRadius * halfM, 0, Math.PI * 2); debugCtx.stroke();
+        // Weighted saddle marker
+        const sPt = worldToCanvas(sim.saddleX, sim.saddleY, W, H);
+        debugCtx.fillStyle = '#f87171';
+        debugCtx.beginPath(); debugCtx.arc(sPt.x, sPt.y, 4, 0, Math.PI * 2); debugCtx.fill();
+      }
+      if (sim.targetPresence.v > 0.02) {
+        const tPt = worldToCanvas(sim.targetX, sim.targetY, W, H);
+        debugCtx.strokeStyle = 'rgba(94,234,212,0.9)';
+        debugCtx.beginPath(); debugCtx.arc(tPt.x, tPt.y, 0.045 * halfM, 0, Math.PI * 2); debugCtx.stroke();
+      }
+    }
+
+    function renderFrame() {
+      if (contextLost || !linked) return;
+      const t0 = performance.now();
+      const W = canvas.width, H = canvas.height;
+      gl.viewport(0, 0, W, H);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (sim.state === 'DORMANT') {
+        scissorSavedPct = 100;
+        if (debugGeoEnabled && debugCtx) debugCtx.clearRect(0, 0, W, H);
+        lastRenderMs = performance.now() - t0;
+        return;
+      }
+
+      sim.getWorldBounds(bounds);
+      const sc = projectBoundsToScissor(bounds, W, H);
+      scissorSavedPct = Math.max(0, (1 - (sc.w * sc.h) / Math.max(1, W * H)) * 100);
+
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(sc.x, sc.y, sc.w, sc.h);
+      gl.useProgram(prog);
+      gl.bindVertexArray(vao);
+
+      gl.uniform2f(U.u_res, W, H);
+      gl.uniform1f(U.u_time, sim.time);
+      gl.uniform1f(U.u_mat, sim.material);
+      gl.uniform2f(U.u_pPos, sim.px, sim.py);
+      gl.uniform1f(U.u_pRad, sim.pRadius);
+      gl.uniform2f(U.u_cPos, sim.cx, sim.cy);
+      gl.uniform1f(U.u_cRad, sim.cRadius);
+      gl.uniform1f(U.u_cAng, sim.cAngle);
+      gl.uniform1f(U.u_cStr, sim.cStretch);
+      gl.uniform1f(U.u_axis, sim.axisAngle);
+      gl.uniform3f(U.u_harm, sim.hDipole.v, sim.hQuad.v, sim.hOct.v);
+      gl.uniform2f(U.u_inertial, sim.inertialX.v, sim.inertialY.v);
+      gl.uniform3f(U.u_ripple, sim.rippleAmp.v, sim.ripplePhase, sim.rippleAngle);
+      gl.uniform1f(U.u_neck, Math.max(0.001, sim.neckOsc.v));
+      gl.uniform2f(U.u_p1, sim.pinch1X, sim.pinch1Y);
+      gl.uniform2f(U.u_p2, sim.pinch2X, sim.pinch2Y);
+      gl.uniform1f(U.u_pR, sim.pinchRad);
+      gl.uniform2f(U.u_saddle, sim.saddleX, sim.saddleY);
+      gl.uniform2f(U.u_nuc, sim.nucX, sim.nucY);
+      gl.uniform2f(U.u_target, sim.targetX, sim.targetY);
+      gl.uniform1f(U.u_targetPres, clamp(sim.targetPresence.v, 0, 1));
+      gl.uniform1f(U.u_morphType, sim.morphType);
+      gl.uniform1f(U.u_morphAmt, clamp(sim.morphOsc.v, 0, 1));
+      gl.uniform1f(U.u_cursorAng, sim.cursorAngle);
+      gl.uniform1f(U.u_cursorPress, sim.cursorPress.v);
+      gl.uniform1f(U.u_clickPulse, clamp(sim.clickPulse.v, 0, 1));
+      gl.uniform1f(U.u_semTint, clamp(sim.semTint.v, 0, 1));
+      gl.uniform1f(U.u_semPulse, clamp(sim.semPulse, 0, 1));
+      gl.uniform1f(U.u_haloMult, QUALITY_TIERS[tierIdx].haloMult);
+
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.disable(gl.SCISSOR_TEST);
+      renderDebugOverlay(sc, W, H);
+      lastRenderMs = performance.now() - t0;
+    }
+
+    function wake() { if (rafId === null && !paused && !document.hidden && !contextLost) { lastTs = performance.now(); rafId = requestAnimationFrame(loop); } }
+    function suspend() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+    // ==================== EXTENDED MOTION INSPECTOR ====================
+    const motionPanel = document.getElementById('motion-inspector');
+    const motionToggle = document.getElementById('motion-toggle');
+    const motionPlot = document.getElementById('motion-plot');
+    const motionCtx = motionPlot.getContext('2d');
+    const motionSamples = [];
+    let motionLastSample = 0;
+
+    function setMotionOpen(open) {
+      motionPanel.hidden = !open;
+      motionToggle.setAttribute('aria-expanded', String(open));
+      if (open) { motionLastSample = 0; wake(); }
+    }
+    motionToggle.addEventListener('click', () => setMotionOpen(motionPanel.hidden));
+    document.getElementById('motion-close').addEventListener('click', () => setMotionOpen(false));
+
+    const btnTier = document.getElementById('btn-tier');
+    btnTier.addEventListener('click', () => {
+      tierIdx = (tierIdx + 1) % QUALITY_TIERS.length;
+      btnTier.textContent = 'Tier: ' + QUALITY_TIERS[tierIdx].id;
+      resizeCanvas();
+      wake();
+    });
+
+    const btnDebugGeo = document.getElementById('btn-debug-geo');
+    btnDebugGeo.addEventListener('click', () => {
+      debugGeoEnabled = !debugGeoEnabled;
+      debugCanvas.hidden = !debugGeoEnabled;
+      btnDebugGeo.textContent = 'Debug Geo: ' + (debugGeoEnabled ? 'On' : 'Off');
+      btnDebugGeo.classList.toggle('active', debugGeoEnabled);
+      wake();
+    });
+
+    const btnKbdSim = document.getElementById('btn-kbd-sim');
+    btnKbdSim.addEventListener('click', () => {
+      const next = !adapter.keyboardVisible;
+      adapter.setKeyboardVisible(next);
+      const a = adapter.computeOverlayAnchor();
+      sim.setAnchor(a.x, a.y);
+      btnKbdSim.textContent = 'Sim Kbd: ' + (next ? 'On' : 'Off');
+      btnKbdSim.classList.toggle('active', next);
+      wake();
+    });
+
+    function sampleMotion(ts) {
+      if (motionPanel.hidden || ts - motionLastSample < 80) return;
+      motionLastSample = ts;
+      const sep = Math.hypot(sim.cx - sim.px, sim.cy - sim.py);
+      const vel = Math.hypot(sim.cvx, sim.cvy);
+      const tDist = Math.hypot(sim.targetX - sim.cx, sim.targetY - sim.cy);
+      motionSamples.push({ sep, vel });
+      if (motionSamples.length > 80) motionSamples.shift();
+
+      document.getElementById('mi-state').textContent = `${sim.state} / ${sim.prevState}`;
+      document.getElementById('mi-reason').textContent = sim.transitionReason;
+      document.getElementById('mi-pos').textContent = `${sim.px.toFixed(2)},${sim.py.toFixed(2)} | ${sim.cx.toFixed(2)},${sim.cy.toFixed(2)}`;
+      document.getElementById('mi-vel').textContent = `${vel.toFixed(2)} / ${sim.accelMag.toFixed(2)}`;
+      document.getElementById('mi-tdist').textContent = tDist.toFixed(3);
+      document.getElementById('mi-neck').textContent = Number(sim.neckDiagnostic || 0).toFixed(4);
+      document.getElementById('mi-nstab').textContent = `${Math.round(sim.neckStabilityDuration * 1000)} ms`;
+      document.getElementById('mi-release').textContent = sim.neckReleaseReason || 'NONE';
+      document.getElementById('mi-vdrift').textContent = `${(sim.volumeDrift * 100).toFixed(1)}%`;
+      document.getElementById('mi-merge').textContent = `${sim.mergeProgress.toFixed(2)} / ${clamp(sim.morphOsc.v, 0, 1).toFixed(2)}`;
+      document.getElementById('mi-contact').textContent = sim.contactMissed ? 'MISSED' : sim.clickVerified ? 'SIMULATED CONTACT' : 'UNVERIFIED';
+      document.getElementById('mi-cancel').textContent = sim.cancelReason;
+      document.getElementById('mi-timing').textContent = `${lastPhysicsMs.toFixed(2)} / ${lastRenderMs.toFixed(2)} ms`;
+      document.getElementById('mi-long').textContent = String(longFrameCount);
+
+      const tl = document.getElementById('mi-timeline');
+      tl.textContent = sim.timeline.slice(-6).map(e => `[${e.t}s] ${e.from}→${e.to} (${e.reason})`).join('\n') || 'idle';
+
+      if (!motionCtx) return;
+      const w = motionPlot.width, h = motionPlot.height;
+      motionCtx.clearRect(0, 0, w, h);
+      motionCtx.strokeStyle = 'rgba(255,255,255,.1)';
+      motionCtx.beginPath(); motionCtx.moveTo(0, h / 2); motionCtx.lineTo(w, h / 2); motionCtx.stroke();
+      for (const [field, color, scale] of [['sep', '#5eead4', 1.0], ['vel', '#93c5fd', 3.0]]) {
+        motionCtx.strokeStyle = color; motionCtx.lineWidth = 1.5; motionCtx.beginPath();
+        motionSamples.forEach((p, i) => {
+          const x = i * w / 79, y = h - 4 - Math.min(1, p[field] / scale) * (h - 8);
+          if (i === 0) motionCtx.moveTo(x, y); else motionCtx.lineTo(x, y);
+        });
+        motionCtx.stroke();
+      }
+    }
+
+    function loop(ts) {
+      rafId = null;
+      if (paused || document.hidden || contextLost) return;
+      if (sim.state === 'DORMANT') {
+        renderFrame();
+        document.getElementById('phase-label').textContent = PHASE_META.DORMANT.ar;
+        document.getElementById('fps-val').textContent = '0';
+        document.getElementById('scissor-val').textContent = 'sleep';
+        return; // True rAF suspension while dormant
+      }
+
+      const frameGapMs = ts - lastTs;
+      if (frameGapMs > 34) longFrameCount++;
+      const rawDt = Math.min(frameGapMs / 1000, 0.05);
+      lastTs = ts;
+      accum += rawDt * SPEEDS[speedIdx];
+      frameTick++;
+
+      const p0 = performance.now();
+      let steps = 0;
+      while (accum >= FIXED_DT && steps < 8) { sim.step(FIXED_DT); accum -= FIXED_DT; steps++; }
+      lastPhysicsMs = performance.now() - p0;
+
+      const skipWait = QUALITY_TIERS[tierIdx].waitSkip && sim.state === 'WAITING' && (frameTick & 1);
+      if (!skipWait) renderFrame();
+
+      if ((frameTick & 3) === 0) {
+        const meta = PHASE_META[sim.state] || PHASE_META.IDLE;
+        document.getElementById('phase-label').textContent = meta.ar;
+        const volPct = Math.round(((sim.pRadius ** 3 + sim.cRadius ** 3) / BASE_VOL) * 100);
+        const tLabel = QUALITY_TIERS[tierIdx].id;
+        document.getElementById('phase-meta').textContent = (sim.state === 'UNCERTAIN' || sim.state === 'ERROR')
+          ? `Glyph Dot · ${SPEEDS[speedIdx].toFixed(1)}x · ${tLabel}`
+          : `Vol ${volPct}% · ${SPEEDS[speedIdx].toFixed(1)}x · ${tLabel}`;
+        document.getElementById('progress-fill').style.width = `${Math.round(sim.progress * 100)}%`;
+      }
+
+      sampleMotion(ts);
+      fpsFrames++;
+      if (ts - fpsLast >= 500) {
+        measuredFps = Math.round((fpsFrames * 1000) / (ts - fpsLast));
+        fpsFrames = 0; fpsLast = ts;
+        document.getElementById('fps-val').textContent = String(measuredFps);
+        document.getElementById('scissor-val').textContent = Math.round(scissorSavedPct) + '% area';
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    // ==================== LIVE MOBILE INTERACTIONS (VIA MOTION DIRECTOR) ====================
+    const banner = document.getElementById('live-banner');
+    const bannerText = document.getElementById('banner-text');
+    const bannerBtns = document.getElementById('banner-btns');
+    let bannerTimer = null;
+
+    function showBanner(text, btns = [], autoMs = 4000) {
+      bannerText.textContent = text;
+      bannerBtns.innerHTML = '';
+      btns.forEach(b => {
+        const el = document.createElement('button');
+        el.textContent = b.label;
+        if (b.primary) el.classList.add('primary');
+        el.addEventListener('click', b.onClick);
+        bannerBtns.appendChild(el);
+      });
+      banner.classList.add('show');
+      clearTimeout(bannerTimer);
+      if (autoMs > 0) bannerTimer = setTimeout(() => banner.classList.remove('show'), autoMs);
+    }
+
+    document.querySelectorAll('.ctx-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (paused) { paused = false; syncPauseBtn(); }
+        const r = card.getBoundingClientRect();
+        const wp = clientToWorld(r.left + r.width * 0.5, r.top + r.height * 0.5);
+        const kind = card.dataset.real;
+        wake();
+
+        if (kind === 'wa') {
+          showBanner('جارٍ فصل القطرة وتوجيه المؤشر لنقر إرسال واتساب (محاكاة)...', [], 3500);
+          director.execute({
+            intent: 'TAP',
+            target: wp,
+            onVerified: () => {
+              card.classList.add('hit-ok');
+              document.getElementById('tag-wa').textContent = 'نقر تجريبي ✓';
+              showBanner('اكتمل التلامس المحاكى فقط؛ لم تُرسل رسالة واتساب حقيقية.', [], 3600);
+              setTimeout(() => card.classList.remove('hit-ok'), 900);
+            }
+          });
+        } else if (kind === 'durj') {
+          showBanner('محاكاة سحب تظليل مستمر (Drag) داخل DURJ PDF...', [], 3500);
+          director.execute({
+            intent: 'DRAG',
+            target: { x: wp.x + 0.14, y: wp.y, endX: wp.x - 0.20, endY: wp.y },
+            onVerified: () => {
+              card.classList.add('hit-info');
+              document.getElementById('tag-durj').textContent = 'سحب ✓';
+              showBanner('اكتملت محاكاة السحب؛ لم يتغير أي ملف PDF حقيقي.', [], 3000);
+              setTimeout(() => card.classList.remove('hit-info'), 900);
+            }
+          });
+        } else if (kind === 'listen') {
+          const next = sim.state === 'LISTENING' ? 'IDLE' : 'LISTENING';
+          director.execute({ intent: next });
+          syncStateButtons();
+          showBanner(next === 'LISTENING' ? 'وضع الاستماع نشط — استجابة غشائية تفاعلية.' : 'عاد الكيان للسكون.', [], 3000);
+        } else if (kind === 'ambig') {
+          director.execute({ intent: 'UNCERTAIN' });
+          syncStateButtons();
+          showBanner('حسابان باسم «سارة» — أيهما تقصد؟', [
+            { label: 'سارة (الطب)', primary: true, onClick: () => {
+              document.getElementById('tag-ambig').textContent = 'سارة ✓';
+              director.execute({ intent: 'TAP', target: wp, onVerified: () => showBanner('تم تأكيد الاختيار داخل المحاكاة.', [], 2600) });
+            }},
+            { label: 'إلغاء', onClick: () => { director.execute({ intent: 'IDLE' }); banner.classList.remove('show'); syncStateButtons(); }}
+          ], 0);
+        } else if (kind === 'bank') {
+          director.execute({ intent: 'TAP', target: wp, constraints: { requiresApproval: true, approved: false } });
+          card.classList.add('hit-err');
+          syncStateButtons();
+          setTimeout(() => card.classList.remove('hit-err'), 900);
+          showBanner('إجراء حساس ($5,000) — محظور تلقائياً حتى موافقتك الصريحة.', [
+            { label: 'موافقة تجريبية', primary: true, onClick: () => {
+              document.getElementById('tag-bank').textContent = 'مُصرّح ✓';
+              director.execute({ intent: 'SUCCESS' }); syncStateButtons();
+              showBanner('موافقة تجريبية داخل المتصفح فقط؛ لم تُنفذ معاملة مالية.', [], 3000);
+            }},
+            { label: 'رفض', onClick: () => { director.execute({ intent: 'IDLE' }); banner.classList.remove('show'); syncStateButtons(); }}
+          ], 0);
+        }
+      });
+    });
+
+    // Direct touch physics
+    let activePointer = null;
+    touchSurface.addEventListener('pointerdown', (ev) => {
+      if (paused) return;
+      if (sim.state === 'DORMANT') { director.execute({ intent: 'SUMMON' }); wake(); syncDormantBtn(); return; }
+      const wp = clientToWorld(ev.clientX, ev.clientY);
+      if (Math.hypot(wp.x - sim.px, wp.y - sim.py) < Math.max(sim.pRadius + 0.14, 0.30)) {
+        touchSurface.setPointerCapture(ev.pointerId);
+        activePointer = ev.pointerId;
+        sim.isDragging = true;
+        sim.dragX = wp.x; sim.dragY = wp.y;
+      } else {
+        director.execute({
+          intent: 'TAP',
+          target: wp,
+          onVerified: () => showBanner('تلامس تجريبي محقق هندسياً عند النقطة المختارة.', [], 2000)
+        });
+        syncStateButtons();
+      }
+      wake();
+    });
+    touchSurface.addEventListener('pointermove', (ev) => {
+      if (!sim.isDragging || ev.pointerId !== activePointer) return;
+      const wp = clientToWorld(ev.clientX, ev.clientY);
+      sim.dragX = clamp(wp.x, -0.78, 0.78);
+      sim.dragY = clamp(wp.y, -0.82, 0.78);
+    });
+    function finishDrag(ev) {
+      if (ev.pointerId !== activePointer) return;
+      if (sim.isDragging) { sim.isDragging = false; sim.hQuad.dv += 0.55; }
+      activePointer = null;
+    }
+    touchSurface.addEventListener('pointerup', finishDrag);
+    touchSurface.addEventListener('pointercancel', finishDrag);
+    touchSurface.addEventListener('lostpointercapture', finishDrag);
+
+    // Dock controls
+    document.getElementById('btn-cycle').addEventListener('click', () => {
+      if (paused) { paused = false; syncPauseBtn(); }
+      const ang = (Math.random() > 0.5 ? 1 : -1) * (0.4 + Math.random() * 0.45);
+      director.execute({ intent: 'TAP', target: { x: Math.cos(ang) * 0.52, y: Math.sin(ang) * 0.48 + 0.15 } });
+      syncStateButtons(); syncDormantBtn(); wake();
+    });
+
+    const btnPause = document.getElementById('btn-pause');
+    function syncPauseBtn() { btnPause.textContent = paused ? '▶ استئناف' : '❚❚ إيقاف'; btnPause.classList.toggle('active', paused); }
+    btnPause.addEventListener('click', () => { paused = !paused; syncPauseBtn(); if (paused) suspend(); else wake(); });
+
+    document.getElementById('btn-cancel').addEventListener('click', () => {
+      if (paused) { paused = false; syncPauseBtn(); }
+      director.execute({ intent: 'CANCEL', reason: 'USER_CANCEL' });
+      banner.classList.remove('show'); syncStateButtons(); wake();
+    });
+
+    const btnSpeed = document.getElementById('btn-speed');
+    btnSpeed.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      btnSpeed.textContent = SPEEDS[speedIdx] + 'x';
+      btnSpeed.classList.toggle('active', speedIdx > 0);
+    });
+
+    const btnWorld = document.getElementById('btn-world');
+    const phoneCtx = document.getElementById('phone-context');
+    btnWorld.addEventListener('click', () => {
+      const hidden = phoneCtx.classList.toggle('studio-only');
+      btnWorld.classList.toggle('active', !hidden);
+      btnWorld.textContent = hidden ? 'استوديو' : 'جوال';
+    });
+
+    function syncStateButtons() {
+      document.querySelectorAll('.state-btn[data-state]').forEach(b => b.classList.toggle('active', b.dataset.state === sim.state));
+    }
+    document.querySelectorAll('.state-btn[data-state]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (paused) { paused = false; syncPauseBtn(); }
+        const st = b.dataset.state;
+        director.execute({ intent: sim.state === st ? 'IDLE' : st });
+        syncStateButtons(); syncDormantBtn(); wake();
+      });
+    });
+    document.querySelectorAll('.state-btn[data-intent]').forEach(b => {
+      b.addEventListener('click', () => {
+        if (paused) { paused = false; syncPauseBtn(); }
+        const intent = b.dataset.intent;
+        director.execute({
+          intent,
+          target: intent === 'DRAG' ? { x: 0.42, y: 0.36, endX: -0.36, endY: 0.24 } : { x: 0.38, y: 0.34 },
+          onVerified: () => showBanner(`اكتملت محاكاة ${intent} بتحقق هندسي.`, [], 2400)
+        });
+        syncStateButtons(); syncDormantBtn(); wake();
+      });
+    });
+
+    const btnDormant = document.getElementById('btn-dormant');
+    function syncDormantBtn() {
+      const isOff = (sim.state === 'DORMANT' || sim.state === 'DISMISSING');
+      btnDormant.textContent = isOff ? 'استدعاء' : 'إخفاء';
+      btnDormant.classList.toggle('active', isOff);
+    }
+    btnDormant.addEventListener('click', () => {
+      if (sim.state === 'DORMANT' || sim.state === 'DISMISSING') {
+        director.execute({ intent: 'SUMMON' }); wake();
+        showBanner('تم استدعاء الكيان الحي من وضع السكون.', [], 2200);
+      } else {
+        director.execute({ intent: 'DISMISS' });
+        showBanner('إخفاء الكيان (تعليق رسم WebGL — انقر استدعاء أو المس الشاشة للعودة).', [], 3500);
+      }
+      syncDormantBtn();
+    });
+
+    document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); else wake(); });
+
+    window.__LIQUID_CORE_DIAG__ = {
+      version: 'CP07',
+      webgl2: true,
+      compiled: linked,
+      errors: diagErrors,
+      sim,
+      director,
+      adapter,
+      getState: () => ({
+        state: sim.state,
+        prevState: sim.prevState,
+        transitionReason: sim.transitionReason,
+        fps: measuredFps,
+        speed: SPEEDS[speedIdx],
+        tier: QUALITY_TIERS[tierIdx].id,
+        scissorSavedPct: Math.round(scissorSavedPct),
+        physicsMs: Number(lastPhysicsMs.toFixed(3)),
+        renderMs: Number(lastRenderMs.toFixed(3)),
+        longFrameCount,
+        rafRunning: rafId !== null,
+        volumeDrift: Number(sim.volumeDrift.toFixed(4)),
+        neckReleaseReason: sim.neckReleaseReason,
+        neckStabilityMs: Math.round(sim.neckStabilityDuration * 1000),
+        mergeProgress: Number(sim.mergeProgress.toFixed(3)),
+        clickVerified: sim.clickVerified,
+        contactMissed: sim.contactMissed,
+        cancelReason: sim.cancelReason,
+        motionMemoryLen: director.motionMemory.length,
+        timelineLen: sim.timeline.length
+      })
+    };
+
+    showBanner('CP07 — محاكاة تفاعلية فقط. لا توجد رسائل أو مدفوعات أو إجراءات أندرويد فعلية.', [], 5200);
+    wake();
+  })();
+  </script>
+</body>
+</html>

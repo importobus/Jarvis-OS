@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:29.185Z" hostname="59aa81bd3017" time="0.096">
+  <properties/>
+  <testcase name="alibabaPackageHelper_identifiesPoseidonAndWireless" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.0"/>
+  <testcase name="alibabaDeepLink_encodesArabicAndEnglishQueries" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.001"/>
+  <testcase name="v270DefaultFlags_useClassicNavAndMinimalHome" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.0"/>
+  <testcase name="launcherAliases_resolveMessengerAndMessengerLiteBeforeFacebook" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.001"/>
+  <testcase name="popupDismisser_scoresCornerCloseButtonHigh" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.002"/>
+  <testcase name="selectorRegistry_hasAlibabaChatListAndMessengerProfiles" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.0"/>
+  <testcase name="v270Invariant_coreLayoutIdsPresentZeroDuplicatesAndZeroLoudHexes" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.024"/>
+  <testcase name="popupDismisser_strictlyRejectsDangerousPaymentOrBuyLabels" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.001"/>
+  <testcase name="alibabaDeepLink_returnsNullForBlankQuery" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.0"/>
+  <testcase name="v270Invariant_zeroFts5InKotlinSources" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.04"/>
+  <testcase name="v270ManifestAndAccessibility_declareScreenshotAndTargetPackages" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.001"/>
+  <testcase name="v270Invariant_zeroRenderEffectBlurInSources" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.025"/>
+  <testcase name="popupDismisser_matchesSafeCloseAndSkipLabels" classname="com.jarvis.os.V270AlibabaMessengerAndInvariantsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,2 @@
+# R17 — Local intelligence hardening
+Five modified Kotlin files. Recall phrase/full-token ranking, numeric tokens, bounded query and limits, Wilson confidence ranking, synchronous feedback persistence, stale queued search suppression, literal bounded vault query. 578 host assertions + 34 recovery regression + 3 SQLite assertions. No Android compile or physical QA. No Gemini merge. Feedback commit can block UI briefly; Android persistence and search UI unverified. Recall remains bounded candidate retrieval, not semantic embedding or model training.

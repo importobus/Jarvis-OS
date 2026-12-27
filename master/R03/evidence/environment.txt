@@ -1,0 +1,3 @@
+Actual build: JDK 21, SDK 36, build-tools 36.1.0, Gradle 9.6.0, offline.
+gradle -I local.gradle -Pandroid.aapt2FromMavenOverride="$ANDROID_HOME/build-tools/36.1.0/aapt2" --offline --max-workers=2 -p v3 --continue :app:assembleDebug :app:testDebugUnitTest
+External init script used locally replaces unavailable cached junit/org.json test dependencies with local JUnit 4.13.2, Hamcrest 1.3 and JSON 20240303. The normal project dependency declarations are unchanged. No device connected. See adb.txt and all six build logs.

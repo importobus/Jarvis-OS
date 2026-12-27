@@ -1,0 +1,1 @@
+PASS 11 SQLite predicate checks (source-extracted SQL; not Android integration)

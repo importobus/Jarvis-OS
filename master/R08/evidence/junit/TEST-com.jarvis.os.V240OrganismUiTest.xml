@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V240OrganismUiTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:03.921Z" hostname="803f5163f519" time="0.028">
+  <properties/>
+  <testcase name="frameGovernor_lowVoltagePulsesThenLocksSolidAmberAt0Fps" classname="com.jarvis.os.V240OrganismUiTest" time="0.001"/>
+  <testcase name="frameGovernor_steps60To24To0FpsAndRespectsHardLocks" classname="com.jarvis.os.V240OrganismUiTest" time="0.01"/>
+  <testcase name="audioRmsSmoother_fastAttackBelow16msAndSmoothRelease" classname="com.jarvis.os.V240OrganismUiTest" time="0.001"/>
+  <testcase name="themeTokens_dualThemesAndFourEmotionsQuickGlyphs" classname="com.jarvis.os.V240OrganismUiTest" time="0.001"/>
+  <testcase name="consentGuard_enforcesWorkOnly15mAndRefusesMixedZone" classname="com.jarvis.os.V240OrganismUiTest" time="0.001"/>
+  <testcase name="islandVisualSpec_surfacesAllFiveSystemBadges" classname="com.jarvis.os.V240OrganismUiTest" time="0.001"/>
+  <testcase name="islandVisualSpec_mapsLiquidOrbit14Of50AndClampsBoundaries" classname="com.jarvis.os.V240OrganismUiTest" time="0.0"/>
+  <testcase name="shadowDealLedger_detectsStaleLoopsAndFormatsIslandReminder" classname="com.jarvis.os.V240OrganismUiTest" time="0.013"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

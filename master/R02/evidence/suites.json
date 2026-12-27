@@ -1,0 +1,282 @@
+[
+  {
+    "name": "com.jarvis.os.AppSelectorRegistryTest",
+    "tests": "5",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.137"
+  },
+  {
+    "name": "com.jarvis.os.AppSkillStoreTest",
+    "tests": "7",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.027"
+  },
+  {
+    "name": "com.jarvis.os.AuditFixesVerificationTest",
+    "tests": "8",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.031"
+  },
+  {
+    "name": "com.jarvis.os.AutomationSupervisorTest",
+    "tests": "1",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.0"
+  },
+  {
+    "name": "com.jarvis.os.CalibrationAndIslandTest",
+    "tests": "14",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.011"
+  },
+  {
+    "name": "com.jarvis.os.ClickAndSearchAuditTest",
+    "tests": "7",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.004"
+  },
+  {
+    "name": "com.jarvis.os.FunctionalR1PolicyTest",
+    "tests": "17",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.015"
+  },
+  {
+    "name": "com.jarvis.os.GeminiLiveToolsSchemaTest",
+    "tests": "5",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.006"
+  },
+  {
+    "name": "com.jarvis.os.JarvisCoreTest",
+    "tests": "3",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.014"
+  },
+  {
+    "name": "com.jarvis.os.MultiChannelAndRecipeTest",
+    "tests": "14",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.011"
+  },
+  {
+    "name": "com.jarvis.os.SkillComposerTest",
+    "tests": "7",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.006"
+  },
+  {
+    "name": "com.jarvis.os.SkydiveSafetyTest",
+    "tests": "34",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.04"
+  },
+  {
+    "name": "com.jarvis.os.Stage1AndSchedulerTest",
+    "tests": "11",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.005"
+  },
+  {
+    "name": "com.jarvis.os.UpdateCheckerTest",
+    "tests": "1",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.001"
+  },
+  {
+    "name": "com.jarvis.os.V227ScrollTeachMapperTest",
+    "tests": "6",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.005"
+  },
+  {
+    "name": "com.jarvis.os.V232UpgradeTest",
+    "tests": "18",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.018"
+  },
+  {
+    "name": "com.jarvis.os.V233HardeningAndFeaturesTest",
+    "tests": "17",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.02"
+  },
+  {
+    "name": "com.jarvis.os.V234AntiRecurrenceTest",
+    "tests": "13",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.025"
+  },
+  {
+    "name": "com.jarvis.os.V240OrganismUiTest",
+    "tests": "8",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.009"
+  },
+  {
+    "name": "com.jarvis.os.V240S25UltraRouterAndIntentTest",
+    "tests": "7",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.006"
+  },
+  {
+    "name": "com.jarvis.os.V250FeatureFlagsAndContextTest",
+    "tests": "11",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.004"
+  },
+  {
+    "name": "com.jarvis.os.V250P0P1RegressionTest",
+    "tests": "10",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.004"
+  },
+  {
+    "name": "com.jarvis.os.V250SmartReminderAndDrivingTest",
+    "tests": "9",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.004"
+  },
+  {
+    "name": "com.jarvis.os.V260OfflineLlmAndInvariantsTest",
+    "tests": "16",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.17"
+  },
+  {
+    "name": "com.jarvis.os.V260UiAndCoveragePolicyTest",
+    "tests": "24",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.01"
+  },
+  {
+    "name": "com.jarvis.os.V270AlibabaMessengerAndInvariantsTest",
+    "tests": "13",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.099"
+  },
+  {
+    "name": "com.jarvis.os.V270PageMapAndVisionTest",
+    "tests": "22",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.021"
+  },
+  {
+    "name": "com.jarvis.os.V280AutoReplySupplierAndUiTest",
+    "tests": "44",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.132"
+  },
+  {
+    "name": "com.jarvis.os.VoiceAndSafetyUtilsTest",
+    "tests": "3",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.003"
+  },
+  {
+    "name": "com.jarvis.os.WaCampaignOverhaulTest",
+    "tests": "13",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.003"
+  },
+  {
+    "name": "com.jarvis.os.WorkVaultAndConsentTest",
+    "tests": "16",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.008"
+  },
+  {
+    "name": "com.jarvis.os.WorkspacePolicyTest",
+    "tests": "9",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.002"
+  },
+  {
+    "name": "com.jarvis.os.ui.cp07.Cp01FramePacerTest",
+    "tests": "4",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.002"
+  },
+  {
+    "name": "com.jarvis.os.ui.cp07.V240Cp07IntegrationTest",
+    "tests": "5",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.003"
+  },
+  {
+    "name": "com.jarvis.os.ui.cp07.V290CoreC7ParityTest",
+    "tests": "13",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "time": "0.017"
+  }
+]

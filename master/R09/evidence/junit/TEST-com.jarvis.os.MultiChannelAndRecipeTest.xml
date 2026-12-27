@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.MultiChannelAndRecipeTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.727Z" hostname="59aa81bd3017" time="0.015">
+  <properties/>
+  <testcase name="jarvisDbV7Schema_hasAllTablesAndZeroFts5" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.004"/>
+  <testcase name="instagramMimeValidation_rejectsWildcardsAndAllowsConcrete" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="brandAccountGuard_blocksPackageMismatch" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="classifyRoute_emergencyStopAlwaysHighestRank" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="remainingSteps_resumesFromCheckpoint" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="buildLaunchConfig_instagramRejectsWildcardMime" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.002"/>
+  <testcase name="buildLaunchConfig_whatsappUsesProfileResolver" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="buildLaunchConfig_instagramAcceptsConcreteMimeAndPackage" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="buildLaunchConfig_telegramUsesMultipleActionAndPriorityOrder" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.0"/>
+  <testcase name="brandAccountGuard_blocksAccountLabelMismatch" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.0"/>
+  <testcase name="expandForEachTarget_skipsExcludedAndArchivedAndSubstitutesParams" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <testcase name="brandAccountGuard_allowsMatchingPackageAndAccount" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.0"/>
+  <testcase name="canPromoteToVerified_requiresDryRunOrVerified" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.0"/>
+  <testcase name="resolveDraftCommandOwner_disambiguatesSkillVsRecipe" classname="com.jarvis.os.MultiChannelAndRecipeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

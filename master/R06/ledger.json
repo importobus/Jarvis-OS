@@ -1,0 +1,100 @@
+{
+  "goal": "R05-R08 additive functional foundation; full backlog remains open",
+  "tasks": {
+    "battery": {
+      "requirement": "Staged battery alerts 20/15/10/5, per-tier toggles and optional playful tone",
+      "acceptance": "Pure JVM tier and hysteresis checks",
+      "deps": [],
+      "state": "verified",
+      "evidence": "kotlinc + java -jar exit 0, 24 checks, master/R05/evidence/battery-checks.txt; pure policy only",
+      "note": ""
+    },
+    "delivery": {
+      "requirement": "Separate battery notification channel, no task actions, respect quiet/call and opt-out",
+      "acceptance": "Android build and device delivery",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Android compilation/device not available; separate silent channel, no task action IDs"
+    },
+    "settings": {
+      "requirement": "Persistent toggles and existing hub integration",
+      "acceptance": "Android build and device UI",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Android UI and persistence untested"
+    },
+    "health": {
+      "requirement": "Actual storage/RAM snapshot in existing health center",
+      "acceptance": "Android device verification",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Android device untested; includes exact alarm status and existing reminders entry"
+    },
+    "remaining": {
+      "requirement": "All other backlog R05-R16 including alarms, rules, AI, C7, workspace, UI and APK",
+      "acceptance": "Full backlog acceptance",
+      "deps": [],
+      "state": "pending",
+      "evidence": "",
+      "note": ""
+    },
+    "r06_parser": {
+      "requirement": "Relative reminder parser AR/EN preserving title",
+      "acceptance": "Pure Kotlin checks",
+      "deps": [],
+      "state": "verified",
+      "evidence": "master/R06/evidence/kotlin.txt",
+      "note": "Android command routing not compiled"
+    },
+    "r06_latch": {
+      "requirement": "Persist battery stage across process restart",
+      "acceptance": "Policy restore and Android storage test",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "master/R06/evidence/kotlin.txt",
+      "note": "Policy verified; SharedPreferences integration untested"
+    },
+    "r06_alarm": {
+      "requirement": "Guard duplicate/cancelled/early alarms, limit snooze, independent explicit reminder delivery",
+      "acceptance": "SQLite predicate and Android device tests",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "master/R06/evidence/sql.txt",
+      "note": "11 SQL checks; Android untested; claim-before-delivery crash window remains"
+    },
+    "r06_identity": {
+      "requirement": "Unique alarm/action URI and notification tag; clock changes",
+      "acceptance": "Android device verification",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "",
+      "note": "No device"
+    },
+    "r06_remaining": {
+      "requirement": "Recurring reminders, timers, Time Studio, generic rules, all remaining backlog",
+      "acceptance": "Full acceptance",
+      "deps": [],
+      "state": "pending",
+      "evidence": "",
+      "note": "Preserve R05 backlog"
+    }
+  },
+  "protected": {
+    "app/src/main/res/raw/cp07_frag.glsl": "199923a234019183a0a5a34deb7db16d74ae905c32377580953d593aa78ba6f4",
+    "app/src/main/res/raw/cp07_vert.glsl": "600955a65c7585901e4cfd2501f7d2af3955a56e2fabaac53420e22761343aee",
+    "app/src/main/java/com/jarvis/os/GeminiLiveClient.kt": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt": "9ec6436d19c72c4b7cc5558551295aee8af4369e8fb0fb7515816c851bf62141",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt": "38900fc0bcd8326fb1c9bf0746c2755b9502e2a2ec7a384ebe893b0d3abe696e",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07TetherView.kt": "142430cf6084f0df4b9574853b0eb8b92ed39754e30db04e03cd5d88d53096d0",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt": "954ae4f04eec1066055830a9905e4ffe7425eb3435efd15d6ced8a880716b2bb",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt": "49e6e4766fc2c0acc73d3bbfe95dbea036bdf2598dfe1f19ef080a84ec733b29",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07TypingReactiveBar.kt": "ea29be5633e40f4537fdbc48aa1016c441be8c4251a806b01e10f2d44b735bc6",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07SpringPhysics.kt": "e8b77a04ca6a0496b402c9d6de1d5dbd18206b080bbd024c3dd6f7aa09b4bc1f",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismBridge.kt": "ae839d66cf70e8f17b55bfc21f6452cf620089c433c1f0f41d3d93f2a8d566df",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt": "1451bbe7a056780fbc755063ad9b32dedeca2e7e743a99305b751ee948fc0ca1"
+  },
+  "complete": false
+}

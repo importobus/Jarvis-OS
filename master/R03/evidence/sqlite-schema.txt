@@ -1,0 +1,1 @@
+PASS — SQLite v7 recipe tables, unique recipe_id, states and interrupted checkpoint. Schema-only test, not Android runtime.

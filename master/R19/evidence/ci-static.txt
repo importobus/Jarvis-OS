@@ -1,0 +1,1 @@
+PASS 5 CI static checks (YAML parsed; workflow NOT executed)

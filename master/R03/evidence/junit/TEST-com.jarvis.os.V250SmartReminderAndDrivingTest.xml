@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V250SmartReminderAndDrivingTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:36.118Z" hostname="710a17cf020f" time="0.005">
+  <properties/>
+  <testcase name="smartReminderRespectsDisabledFlagsAndSnoozeLimit" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.001"/>
+  <testcase name="drivingModeAutoReplyStrictlyBlocksGroupsOtpsAndDuplicateSenders" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.001"/>
+  <testcase name="drivingModeThermalKeepScreenOnHysteresis" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.0"/>
+  <testcase name="batteryCareCooldownPreventsSpamOnRepeatedBroadcasts" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.001"/>
+  <testcase name="batteryCareFiresThermalPrewarnAndChargeStopAtConfigurableTarget" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.001"/>
+  <testcase name="drivingModeParsesLayer0ArabicVoiceCommands" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.0"/>
+  <testcase name="smartReminderDefersNormalDuringCallAndAllowsUrgentNotification" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.0"/>
+  <testcase name="bikeModeHidesAllIslandsAndAnnouncesOnlyVipOrRepeatedUrgentCalls" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.001"/>
+  <testcase name="batteryCareFiresLowAt20AndCriticalAt15Or355V" classname="com.jarvis.os.V250SmartReminderAndDrivingTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

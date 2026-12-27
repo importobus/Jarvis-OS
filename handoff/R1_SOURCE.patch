@@ -1,0 +1,913 @@
+--- a/app/src/main/java/com/jarvis/os/ActionEngine.kt
++++ b/app/src/main/java/com/jarvis/os/ActionEngine.kt
+@@ -201,6 +201,7 @@
+ 
+     fun stopAll(reason: String = "تم إيقاف الأتمتة فوراً.") {
+         runGeneration.cancelAll()
++        LocalRecipeRuntime.cancelAll()
+         cancelFlag.set(true)
+         AiCursorOverlay.hideNow()
+         awaitingTapStepKey = null
+@@ -214,7 +215,7 @@
+         }
+         if (currentMode == Mode.STATUS_CAMPAIGN && svc != null) {
+             try {
+-                JarvisDb.getInstance(svc).getLatestActiveCampaign()?.let {
++                JarvisDb.getInstance(svc).getCampaignById(activeCampaignId)?.let {
+                     JarvisDb.getInstance(svc).updateCampaignStatus(it.id, "PAUSED")
+                 }
+             } catch (_: Throwable) {
+@@ -480,18 +481,18 @@
+     // ─── Mode 2: Resumable Status Mention Campaign (5 groups per status) ───
+     fun startOrResumeStatusCampaign(context: Context, campaignId: Long, teachFirstChunk: Boolean = false): String {
+         val svc = serviceRef ?: return "فعّل إذن الحماية (Accessibility) أولاً."
++        val db = JarvisDb.getInstance(svc)
++        val campaign = db.getCampaignById(campaignId) ?: return "الحملة المحددة غير موجودة."
++        if (!FunctionalSafetyPolicy.canStartCampaign(campaign.status)) return "الحملة ليست قابلة للاستئناف (${campaign.status})."
+         if (currentMode != Mode.IDLE || !tryAcquireWithSkydiveHandoff("STATUS_CAMPAIGN")) return "محرك الأتمتة مشغول حالياً (${AutomationSupervisor.summary()}). أوقفه أولاً."
+-
+-        val db = JarvisDb.getInstance(svc)
+-        val recoveredUnknown = db.recoverSubmittingChunksAsUnknown()
+-        if (recoveredUnknown > 0) {
+-            db.logAudit("SYSTEM", "RECOVER_UNKNOWN_CHUNKS", "campaign=$campaignId", "LOCAL", "WARN", "count=$recoveredUnknown")
+-        }
+         val campaignLeaseToken = AutomationSupervisor.currentToken()
+-        db.updateCampaignStatus(campaignId, "RUNNING")
+-        val campaign = db.getCampaignById(campaignId) ?: db.getLatestActiveCampaign() ?: run {
++        try {
++            val recoveredUnknown = db.recoverSubmittingChunksAsUnknown()
++            if (recoveredUnknown > 0) db.logAudit("SYSTEM", "RECOVER_UNKNOWN_CHUNKS", "campaign=$campaignId", "LOCAL", "WARN", "count=$recoveredUnknown")
++            db.updateCampaignStatus(campaignId, "RUNNING")
++        } catch (e: Exception) {
+             AutomationSupervisor.release("STATUS_CAMPAIGN", campaignLeaseToken)
+-            return "لا توجد حملة نشطة."
++            return "لم تبدأ الحملة: ${e.javaClass.simpleName}"
+         }
+         activeCampaignId = campaign.id
+         val gen = runGeneration.startNewRun()
+--- a/app/src/main/java/com/jarvis/os/CommandGrammar.kt
++++ b/app/src/main/java/com/jarvis/os/CommandGrammar.kt
+@@ -85,6 +85,30 @@
+         val norm = TextNorm.key(text)
+         val cmdNorm = PhoneContactsHelper.normalizeForCmd(text)
+         val db = JarvisDb.getInstance(context)
++
++        // 0.1) PRO-02: Emergency Stop ALWAYS wins before pending alias
++        val routeLayer = CommandGrammarPrecedence.classifyRoute(text)
++        if (routeLayer == CommandGrammarPrecedence.RouteLayer.EMERGENCY_STOP) {
++            pendingAliasQuery = null
++            pendingAliasExpiresAtMs = 0L
++            pendingCallSimSlot = null
++            pendingCallCarrierHint = null
++            LocalRecipeRuntime.cancelAll()
++            GlobalAiConsentGate.instance.revoke()
++            GeminiLiveClient.stop()
++            ActionEngine.stopAll("إيقاف طارئ بأمر المستخدم (PRO-02).")
++            val h = SystemHealthGuard.check(context, isUserInitiated = true)
++            val vStr = if (h.voltageMv in 2500..4600) "${"%.2f".format(java.util.Locale.US, h.voltageMv / 1000.0f)}V" else "غير متاح"
++            return CommandResponse("🚨 وضع الطوارئ مفعّل:\n• تم إيقاف كل الأتمتة فوراً.\n• البطارية: ${h.batteryPct}% ($vStr • ${"%.1f".format(java.util.Locale.US, h.tempC)}°C)\n• الحالة: ${h.reason}")
++        }
++
++        // Explicit local prompts must never enter executable grammar.
++        if (OfflineLlmPolicy.extractExplicitLocalPrompt(text) != null) return null
++        when (val recipe = LocalRecipePolicy.parse(text)) {
++            is LocalRecipePolicy.Parsed.Valid -> return LocalRecipeRuntime.handle(context, recipe.command)
++            is LocalRecipePolicy.Parsed.Invalid -> return CommandResponse(recipe.message)
++            LocalRecipePolicy.Parsed.Other -> Unit
++        }
+ 
+         // 0) Interactive Alias Learning completion (60s TTL so later invoice numbers never auto-dial!)
+         val waitingAlias = pendingAliasQuery
+@@ -110,15 +134,6 @@
+             }
+         }
+ 
+-        // 0.1) PRO-02: Emergency Stop ALWAYS wins immediately after pending alias
+-        val routeLayer = CommandGrammarPrecedence.classifyRoute(text)
+-        if (routeLayer == CommandGrammarPrecedence.RouteLayer.EMERGENCY_STOP) {
+-            ActionEngine.stopAll("إيقاف طارئ بأمر المستخدم (PRO-02).")
+-            val h = SystemHealthGuard.check(context, isUserInitiated = true)
+-            val vStr = if (h.voltageMv in 2500..4600) "${"%.2f".format(java.util.Locale.US, h.voltageMv / 1000.0f)}V" else "غير متاح"
+-            return CommandResponse("🚨 وضع الطوارئ مفعّل:\n• تم إيقاف كل الأتمتة فوراً.\n• البطارية: ${h.batteryPct}% ($vStr • ${"%.1f".format(java.util.Locale.US, h.tempC)}°C)\n• الحالة: ${h.reason}")
+-        }
+-
+         // 0.11) Layer-0 Driving Mode voice commands (0 API tokens, strictly below EMERGENCY_STOP)
+         val drivingCmd = DrivingModePolicy.parseLayer0ArabicCommand(text)
+         if (drivingCmd != DrivingVoiceCommand.NONE) {
+@@ -142,31 +157,6 @@
+                     showUnhandledInbox(context, null)
+                 }
+                 DrivingVoiceCommand.NONE -> CommandResponse("")
+-            }
+-        }
+-
+-        // 0.12) P7 Abstract Recipes (no trajectory logging for draft/private flows)
+-        if (routeLayer == CommandGrammarPrecedence.RouteLayer.P7_RECIPES) {
+-            val owner = AbstractRecipeEngine.resolveDraftCommandOwner(AbstractRecipeEngine.activeDraftOwner, text)
+-            if (owner == AbstractRecipeEngine.DraftOwner.RECIPE) {
+-                return when {
+-                    hasAnyNormKeyword(norm, listOf("علم وصفه", "علم وصفة")) -> {
+-                        AbstractRecipeEngine.activeDraftOwner = "RECIPE"
+-                        CommandResponse("📝 تم فتح مسودة وصفة جديدة (DRAFT). حدد القالب والأهداف ثم قل «جرّب وصفة» قبل الاعتماد.")
+-                    }
+-                    hasAnyNormKeyword(norm, listOf("جرب وصفه", "جرّب وصفة", "جرب وصفة")) -> {
+-                        AbstractRecipeEngine.activeDraftOwner = "RECIPE"
+-                        CommandResponse("🧪 جاري التحقق من الوصفة في وضع التجربة (DRY_RUN) بدون إرسال خارجي.")
+-                    }
+-                    hasAnyNormKeyword(norm, listOf("اعتمد وصفه", "اعتمد وصفة")) -> {
+-                        AbstractRecipeEngine.activeDraftOwner = null
+-                        CommandResponse("✅ يمكن اعتماد الوصفة فقط بعد نجاح DRY_RUN.")
+-                    }
+-                    hasAnyNormKeyword(norm, listOf("شغل وصفه", "شغّل وصفة", "شغل وصفة", "run recipe")) -> {
+-                        CommandResponse("🚀 جاري تجهيز تشغيل الوصفة المعتمدة مع حفظ نقطة الاستئناف (Checkpoint).")
+-                    }
+-                    else -> CommandResponse("قائمة الوصفات جاهزة. استخدم: «علّم وصفة»، «جرّب وصفة»، «اعتمد وصفة»، أو «شغّل وصفة».")
+-                }
+             }
+         }
+ 
+@@ -694,11 +684,7 @@
+                     db.logUserTrajectory(GeminiClient.redactIfNeeded(context, text), "SEND_MESSAGE", "{}", true)
+                     return CommandResponse("إرسال VIP مباشر (Origin.USER) ✅\n${remoteRes.detail}")
+                 }
+-                val phone = (resolvedLookup as? ContactLookupResult.Found)?.phone
+-                if (!phone.isNullOrBlank()) {
+-                    db.logAudit("USER", "VIP_SEND_MESSAGE", finalContactName, "EXTERNAL", "VIP_ACTION_ENGINE", msgBody.take(40))
+-                    return CommandResponse("إرسال VIP مباشر عبر ActionEngine ✅\n" + ActionEngine.sendWhatsAppDirect(context, phone, msgBody))
+-                }
++                return CommandResponse("لم يتم تأكيد إرسال VIP؛ لن أعيد المحاولة عبر مسار آخر تلقائيًا.\n${remoteRes.detail}")
+             }
+ 
+             val decision = preDecision
+@@ -761,19 +747,8 @@
+                             db.logUserTrajectory(GeminiClient.redactIfNeeded(context, "ارسل إلى $targetName: $msgBody"), "SEND_MESSAGE", "{}", true)
+                             "تم التحقق من بصمة SHA-256 ✅\n${res.detail}"
+                         } else {
+-                            val found = PhoneContactsHelper.resolvePhone(context, targetName) as? ContactLookupResult.Found
+-                            val rawDigits = targetName.filter { it.isDigit() }
+-                            val phone = found?.phone?.takeIf { it.isNotBlank() } ?: if (rawDigits.length >= 7) targetName else null
+-                            val srcLabel = found?.source ?: "رقم مباشر"
+-                            if (!phone.isNullOrBlank()) {
+-                                val directOut = ActionEngine.sendWhatsAppDirect(context, phone, msgBody)
+-                                db.logAudit("USER", "SEND_MESSAGE", targetName, "EXTERNAL", "FALLBACK_ACTION_ENGINE", directOut.take(120))
+-                                "تم التحقق من بصمة SHA-256 ✅\nلا يوجد إشعار نشط — تم التحويل لـ ActionEngine ($srcLabel):\n$directOut"
+-                            } else {
+-                                db.logAudit("USER", "SEND_MESSAGE", targetName, "EXTERNAL", "NO_ACTIVE_NOTIF", res.detail.take(120))
+-                                val permHint = if (!PhoneContactsHelper.hasReadContactsPermission(context)) "\n(فعّل إذن جهات الاتصال أو أضف الرقم في الألقاب ليتم الإرسال بدون إشعار نشط)." else "\n(أضف رقم الهاتف لهذه الجهة في الألقاب أو جهات الاتصال)."
+-                                "تم التحقق من بصمة SHA-256 ✅\n${res.detail}$permHint"
+-                            }
++                            db.logAudit("USER", "SEND_MESSAGE", targetName, "EXTERNAL", "REMOTE_INPUT_NOT_CONFIRMED", res.detail.take(120))
++                            "لم يتم تأكيد الإرسال. لن أكرر الإرسال عبر مسار آخر تلقائيًا.\n${res.detail}"
+                         }
+                     }
+                     else -> {
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/FunctionalSafetyPolicy.kt
+@@ -0,0 +1,21 @@
++package com.jarvis.os
++
++import java.net.URI
++
++object FunctionalSafetyPolicy {
++    data class ReplyTarget(val key: String, val sender: String, val handle: String, val timestamp: Long)
++    fun selectReply(targets: List<ReplyTarget>, sender: String, handle: String?, now: Long, ttl: Long): String? {
++        if (sender.isBlank() || ttl <= 0) return null
++        return targets.filter { it.sender == sender && (handle.isNullOrBlank() || it.handle == handle)
++            && it.timestamp in (now - ttl)..now }.map { it.key }.distinct().singleOrNull()
++    }
++    /** Only explicit loopback endpoints, no DNS, credentials, path, query, fragment or proxy. */
++    fun localBridgeUrl(raw: String): String? = runCatching {
++        val u = URI(raw.trim())
++        if(u.scheme != "http" || u.host !in listOf("127.0.0.1", "[::1]") ||
++            u.port !in 1..65535 || u.userInfo != null || u.rawQuery != null ||
++            u.rawFragment != null || u.rawPath !in listOf("", "/")) null
++        else "http://${u.host}:${u.port}"
++    }.getOrNull()
++    fun canStartCampaign(status: String) = status in setOf("DRAFT", "PENDING", "READY", "PAUSED", "RUNNING")
++}
+--- a/app/src/main/java/com/jarvis/os/GeminiClient.kt
++++ b/app/src/main/java/com/jarvis/os/GeminiClient.kt
+@@ -238,7 +238,7 @@
+         val initialRoute = OfflineLlmPolicy.decideRoute(
+             rawInput = userInput,
+             vaultZone = null,
+-            cloudAvailable = NetworkCircuitBreaker.canAttemptCloud(context),
++            cloudAvailable = NetworkCircuitBreaker.canAttemptCloud(context) && SecureVault.hasApiKey(context),
+             featureEnabled = offlineEnabled
+         )
+         if (initialRoute == LocalLlmRouteMode.LOCAL_PRIVATE_STRICT) {
+@@ -477,7 +477,7 @@
+                             carrier != null -> " من $carrier"
+                             else -> ""
+                         }
+-                        return CommandGrammar.handle(context, "اتصل على $target$suffix")
++                        return CommandResponse("أمر اتصال مقترح: اتصل على $target$suffix. نفّذه من خانة الأوامر بعد مراجعة المستلم.")
+                     }
+                     "send_message" -> {
+                         val rawTarget = args.optString("target", "").trim().takeIf { it.isNotEmpty() && it != "null" }.orEmpty()
+@@ -937,12 +937,7 @@
+             if (replyText.startsWith("CMD:", ignoreCase = true)) {
+                 val cmd = replyText.substringAfter(":").lines().firstOrNull()?.trim().orEmpty()
+                 if (cmd.isNotEmpty()) {
+-                    val localRes = CommandGrammar.handleLocalOnly(context, cmd)
+-                    if (localRes != null) {
+-                        return CommandResponse("🎙️ «$cmd»\n${localRes.message}", localRes.pending)
+-                    }
+-                    val cloudRes = ask(context, cmd)
+-                    return CommandResponse("🎙️ «$cmd»\n${cloudRes.message}", cloudRes.pending)
++                    return CommandResponse("أمر صوتي مقترح: «$cmd». راجعه ثم أدخله في خانة الأوامر للتنفيذ؛ لم يتم تنفيذ الأمر تلقائيًا.")
+                 }
+             }
+             recordTurn("[صوت ذكي]", replyText)
+--- a/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt
++++ b/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt
+@@ -916,8 +916,7 @@
+                     val target = args.optString("target", "").trim()
+                     val sim = args.optInt("sim_slot", 0).takeIf { it in 1..2 }
+                     val suffix = if (sim != null) " من الشريحة $sim" else ""
+-                    val res = CommandGrammar.handleLocalOnly(appCtx, "اتصل على $target$suffix")
+-                    JSONObject().put("status", "ok").put("message", res?.message ?: "تم إرسال أمر الاتصال")
++                    JSONObject().put("status", "needs_user_confirmation").put("message", "أمر مقترح فقط: اتصل على $target$suffix. اطلب من المستخدم إدخاله مباشرة.")
+                 }
+                 "list_pending_replies" -> {
+                     val items = db.getPendingReplies(limit = 8)
+--- a/app/src/main/java/com/jarvis/os/HomeTabController.kt
++++ b/app/src/main/java/com/jarvis/os/HomeTabController.kt
+@@ -252,7 +252,10 @@
+         val droplets = com.jarvis.os.ui.cp07.Cp07Tab.values().map { tab ->
+             TextView(act).apply {
+                 text = tab.arabicLabel
+-                textSize = 12f
++                textSize = 13f
++                minHeight = dp(48)
++                minWidth = dp(48)
++                contentDescription = tab.arabicLabel
+                 letterSpacing = 0f
+                 setTextColor(Color.parseColor(ObsidianSheetFactory.INK_PRIMARY))
+                 gravity = Gravity.CENTER
+@@ -277,7 +280,7 @@
+         val orbSize = dp(68)
+ 
+         val orbBox = FrameLayout(act).apply {
+-            contentDescription = "JARVIS CP07 Core"
++            contentDescription = "جارفيس — اضغط للصوت، اضغط مطولًا للتنقل"
+             elevation = dp(8).toFloat()
+             clipChildren = false
+             clipToPadding = false
+@@ -434,11 +437,12 @@
+                     else -> com.jarvis.os.ui.cp07.Cp07SystemState.IDLE
+                 }
+                 bridge.requestState(target)
+-                st.orbitProgress?.let { p -> runCatching { coreView.coreRendererOrNull()?.setTaskProgress(p) } }
++                runCatching { coreView.setTaskProgress(st.orbitProgress ?: 0f) }
+             }
+         }
+         cp07BusListener = busListener
+         OrganismStateBus.addListener(busListener)
++        busListener(OrganismStateBus.current())
+ 
+         val typingBar = com.jarvis.os.ui.cp07.Cp07TypingReactiveBar(act, etCommand) { intent, raw ->
+             when (intent) {
+@@ -473,7 +477,8 @@
+                     coreView.onPause()
+                     navBar?.visibility = View.VISIBLE
+                 }
+-                snap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR || snap.zeroGpuModeOverride -> {
++                snap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR || snap.zeroGpuModeOverride ||
++                    OrganismHaptics.isReduceMotionEnabled(act) || pm?.isPowerSaveMode == true -> {
+                     overlayHost.visibility = View.VISIBLE
+                     coreView.onPause()
+                     coreView.visibility = View.GONE
+@@ -507,7 +512,9 @@
+ 
+     fun onResume(flags: FeatureFlagsSnapshot) {
+         GeminiLiveClient.attachListener(homeLiveListener)
+-        if (flags.cp07CoreMode == Cp07CoreMode.ON && !flags.zeroGpuModeOverride) {
++        val pm = act.getSystemService(Context.POWER_SERVICE) as? PowerManager
++        if (flags.cp07CoreMode == Cp07CoreMode.ON && !flags.zeroGpuModeOverride &&
++            !OrganismHaptics.isReduceMotionEnabled(act) && pm?.isPowerSaveMode != true) {
+             cp07CoreView?.onResume()
+         }
+         cp07OrganismBridge?.onScreenStateChanged(true)
+@@ -540,6 +547,15 @@
+         if (etCommand.text.toString().trim() == trimmed) etCommand.setText("")
+         appendChatBubble(trimmed, isUser = true)
+         showThinking("جارٍ التفكير...")
++
++        if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
++            btnConfirmPending.visibility = View.GONE
++            JarvisExecutors.cloudNet.execute {
++                val response = GeminiClient.ask(act.applicationContext, trimmed)
++                host.runUiSafe { showResponse(response); host.refreshDashboard() }
++            }
++            return
++        }
+ 
+         VoiceNoteAnalyzer.parseVoiceAnalyzeCommand(trimmed)?.let { spec ->
+             showThinking("جارٍ البحث عن التسجيل الصوتي وتفريغه...")
+@@ -601,11 +617,7 @@
+                 return
+             }
+         }
+-        if (!SecureVault.hasApiKey(act)) {
+-            showResponse(CommandGrammar.handle(act, trimmed))
+-            return
+-        }
+-        showThinking("جارٍ التفكير عبر Gemini...")
++        showThinking("جارٍ تجهيز الرد...")
+         btnConfirmPending.visibility = View.GONE
+         JarvisExecutors.cloudNet.execute {
+             val aiRes = GeminiClient.ask(act.applicationContext, trimmed)
+--- a/app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt
+@@ -745,6 +745,19 @@
+         val screenCtx = capturedScreenContext
+         capturedScreenContext = null
+ 
++        if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
++            setVoiceOrbState(AiVoiceOrbView.OrbState.THINKING)
++            assistExecutor.execute {
++                val response = GeminiClient.ask(applicationContext, trimmed)
++                runOnUiThread {
++                    if (isFinishing || isDestroyed) return@runOnUiThread
++                    setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
++                    showAssistResponse(response)
++                }
++            }
++            return
++        }
++
+         if (screenCtx.isNullOrBlank()) {
+             if (!SkydiveEngine.isSessionActive()) {
+                 val localFirst = CommandGrammar.handleLocalOnly(this, trimmed)
+@@ -805,10 +818,6 @@
+                 return
+             }
+         }
+-        if (!SecureVault.hasApiKey(this)) {
+-            showAssistResponse(CommandGrammar.handle(this, trimmed))
+-            return
+-        }
+         renderTwoToneTranscript("", "جارٍ التفكير...")
+         setVoiceOrbState(AiVoiceOrbView.OrbState.THINKING)
+         val finalPrompt = if (!screenCtx.isNullOrBlank()) {
+--- a/app/src/main/java/com/jarvis/os/JarvisDb.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisDb.kt
+@@ -1303,7 +1303,7 @@
+                 put("delay_min_sec", delayMinSec.coerceIn(5, 120))
+                 put("delay_max_sec", delayMaxSec.coerceIn(delayMinSec.coerceIn(5, 120), 180))
+                 put("wave_size", waveSize.coerceIn(5, 40))
+-                put("status", "RUNNING")
++                put("status", "PAUSED")
+                 put("created_at_ms", System.currentTimeMillis())
+             }
+             val campaignId = wdb.insert("status_campaigns", null, cv)
+--- a/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt
+@@ -163,56 +163,11 @@
+                 return ReplyResult(false, "لم يُحدد اسم المستلم للرد عبر RemoteInput.")
+             }
+ 
+-            val all = replyTargets.values.toList()
+-            val handleScoped = if (!preferredUserHandle.isNullOrBlank()) {
+-                all.filter { it.userHandle == preferredUserHandle }.ifEmpty { all }
+-            } else {
+-                all
+-            }
+-            val exactMatches = handleScoped.filter { it.senderNorm == qNorm }
+-            val candidates = if (exactMatches.isNotEmpty()) {
+-                exactMatches
+-            } else {
+-                handleScoped.filter { it.senderNorm.contains(qNorm) || qNorm.contains(it.senderNorm) }
+-            }
+-
+-            // P0 safety fix: NEVER pick silently if multiple contacts OR both Primary & Twin match!
+-            val distinctIdentities = candidates.map { "${it.senderNorm}::${if (isTwinHandle(it.userHandle)) "Twin" else "أساسي"}" }.distinct()
+-            if (distinctIdentities.size > 1) {
+-                val listStr = candidates
+-                    .distinctBy { "${it.senderNorm}::${it.userHandle}" }
+-                    .joinToString("، ") { "«${it.senderRaw}» [${if (isTwinHandle(it.userHandle)) "Twin" else "أساسي"}]" }
+-                return ReplyResult(
+-                    false,
+-                    "الاسم «$targetQuery» يطابق أكثر من محادثة أو حساب نشط — لم أُرسل شيئاً حتى لا يذهب لشخص خطأ.\nالمطابقات: $listStr"
+-                )
+-            }
+-
+-            val match = candidates.maxByOrNull { it.timestampMs }
+-
+-            if (match == null) {
+-                val available = all.map { it.senderRaw }.distinct().take(5).joinToString("، ")
+-                val hint = if (available.isNotEmpty()) "\nالمحادثات النشطة الآن: $available" else ""
+-                return ReplyResult(
+-                    false,
+-                    "لا يوجد إشعار واتساب نشط من «$targetQuery» للرد الفوري عبر RemoteInput — يمكنك الرد مباشرة عبر إرسال واتساب أو أضف الرقم في الألقاب.$hint"
+-                )
+-            }
+-
+-            return try {
+-                val replyIntent = Intent()
+-                val bundle = Bundle()
+-                bundle.putCharSequence(match.remoteInput.resultKey, messageText)
+-                RemoteInput.addResultsToIntent(arrayOf(match.remoteInput), replyIntent, bundle)
+-                match.pendingIntent.send(svc, 0, replyIntent)
+-                val profile = if (isTwinHandle(match.userHandle)) "Twin" else "أساسي"
+-                ReplyResult(
+-                    true,
+-                    "تم الإرسال فعلياً عبر RemoteInput ✅\nالمستلم: «${match.senderRaw}» [$profile]\nالنص: «$messageText»"
+-                )
+-            } catch (t: Throwable) {
+-                ReplyResult(false, "فشل إرسال الرد عبر RemoteInput: ${t.javaClass.simpleName}")
+-            }
++            val key = FunctionalSafetyPolicy.selectReply(replyTargets.values.map {
++                FunctionalSafetyPolicy.ReplyTarget(it.sbnKey, it.senderNorm, it.userHandle, it.timestampMs)
++            }, qNorm, preferredUserHandle, System.currentTimeMillis(), REPLY_TARGET_TTL_MS)
++                ?: return ReplyResult(false, "لا يوجد هدف رد حديث وفريد مطابق تمامًا للاسم والحساب المحدد. لم أرسل شيئًا.")
++            return replyToSbn(key, messageText)
+         }
+ 
+         /**
+@@ -226,6 +181,8 @@
+             }
+             val target = replyTargets[sbnKey]
+                 ?: return ReplyResult(false, "لا يوجد هدف رد نشط للمفتاح المحدد.")
++            if (runCatching { svc.activeNotifications?.any { it.key == sbnKey } == true }.getOrDefault(false).not())
++                return ReplyResult(false, "الإشعار لم يعد نشطًا.")
+             val ageMs = System.currentTimeMillis() - target.timestampMs
+             if (ageMs < 0L || ageMs > REPLY_TARGET_TTL_MS) {
+                 replyTargets.remove(sbnKey)
+@@ -237,9 +194,9 @@
+                 bundle.putCharSequence(target.remoteInput.resultKey, messageText)
+                 RemoteInput.addResultsToIntent(arrayOf(target.remoteInput), replyIntent, bundle)
+                 target.pendingIntent.send(svc, 0, replyIntent)
+-                ReplyResult(true, "تم الإرسال عبر RemoteInput (${if (isTwinHandle(target.userHandle)) "Twin" else "أساسي"})")
++                ReplyResult(true, "تم تسليم طلب الرد إلى التطبيق؛ لا يوجد تأكيد وصول عبر RemoteInput (${if (isTwinHandle(target.userHandle)) "Twin" else "أساسي"})")
+             } catch (t: Throwable) {
+-                ReplyResult(false, "فشل RemoteInput: ${t.javaClass.simpleName}")
++                ReplyResult(false, "نتيجة إرسال غير مؤكدة؛ تحقق من المحادثة قبل إعادة المحاولة: ${t.javaClass.simpleName}")
+             }
+         }
+ 
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/LocalRecipePolicy.kt
+@@ -0,0 +1,52 @@
++package com.jarvis.os
++
++import java.util.Locale
++
++/** Deliberately read-only: a recipe cannot smuggle a command into an executor. */
++object LocalRecipePolicy {
++    enum class Step(val label: String) {
++        HEALTH("حالة الجوال"), PENDING_REPLIES("الردود المعلقة"),
++        REMINDERS("التذكيرات"), CAMPAIGN("الحملة")
++    }
++    enum class State { DRAFT, DRY_RUN, VERIFIED }
++    enum class Verb { TEACH, TEST, APPROVE, RUN, LIST }
++    data class Command(val verb: Verb, val name: String = "", val steps: List<Step> = emptyList())
++    sealed class Parsed {
++        data class Valid(val command: Command): Parsed()
++        data class Invalid(val message: String): Parsed()
++        object Other: Parsed()
++    }
++    private fun clean(s: String) = s.trim().lowercase(Locale.ROOT)
++        .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
++        .replace(Regex("[أإآ]"), "ا").replace('ة', 'ه').replace(Regex("\\s+"), " ")
++    fun key(name: String) = clean(name)
++    fun parse(raw: String): Parsed {
++        val input = clean(raw)
++        if (input == "قائمه الوصفات" || input == "الوصفات" || input == "list recipes")
++            return Parsed.Valid(Command(Verb.LIST))
++        val prefixes = mapOf("علم وصفه" to Verb.TEACH, "جرب وصفه" to Verb.TEST,
++            "اعتمد وصفه" to Verb.APPROVE, "شغل وصفه" to Verb.RUN, "run recipe" to Verb.RUN)
++        val entry = prefixes.entries.firstOrNull { input == it.key || input.startsWith(it.key + " ") }
++            ?: return Parsed.Other
++        val payload = input.removePrefix(entry.key).trim()
++        val name = payload.substringBefore(':').trim()
++        if (name.isBlank() || name.length > 48 || !name.matches(Regex("[\\p{L}\\p{N} _-]+")))
++            return Parsed.Invalid("حدد اسم وصفة واضحًا (1–48 حرفًا).")
++        if (entry.value != Verb.TEACH) {
++            if (':' in payload) return Parsed.Invalid("لا تغيّر الخطوات عند تشغيل أو اعتماد وصفة.")
++            return Parsed.Valid(Command(entry.value, name))
++        }
++        if (':' !in payload) return Parsed.Invalid("مثال: علّم وصفة صباح: حالة الجوال؛ الردود المعلقة؛ التذكيرات")
++        val names = payload.substringAfter(':').split('؛', ';', '،', ',').map { it.trim() }
++        if (names.isEmpty() || names.size > 8) return Parsed.Invalid("اختر من خطوة إلى 8 خطوات.")
++        val steps = names.map { n -> Step.entries.firstOrNull { clean(it.label) == n }
++            ?: return Parsed.Invalid("خطوة غير مدعومة: «$n». الخطوات المتاحة: " + Step.entries.joinToString("، ") { it.label }) }
++        return Parsed.Valid(Command(Verb.TEACH, name, steps))
++    }
++    fun canTest(state: State) = state == State.DRAFT || state == State.DRY_RUN
++    fun canApprove(state: State) = state == State.DRY_RUN
++    fun canRun(state: State) = state == State.VERIFIED
++    fun decode(template: String): List<Step>? = runCatching {
++        template.split("|").map { Step.valueOf(it) }.takeIf { it.size in 1..8 }
++    }.getOrNull()
++}
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/LocalRecipeRuntime.kt
+@@ -0,0 +1,104 @@
++package com.jarvis.os
++
++import android.content.ContentValues
++import android.content.Context
++import java.util.concurrent.atomic.AtomicLong
++import com.jarvis.os.LocalRecipePolicy.Command
++import com.jarvis.os.LocalRecipePolicy.State
++import com.jarvis.os.LocalRecipePolicy.Step
++import com.jarvis.os.LocalRecipePolicy.Verb
++
++/** Existing SQLite v7 tables; no migration required. Only local read probes. */
++object LocalRecipeRuntime {
++    private val generation = AtomicLong()
++    fun cancelAll() { generation.incrementAndGet() }
++    @Synchronized fun handle(context: Context, command: Command): CommandResponse {
++        val db = JarvisDb.getInstance(context)
++        val sql = db.writableDatabase
++        val now = System.currentTimeMillis()
++        val key = LocalRecipePolicy.key(command.name)
++        fun values(vararg pairs: Pair<String, Any>): ContentValues = ContentValues().apply {
++            for ((k, v) in pairs) when(v) {
++                is String -> put(k, v)
++                is Int -> put(k, v)
++                is Long -> put(k, v)
++            }
++        }
++        fun definitionState(state: State) = sql.update("recipe_definitions",
++            values("state" to state.name, "updated_at_ms" to System.currentTimeMillis()),
++            "recipe_id = ?", arrayOf(key)) == 1
++        return try {
++            // A previous process death must never appear as an active or completed run.
++            sql.update("recipe_runs", values("status" to "INTERRUPTED", "updated_at_ms" to now),
++                "status = 'RUNNING'", null)
++            if (command.verb == Verb.LIST) {
++                val lines = mutableListOf<String>()
++                sql.rawQuery("""SELECT d.display_name_ar, d.state,
++                    (SELECT r.status FROM recipe_runs r WHERE r.recipe_id=d.recipe_id ORDER BY r.id DESC LIMIT 1)
++                    FROM recipe_definitions d WHERE channel='LOCAL_READ_ONLY' ORDER BY d.updated_at_ms DESC LIMIT 50""", null).use { c ->
++                    while(c.moveToNext()) lines.add("• ${c.getString(0)} — ${c.getString(1)}${if(c.isNull(2)) "" else " | آخر تشغيل: ${c.getString(2)}"}")
++                }
++                return CommandResponse(if(lines.isEmpty()) "لا توجد وصفات بعد. علّم وصفة صباح: حالة الجوال؛ التذكيرات" else lines.joinToString("\n"))
++            }
++            if (command.verb == Verb.TEACH) {
++                val id = sql.insertWithOnConflict("recipe_definitions", null, values(
++                    "recipe_id" to key, "display_name_ar" to command.name,
++                    "template_command" to command.steps.joinToString("|") { it.name },
++                    "state" to State.DRAFT.name, "channel" to "LOCAL_READ_ONLY",
++                    "created_at_ms" to now, "updated_at_ms" to now
++                ), android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE)
++                return CommandResponse(if(id == -1L) "يوجد اسم وصفة مطابق؛ اختر اسمًا جديدًا." else
++                    "حُفظت مسودة «${command.name}» (${command.steps.size} خطوات). جرّب وصفة ${command.name}")
++            }
++            val stored = sql.rawQuery("SELECT state, template_command FROM recipe_definitions WHERE recipe_id=? AND channel='LOCAL_READ_ONLY'", arrayOf(key))
++                .use { c -> if(c.moveToFirst()) c.getString(0) to c.getString(1) else null }
++                ?: return CommandResponse("الوصفة غير موجودة: «${command.name}».")
++            val state = State.valueOf(stored.first)
++            val steps = LocalRecipePolicy.decode(stored.second) ?: return CommandResponse("خطوات الوصفة غير صالحة.")
++            if(command.verb == Verb.APPROVE) {
++                if(!LocalRecipePolicy.canApprove(state)) return CommandResponse("يجب نجاح التجربة قبل الاعتماد.")
++                return CommandResponse(if(definitionState(State.VERIFIED)) "اعتمدت وصفة «${command.name}»." else "لم يُحفظ الاعتماد.")
++            }
++            val dry = command.verb == Verb.TEST
++            if (dry && !LocalRecipePolicy.canTest(state)) return CommandResponse("الوصفة معتمدة بالفعل؛ شغّلها مباشرة.")
++            if (!dry && !LocalRecipePolicy.canRun(state)) return CommandResponse("جرّب الوصفة واعتمدها أولًا.")
++            val token = generation.get()
++            val runId = sql.insertOrThrow("recipe_runs", null, values("recipe_id" to key, "last_completed_index" to -1,
++                "total_targets" to steps.size, "status" to "RUNNING", "started_at_ms" to now, "updated_at_ms" to now))
++            fun checkpoint(index: Int, status: String) {
++                check(sql.update("recipe_runs", values("last_completed_index" to index, "status" to status,
++                    "updated_at_ms" to System.currentTimeMillis()), "id=?", arrayOf(runId.toString())) == 1)
++            }
++            var last = -1
++            val output = mutableListOf<String>()
++            try {
++                for((i, step) in steps.withIndex()) {
++                    if(token != generation.get()) {
++                        checkpoint(last, "INTERRUPTED")
++                        return CommandResponse("أُوقفت الوصفة بعد ${last + 1}/${steps.size} خطوات.")
++                    }
++                    output += "• ${step.label}: " + when(step) {
++                        Step.HEALTH -> SystemHealthGuard.check(context, isUserInitiated = true).let { "${it.batteryPct}% — ${it.reason}" }
++                        Step.PENDING_REPLIES -> db.getPendingReplies(limit = 250).let { "${it.size} محادثة في أحدث 250 رسالة غير معالجة (حد القراءة)." }
++                        Step.REMINDERS -> "${db.getPendingScheduledTasks().size} تذكير مجدول."
++                        Step.CAMPAIGN -> db.getLatestCampaignAnyStatus()?.let { c -> db.getCampaignProgress(c.id).let { p -> "#${c.id} ${c.status} — ${p.first}/${p.second}" } } ?: "لا توجد حملة."
++                    }
++                    last = i
++                    checkpoint(last, "RUNNING")
++                }
++                if(token != generation.get()) {
++                    checkpoint(last, "INTERRUPTED")
++                    return CommandResponse("أُوقفت الوصفة قبل إكمال التشغيل.")
++                }
++                checkpoint(last, if(dry) "DRY_RUN_OK" else "DONE")
++                if(dry) check(definitionState(State.DRY_RUN))
++                CommandResponse((if(dry) "نجحت التجربة المحلية؛ يمكنك الآن اعتماد الوصفة." else "اكتملت الوصفة المحلية.") + "\n" + output.joinToString("\n"))
++            } catch(e: Exception) {
++                checkpoint(last, "FAILED")
++                CommandResponse("لم تكتمل الوصفة؛ آخر خطوة مكتملة: ${last+1}/${steps.size}. (${e.javaClass.simpleName})")
++            }
++        } catch(e: Exception) {
++            CommandResponse("تعذر حفظ أو قراءة الوصفة المحلية (${e.javaClass.simpleName}).")
++        }
++    }
++}
+--- a/app/src/main/java/com/jarvis/os/MainActivity.kt
++++ b/app/src/main/java/com/jarvis/os/MainActivity.kt
+@@ -318,6 +318,7 @@
+     override fun selectTab(index: Int) {
+         val idx = index.coerceIn(0, 3)
+         currentTabIdx = idx
++        homeController.cp07OrbController?.syncSelectedTab(idx)
+         val views = listOf(tabHome, tabWhatsapp, tabTools, tabSystem)
+         val pills = listOf<FrameLayout?>(
+             findViewById(R.id.navPillHome),
+--- a/app/src/main/java/com/jarvis/os/OfflineEmergencyLlmEngine.kt
++++ b/app/src/main/java/com/jarvis/os/OfflineEmergencyLlmEngine.kt
+@@ -341,14 +341,16 @@
+             .readTimeout(45, TimeUnit.SECONDS)
+             .writeTimeout(15, TimeUnit.SECONDS)
+             .followRedirects(false)
++            .followSslRedirects(false)
++            .proxy(java.net.Proxy.NO_PROXY)
+             .build()
+     }
+ 
+-    private fun normalizedBaseUrl(): String =
+-        baseUrlProvider().trim().trimEnd('/').ifEmpty { OfflineEmergencyLlmEngine.DEFAULT_BRIDGE_URL }
++    private fun normalizedBaseUrl(): String? =
++        FunctionalSafetyPolicy.localBridgeUrl(baseUrlProvider())
+ 
+     override fun isAvailable(timeoutMs: Long): Boolean {
+-        val base = normalizedBaseUrl()
++        val base = normalizedBaseUrl() ?: return false
+         val safeTimeout = timeoutMs.coerceAtLeast(150L)
+         return try {
+             val probe = httpClient.newBuilder()
+@@ -358,7 +360,7 @@
+                 .build()
+             val req = Request.Builder().url("$base/health").get().build()
+             probe.newCall(req).execute().use { resp ->
+-                resp.isSuccessful || resp.code in 200..499
++                resp.isSuccessful
+             }
+         } catch (_: Throwable) {
+             false
+@@ -366,7 +368,7 @@
+     }
+ 
+     override fun infer(request: LocalLlmRequest): LocalLlmResult {
+-        val base = normalizedBaseUrl()
++        val base = normalizedBaseUrl() ?: return LocalLlmResult.Error("عنوان الجسر غير محلي أو غير صالح.")
+         val cfg = OfflineLlmPolicy.clampConfig(request.config)
+         val startMs = MonotonicTtlClock.nowMs()
+ 
+@@ -418,7 +420,7 @@
+     }
+ 
+     override fun unload(): Boolean {
+-        val base = normalizedBaseUrl()
++        val base = normalizedBaseUrl() ?: return false
+         val shortClient = httpClient.newBuilder()
+             .connectTimeout(800, TimeUnit.MILLISECONDS)
+             .readTimeout(1200, TimeUnit.MILLISECONDS)
+--- a/app/src/main/java/com/jarvis/os/UnifiedTaskCenterSheet.kt
++++ b/app/src/main/java/com/jarvis/os/UnifiedTaskCenterSheet.kt
+@@ -73,8 +73,8 @@
+                                 fillHex = ObsidianSheetFactory.TINT_SUCCESS,
+                                 strokeHex = ObsidianSheetFactory.ACCENT_SUCCESS
+                             ) {
+-                                ActionEngine.startOrResumeStatusCampaign(activity, camp.id)
+-                                Toast.makeText(activity, "تم استئناف الحملة #${camp.id}", Toast.LENGTH_SHORT).show()
++                                val result = ActionEngine.startOrResumeStatusCampaign(activity, camp.id)
++                                Toast.makeText(activity, result, Toast.LENGTH_LONG).show()
+                                 onChanged()
+                                 render()
+                             }.apply {
+--- a/app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt
++++ b/app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt
+@@ -67,9 +67,27 @@
+     init {
+         require(dropletViews.size == 4) { "CP07 requires exactly 4 RTL satellite droplets." }
+         bindOrbTouch()
++        dropletViews.forEachIndexed { index, view ->
++            view.isFocusable = true
++            view.setOnClickListener {
++                val tab = Cp07Tab.values()[index]
++                syncSelectedTab(tab.index)
++                closeCore()
++                onTabSelected(tab)
++            }
++        }
++        syncSelectedTab(currentTab.index)
++    }
++
++    fun syncSelectedTab(index: Int) {
++        currentTab = Cp07Tab.values().firstOrNull { it.index == index } ?: Cp07Tab.COMMAND
++        dropletViews.forEachIndexed { i, view -> view.isSelected = Cp07Tab.values()[i] == currentTab }
+     }
+ 
+     private fun bindOrbTouch() {
++        orbContainer.isFocusable = true
++        orbContainer.setOnClickListener { onOrbClicked() }
++        orbContainer.setOnLongClickListener { onOrbLongPressed?.invoke() ?: toggleCore(); true }
+         orbContainer.setOnTouchListener { v, ev ->
+             when (ev.actionMasked) {
+                 MotionEvent.ACTION_DOWN -> {
+@@ -178,7 +196,7 @@
+                         onTabSelected(currentTab)
+                     } else {
+                         v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+-                        onOrbClicked()
++                        v.performClick()
+                     }
+                     true
+                 }
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt
+@@ -0,0 +1,35 @@
++package com.jarvis.os.ui.cp07
++
++/**
++ * Phase-preserving vsync scheduler: avoids the 24 -> 20 fps quantization
++ * caused by resetting a 41 ms timer after each accepted 60 Hz vsync.
++ * No catch-up bursts after a stall or resume.
++ */
++class Cp07FramePacer {
++    private var tier: Cp07FpsTier? = null
++    private var deadlineNs = Long.MIN_VALUE
++
++    fun reset() {
++        tier = null
++        deadlineNs = Long.MIN_VALUE
++    }
++
++    fun shouldRender(frameNs: Long, requested: Cp07FpsTier): Boolean {
++        if (requested == Cp07FpsTier.STATIC_SLEEP_0) {
++            reset()
++            return false
++        }
++        val periodNs = (1_000_000_000L + requested.targetFps / 2) / requested.targetFps
++        if (tier != requested || deadlineNs == Long.MIN_VALUE) {
++            tier = requested
++            deadlineNs = frameNs + periodNs
++            return true
++        }
++        // Up to 0.25ms of tolerance for fractional refresh timing.
++        val effectiveFrameNs = frameNs + 250_000L
++        if (effectiveFrameNs < deadlineNs) return false
++        val overdue = effectiveFrameNs - deadlineNs
++        deadlineNs += (overdue / periodNs + 1) * periodNs
++        return true
++    }
++}
+--- a/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt
++++ b/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt
+@@ -9,7 +9,6 @@
+ import android.opengl.EGLSurface
+ import android.os.Handler
+ import android.os.HandlerThread
+-import android.os.SystemClock
+ import android.util.AttributeSet
+ import android.view.Choreographer
+ import android.view.TextureView
+@@ -36,7 +35,7 @@
+     fun isRendererReady(): Boolean = rendererInitialized && _coreRenderer != null
+ 
+     private var currentFpsTier = Cp07FpsTier.IDLE_24
+-    private var lastRequestMs = 0L
++    private val framePacer = Cp07FramePacer()
+     private var attached = false
+     private var paused = false
+     @Volatile private var rendererInitialized = false
+@@ -111,9 +110,7 @@
+             if (!attached || paused || !rendererInitialized || currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0) {
+                 return
+             }
+-            val nowMs = SystemClock.uptimeMillis()
+-            if (nowMs - lastRequestMs >= currentFpsTier.frameIntervalMs) {
+-                lastRequestMs = nowMs
++            if (framePacer.shouldRender(frameTimeNanos, currentFpsTier)) {
+                 requestRender()
+             }
+             Choreographer.getInstance().postFrameCallback(this)
+@@ -171,6 +168,7 @@
+     }
+ 
+     fun onPause() {
++        framePacer.reset()
+         paused = true
+         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
+     }
+--- a/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt
++++ b/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt
+@@ -65,7 +65,7 @@
+ 
+ enum class Cp07Tab(val index: Int, val arabicLabel: String) {
+     COMMAND(0, "القيادة"),
+-    TASKS(1, "المهام"),
++    TASKS(1, "واتساب"),
+     TOOLS(2, "الأدوات"),
+     SYSTEM(3, "النظام");
+ 
+--- /dev/null
++++ b/app/src/test/java/com/jarvis/os/FunctionalR1PolicyTest.kt
+@@ -0,0 +1,69 @@
++package com.jarvis.os
++
++import org.junit.Test
++import org.junit.Assert.*
++import com.jarvis.os.LocalRecipePolicy.State
++import com.jarvis.os.LocalRecipePolicy.Verb
++import com.jarvis.os.LocalRecipePolicy.Step
++
++class FunctionalR1PolicyTest {
++    private fun valid(text: String) = (LocalRecipePolicy.parse(text) as LocalRecipePolicy.Parsed.Valid).command
++    @Test fun teachParsesArabicDiacritics() {
++        val cmd = valid("علّم وصفة صباح: حالة الجوال؛ الردود المعلقة؛ التذكيرات")
++        assertEquals(Verb.TEACH, cmd.verb)
++        assertEquals(listOf(Step.HEALTH, Step.PENDING_REPLIES, Step.REMINDERS), cmd.steps)
++    }
++    @Test fun arbitraryExternalActionRejected() {
++        assertTrue(LocalRecipePolicy.parse("علّم وصفة س: حالة الجوال؛ ارسل إلى أحمد: مرحبا") is LocalRecipePolicy.Parsed.Invalid)
++    }
++    @Test fun rawCommandNotRoute() {
++        assertSame(LocalRecipePolicy.Parsed.Other, LocalRecipePolicy.parse("كيف أشغل وصفة؟"))
++    }
++    @Test fun missingDefinitionRejected() {
++        assertTrue(LocalRecipePolicy.parse("علّم وصفة صباح") is LocalRecipePolicy.Parsed.Invalid)
++    }
++    @Test fun stateTransitions() {
++        assertFalse(LocalRecipePolicy.canApprove(State.DRAFT))
++        assertTrue(LocalRecipePolicy.canApprove(State.DRY_RUN))
++        assertFalse(LocalRecipePolicy.canRun(State.DRY_RUN))
++        assertTrue(LocalRecipePolicy.canRun(State.VERIFIED))
++        assertFalse(LocalRecipePolicy.canTest(State.VERIFIED))
++    }
++    @Test fun runCannotOverrideDefinition() {
++        assertTrue(LocalRecipePolicy.parse("شغل وصفة صباح: الحملة") is LocalRecipePolicy.Parsed.Invalid)
++    }
++    @Test fun storedUnknownStepRejected() {
++        assertNull(LocalRecipePolicy.decode("HEALTH|SEND_MESSAGE"))
++        assertEquals(listOf(Step.HEALTH), LocalRecipePolicy.decode("HEALTH"))
++    }
++    @Test fun listAndEnglishRun() {
++        assertEquals(Verb.LIST, valid("قائمة الوصفات").verb)
++        assertEquals(Verb.RUN, valid("run recipe daily").verb)
++    }
++    private val now = 100000L
++    private val ttl = 1000L
++    private fun target(key: String, handle: String = "0", name: String = "أحمد", time: Long = now) =
++        FunctionalSafetyPolicy.ReplyTarget(key, name, handle, time)
++    private fun choose(items: List<FunctionalSafetyPolicy.ReplyTarget>, handle: String? = null, name: String = "أحمد") =
++        FunctionalSafetyPolicy.selectReply(items, name, handle, now, ttl)
++    @Test fun exactFreshTarget() = assertEquals("a", choose(listOf(target("a"))))
++    @Test fun profileNeverFallsBack() = assertNull(choose(listOf(target("a", "1")), "0"))
++    @Test fun ambiguityAcrossKeysBlocked() = assertNull(choose(listOf(target("a"), target("b"))))
++    @Test fun profileScopedTarget() = assertEquals("a", choose(listOf(target("a"), target("b","1")), "0"))
++    @Test fun staleAndFutureTargetsBlocked() = assertNull(choose(listOf(target("a",time=now-ttl-1), target("b",time=now+1))))
++    @Test fun partialNameBlocked() = assertNull(choose(listOf(target("a",name="أحمد علي"))))
++    @Test fun loopbackAllowed() {
++        assertEquals("http://127.0.0.1:8080", FunctionalSafetyPolicy.localBridgeUrl("http://127.0.0.1:8080/"))
++        assertEquals("http://[::1]:8080", FunctionalSafetyPolicy.localBridgeUrl("http://[::1]:8080"))
++    }
++    @Test fun remoteAndMalformedRejected() {
++        listOf("http://10.0.0.2:8080", "http://localhost:8080", "http://127.0.0.1:8080/api",
++            "http://127.0.0.1:8080?x=y", "http://u@127.0.0.1:8080", "http://127.0.0.1",
++            "http://127.0.0.1:8080#x", "https://127.0.0.1:8080").forEach { assertNull(it, FunctionalSafetyPolicy.localBridgeUrl(it)) }
++    }
++    @Test fun campaignCannotRestartTerminalState() {
++        assertFalse(FunctionalSafetyPolicy.canStartCampaign("DONE"))
++        assertFalse(FunctionalSafetyPolicy.canStartCampaign("CANCELLED"))
++        assertTrue(FunctionalSafetyPolicy.canStartCampaign("PAUSED"))
++    }
++}
+--- /dev/null
++++ b/app/src/test/java/com/jarvis/os/ui/cp07/Cp01FramePacerTest.kt
+@@ -0,0 +1,29 @@
++package com.jarvis.os.ui.cp07
++
++import org.junit.Assert.*
++import org.junit.Test
++
++class Cp01FramePacerTest {
++    @Test fun idle24On60Hz() {
++        val pacer = Cp07FramePacer()
++        val count = (0 until 600).count { pacer.shouldRender(it * 1_000_000_000L / 60, Cp07FpsTier.IDLE_24) }
++        assertEquals(240, count)
++    }
++    @Test fun active60On120Hz() {
++        val pacer = Cp07FramePacer()
++        val count = (0 until 1200).count { pacer.shouldRender(it * 1_000_000_000L / 120, Cp07FpsTier.ACTIVE_60) }
++        assertEquals(600, count)
++    }
++    @Test fun noCatchUpOrSleepWork() {
++        val p = Cp07FramePacer()
++        assertTrue(p.shouldRender(0, Cp07FpsTier.IDLE_24))
++        assertTrue(p.shouldRender(2_000_000_000L, Cp07FpsTier.IDLE_24))
++        assertFalse(p.shouldRender(2_000_000_001L, Cp07FpsTier.IDLE_24))
++        assertFalse(p.shouldRender(3_000_000_000L, Cp07FpsTier.STATIC_SLEEP_0))
++        assertTrue(p.shouldRender(4_000_000_000L, Cp07FpsTier.ACTIVE_60))
++    }
++    @Test fun classicAndOrbNavigationHaveSameDestinationLabel() {
++        assertEquals("واتساب", Cp07Tab.TASKS.arabicLabel)
++        assertEquals(1, Cp07Tab.TASKS.index)
++    }
++}

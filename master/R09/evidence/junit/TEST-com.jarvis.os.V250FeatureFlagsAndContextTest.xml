@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V250FeatureFlagsAndContextTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.937Z" hostname="59aa81bd3017" time="0.007">
+  <properties/>
+  <testcase name="bikeModeBeatsCarAndThermalAndHidesIsland" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.004"/>
+  <testcase name="inCallBeatsEveryOtherState" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="batteryCriticalHysteresisTripsOnLowPctOrLowVoltage" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="featureFlagsMasterOffDisablesAllIslandChannelsAndClipboard" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.001"/>
+  <testcase name="offlineForcesLocalLayer0AndKeepsUiResponsive" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="thermalHysteresisTripsAt45AndClearsBelow41" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="featureFlagsDefaultsKeepDrivingAutoReplyStrictlyOff" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="carModeBeatsThermalAndBatteryCritical" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="featureFlagsEffectiveCp07ModeHonorsZeroGpuAndClassicNav" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="bluetoothClassifierDetectsCarVsEarbuds" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.0"/>
+  <testcase name="gamingPackageDetectorRecognizesPubgAndYoutube" classname="com.jarvis.os.V250FeatureFlagsAndContextTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

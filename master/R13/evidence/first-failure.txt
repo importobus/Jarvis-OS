@@ -1,0 +1,24 @@
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:92:37: error: unresolved reference: jarvis
+    private fun normalize(s:String)=jarvis.core.TextNorm.key(s)
+                                    ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:93:78: error: unresolved reference: it
+    fun terms(q:String)=normalize(q).split(Regex("[^\\p{L}\\p{N}]+")).filter{it.length>=2}.distinct().take(8)
+                                                                             ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:97:40: error: not enough information to infer type variable R
+        return items.distinctBy{it.id}.map{item->
+                                       ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:100:36: error: unresolved reference: it
+            val count=tokens.count{it in words}
+                                   ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:101:39: error: cannot infer a type for this parameter. Please specify it explicitly.
+            val prefixes=tokens.count{t->t.length>=3 && t !in words && words.any{it.startsWith(t)}}
+                                      ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:101:82: error: unresolved reference: it
+            val prefixes=tokens.count{t->t.length>=3 && t !in words && words.any{it.startsWith(t)}}
+                                                                                 ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:103:18: error: unresolved reference: it
+        }.filter{it.second>0}.sortedWith(compareByDescending<Pair<RecallCandidate,Int>>{it.second}.thenByDescending{it.first.time}.thenByDescending{it.first.id})
+                 ^
+app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt:104:45: error: unresolved reference: it
+            .take(limit.coerceIn(1,30)).map{it.first}
+                                            ^

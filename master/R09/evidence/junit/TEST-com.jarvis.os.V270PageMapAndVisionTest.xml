@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V270PageMapAndVisionTest" tests="22" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:29.283Z" hostname="59aa81bd3017" time="0.015">
+  <properties/>
+  <testcase name="visionPrompt_includesTargetAndAppName" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="visionParser_handlesMissingCoordinatesAsNotFound" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="visionParser_stripsMarkdownCodeFences" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="visionParser_handlesNullEmptyAndMalformedJsonSafely" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="visionGate_requiresOnlineAndNonBlankApiKey" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="pageMap_signatureKeyIsDeterministicAndDistinctPerPackage" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.004"/>
+  <testcase name="pageMap_recognizesCalibratePageTrigger" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="visionParser_clampsOutOfRangePercentages" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_parsesResetSingleAppCommand" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_parsesManualPageLabelCommands" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_parsesResetAllCommandsInArabicAndEnglish" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_classifiesMessengerInboxScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="pageMap_classifiesAlibabaHomeScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="pageMap_classifiesProductDetailScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="visionMath_convertsPercentagesToScreenPixels" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_returnsUnknownWithArabicPromptOnEmptyOrUnrecognizedScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="visionParser_handlesFoundFalseCleanly" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_classifiesSearchResultsScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="pageMap_classifiesPopupAdScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="pageMap_classifiesChatThreadScreen" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.001"/>
+  <testcase name="visionMath_clampsNegativeAndOvershootPixels" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <testcase name="visionParser_parsesCleanJson" classname="com.jarvis.os.V270PageMapAndVisionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

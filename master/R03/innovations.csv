@@ -1,0 +1,21 @@
+id,name,status,scope,device_status
+I01,Semantic Bookmark,partial,Decision memory with IDs and lexical recall; no semantic vector index,NOT_RUN
+I02,Context Pin,bound,A/B reference capture and source URL,NOT_RUN
+I03,Explain My Screen,partial,Prepares a draft from recent external screen; user sends manually,NOT_RUN
+I04,Action Preview,partial,"Local save, reminder, delete and text selection confirmations; no global policy gate",NOT_RUN
+I05,Task Handoff,partial,Append selected result to command; no cross-agent execution transfer,NOT_RUN
+I06,Undo Journal,partial,One-step memory edit undo within sheet; no global undo journal,NOT_RUN
+I07,Personal Command Aliases,bound,Up to 30 aliases for five allowlisted local tools; never auto-run,NOT_RUN
+I08,Universal Command Palette,bound,"32 searchable native destinations, groups and aliases",NOT_RUN
+I09,Capability Discovery,partial,Hub routes and local task metadata; full dynamic readiness missing,NOT_RUN
+I10,Session Timeline,bound,"100 run metadata entries, interrupted state, clear",NOT_RUN
+I11,App Compatibility Profile,partial,"Known app page maps, hybrid gesture policy; no full compatibility scoring",NOT_RUN
+I12,Visual Anchor Memory,partial,Existing calibration list and visual anchor lookup,NOT_RUN
+I13,Context Diff,bound,Line comparison; no semantic diff,NOT_RUN
+I14,Research Evidence Board,partial,Two source-labelled references; no multi-document provenance graph,NOT_RUN
+I15,Personal Focus Profiles,partial,Saved initial center group and compact spacing; no system-wide modes,NOT_RUN
+I16,Safe Rehearsal,bound,Native panel for existing read-only recipe dry-run before approval,NOT_RUN
+I17,Task Templates,bound,"Existing local recipes with GUI draft, test, approve, run",NOT_RUN
+I18,Accessibility Companion,partial,"Exact selection, existing settings, 48dp buttons; TalkBack untested",NOT_RUN
+I19,Local Knowledge Packs,pending,Existing vault and memory; separate offline pack import/index missing,NOT_RUN
+I20,Adaptive Interaction Density,partial,Responsive hub and font-scale columns; adaptive system-wide UI pending,NOT_RUN

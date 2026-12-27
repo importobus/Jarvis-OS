@@ -1,0 +1,4 @@
+Exception in thread "main" java.lang.IllegalStateException: failed check 21
+	at com.jarvis.os.BatteryStageChecksKt.main$expect(BatteryStageChecks.kt:4)
+	at com.jarvis.os.BatteryStageChecksKt.main(BatteryStageChecks.kt:13)
+	at com.jarvis.os.BatteryStageChecksKt.main(BatteryStageChecks.kt)

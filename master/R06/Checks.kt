@@ -1,0 +1,30 @@
+package com.jarvis.os
+fun main(){
+ var n=0; fun expect(v:Boolean){check(v){"check ${n+1}"};n++}
+ val now=1_000_000L
+ fun p(s:String)=QuickReminderParser.parse(s,now)
+ expect(p("ذكرني بعد ١٥ دقيقة متابعة IMPORTO") == (now+900000L to "متابعة IMPORTO"))
+ expect(p("Remind me in 2 hours Call Alice") == (now+7200000L to "Call Alice"))
+ expect(p("ذكرني بعد ۲ ساعتين") == null)
+ expect(p("ذكرني بعد ساعتين اتصال") == (now+7200000L to "اتصال"))
+ expect(p("ذكرني بعد ربع ساعة ماء") == (now+900000L to "ماء"))
+ expect(p("ذكرني بعد نصف ساعه")?.first == now+1800000L)
+ expect(p("ذكرني بعد 0 دقيقة") == null)
+ expect(p("ذكرني بعد 10081 دقيقة") == null)
+ expect(p("remind me in 721 hours") == null)
+ expect(p("remind me in 999999999999999999999 hours") == null)
+ expect(p("ذكرني بعد ساعةXYZ") == null)
+ expect(p("ذكرني بعد 2 minutesX") == null)
+ expect(p("ذكرني بعد 5د اختبار")?.first == now+300000L)
+ expect(p("ذكرني بعد ۷ دقائق")?.first == now+420000L)
+ expect(QuickReminderParser.parse("remind me in 1 minute",Long.MAX_VALUE)==null)
+ expect(p("hello")==null)
+ val settings=BatteryStageSettings(enabled=true)
+ val old=BatteryStagePolicy();expect(old.evaluate(15,false,settings)?.level==15)
+ val restored=BatteryStagePolicy(old.snapshot());expect(restored.evaluate(14,false,settings)==null)
+ expect(restored.evaluate(10,false,settings)?.level==10)
+ expect(restored.evaluate(10,true,settings)==null);expect(restored.snapshot()==null)
+ expect(BatteryStagePolicy(restored.snapshot()).evaluate(10,false,settings)?.level==10)
+ expect(BatteryStagePolicy(99).snapshot()==null)
+ println("PASS $n R06 pure Kotlin checks")
+}

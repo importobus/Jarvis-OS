@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.WaCampaignOverhaulTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:04.554Z" hostname="803f5163f519" time="0.005">
+  <properties/>
+  <testcase name="resolve_primaryDefaultsToComWhatsappAndUserHandle0" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.001"/>
+  <testcase name="normalizeCategory_normalizesArabicLettersAndBlankDefault" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="extractSharedPrefix_stripsTrailingArabicIndicDigits" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.001"/>
+  <testcase name="planBatches_dropsExcludedNamesAndKeywordsNormalized" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="evaluateMentionDoneGate_prioritizesImeThenBackfillThenAllow" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="filterForCampaign_filtersEnabledAndMatchesNormalizedCategory" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="resolve_twinDefaultsToW4bAndUserHandle999AndHonorsOverride" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="hasVerifiedDelta_requiresStrictIncrease" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="extractSharedPrefix_stripsTrailingLatinDigitsAndPunctuation" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="evaluatePostSendCooldownGate_waitsUntilComposerCloses" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="planBatches_chunksLargeClustersByMaxBatchSize" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.001"/>
+  <testcase name="planBatches_clustersSharedPrefixAndPreservesSingletons" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <testcase name="missingBackfillCount_neverReturnsNegative" classname="com.jarvis.os.WaCampaignOverhaulTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

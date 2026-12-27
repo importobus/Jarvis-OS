@@ -1,0 +1,911 @@
+package com.jarvis.os
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.speech.RecognizerIntent
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+
+/**
+ * Home Tab Controller (v2.8.0 Modular Decomposition).
+ * Owns: 5-state conversation canvas, unlimited chat bubbles with Copy/Retry,
+ * command execution pipeline, voice capture, share intents, 3 starter chips,
+ * and CP07 Liquid Organism overlay mount/release.
+ */
+class HomeTabController(
+    private val host: MainUiHost,
+    private val tabHome: View
+) {
+    private val act = host.activity
+    internal var onShareToWorkspace:((String)->Boolean)?=null
+
+    private lateinit var chatScrollView: ScrollView
+    private lateinit var homeHeroEmpty: View
+    private lateinit var chatFeedContainer: LinearLayout
+    private lateinit var homeThinkingRow: View
+    private lateinit var tvThinkingLabel: TextView
+    private lateinit var tvResponse: TextView
+    private lateinit var btnConfirmPending: Button
+    lateinit var etCommand: EditText
+        private set
+    private var commandCapsuleHost: View? = null
+
+    private var voiceInput: VoiceInputManager? = null
+    private var pendingApproval: PendingApproval? = null
+    private val chatDedupPolicy = ChatBubbleDedupPolicy()
+    private var lastUserCommand: String = ""
+
+    // CP07 Liquid Organism programmatic mount
+    var cp07CoreView: com.jarvis.os.ui.cp07.Cp07LiquidCoreView? = null
+        private set
+    var cp07OrbContainer: FrameLayout? = null
+        private set
+    var cp07OrbController: com.jarvis.os.ui.cp07.Cp07BottomOrbController? = null
+        private set
+    private var cp07OrganismBridge: com.jarvis.os.ui.cp07.Cp07OrganismBridge? = null
+    private var cp07BusListener: ((OrganismStateBus.State) -> Unit)? = null
+    var cp07TypingBar: com.jarvis.os.ui.cp07.Cp07TypingReactiveBar? = null
+        private set
+    private var featureFlagsListener: ((FeatureFlagKey, FeatureFlagsSnapshot) -> Unit)? = null
+    private var cp07StaticFallbackView: View? = null
+    private var nowContextHandle: NowContextStrip.Handle? = null
+    private val cp07AudioSmoother = OrganismFrameGovernor.AudioRmsSmoother()
+
+    val homeLiveListener = object : GeminiLiveClient.Listener {
+        override fun onStateChanged(state: GeminiLiveClient.LiveState, statusText: String) {
+            host.runUiSafe {
+                when (state) {
+                    GeminiLiveClient.LiveState.CONNECTING -> showThinking(statusText.ifBlank { "جارٍ الاتصال..." })
+                    GeminiLiveClient.LiveState.ACTIVE -> showThinking(statusText.ifBlank { "جارٍ الاستماع..." })
+                    else -> hideThinking()
+                }
+                if (statusText.isNotBlank() && state != GeminiLiveClient.LiveState.IDLE) {
+                    tvResponse.visibility = View.VISIBLE
+                    tvResponse.text = cleanMarkdownForUi(statusText)
+                }
+            }
+        }
+
+        override fun onUserTranscript(text: String) {
+            host.runUiSafe {
+                tvResponse.visibility = View.VISIBLE
+                tvResponse.text = "أنت: ${cleanMarkdownForUi(text)}"
+            }
+        }
+
+        override fun onModelTranscript(text: String, isFinal: Boolean) {
+            if (text.isBlank()) return
+            host.runUiSafe {
+                tvResponse.visibility = View.VISIBLE
+                tvResponse.text = "JARVIS: ${cleanMarkdownForUi(text)}"
+                if (isFinal) appendChatBubble(cleanMarkdownForUi(text), isUser = false)
+            }
+        }
+
+        override fun onAudioAmplitude(level: Float) {
+            val smoothed = cp07AudioSmoother.update(level, 16f)
+            runCatching { cp07CoreView?.setAudioRms(smoothed) }
+        }
+
+        override fun onError(message: String) {
+            host.runUiSafe {
+                hideThinking()
+                tvResponse.visibility = View.VISIBLE
+                tvResponse.text = "⚠️ ${cleanMarkdownForUi(message)}"
+            }
+        }
+    }
+
+    fun expandCommandInput() {
+        commandCapsuleHost?.visibility = View.VISIBLE
+        if (::etCommand.isInitialized) {
+            etCommand.requestFocus()
+            val imm = act.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.showSoftInput(etCommand, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+    }
+
+    fun collapseCommandInput() {
+        if (::etCommand.isInitialized) {
+            val imm = act.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.hideSoftInputFromWindow(etCommand.windowToken, 0)
+            etCommand.clearFocus()
+        }
+        commandCapsuleHost?.visibility = View.GONE
+    }
+
+    fun isCommandInputExpanded(): Boolean = commandCapsuleHost?.visibility == View.VISIBLE
+
+    fun bind() {
+        chatScrollView = tabHome.findViewById(R.id.chatScrollView)
+        homeHeroEmpty = tabHome.findViewById(R.id.homeHeroEmpty)
+        chatFeedContainer = tabHome.findViewById(R.id.chatFeedContainer)
+        homeThinkingRow = tabHome.findViewById(R.id.homeThinkingRow)
+        tvThinkingLabel = tabHome.findViewById(R.id.tvThinkingLabel)
+        tvResponse = tabHome.findViewById(R.id.tvResponse)
+        btnConfirmPending = tabHome.findViewById(R.id.btnConfirmPending)
+        etCommand = tabHome.findViewById(R.id.etCommand)
+        val capId = act.resources.getIdentifier("commandCapsuleHost", "id", act.packageName)
+        commandCapsuleHost = if (capId != 0) tabHome.findViewById(capId) else null
+
+        val btnMic = tabHome.findViewById<Button>(R.id.btnMic)
+        val btnRunCommand = tabHome.findViewById<Button>(R.id.btnRunCommand)
+        val btnHomeLive = tabHome.findViewById<Button>(R.id.btnHomeLive)
+        val btnChipDigest = tabHome.findViewById<View>(R.id.btnChipDigest)
+        val btnChipPending = tabHome.findViewById<View>(R.id.btnChipPending)
+        val btnChipReminders = tabHome.findViewById<View>(R.id.btnChipReminders)
+        val heroVoiceCard = tabHome.findViewById<View?>(R.id.heroVoiceCard)
+        val tileBentoWa = tabHome.findViewById<View?>(R.id.tileBentoWa)
+        val tileBentoTools = tabHome.findViewById<View?>(R.id.tileBentoTools)
+
+        listOfNotNull(
+            btnMic, btnRunCommand, btnHomeLive, btnChipDigest, btnChipPending, btnChipReminders,
+            heroVoiceCard, tileBentoWa, tileBentoTools
+        ).forEach {
+            JarvisMotion.applyJarvisPressFeedback(it)
+        }
+
+        // 3 Visible Recent Activity Rows
+        btnChipDigest.setOnClickListener { runCommandText("ملخص اليوم") }
+        btnChipPending.setOnClickListener { runCommandText("من ينتظر ردي") }
+        btnChipReminders.setOnClickListener { SmartReminderEngine.showRemindersSheet(act) }
+
+        val launchAssistOverlay = {
+            val mode = VoiceEngineRouter.getPreferredMode(act)
+            val assistIntent = Intent(act, JarvisAssistActivity::class.java).apply {
+                putExtra("preferred_voice_mode", mode.name)
+            }
+            act.startActivity(assistIntent)
+        }
+        btnHomeLive.setOnClickListener { launchAssistOverlay() }
+        heroVoiceCard?.setOnClickListener { launchAssistOverlay() }
+        tileBentoWa?.setOnClickListener { host.selectTab(1) }
+        tileBentoTools?.setOnClickListener { host.selectTab(2) }
+        btnHomeLive.setOnLongClickListener {
+            ScreenXRayOverlay.showFromCurrentScreen(act)
+            true
+        }
+
+        btnMic.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(act, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                host.launchers.micPerm.launch(Manifest.permission.RECORD_AUDIO)
+            } else {
+                startVoiceCapture()
+            }
+        }
+
+        btnRunCommand.setOnClickListener {
+            runCommandText(etCommand.text.toString().trim())
+        }
+
+        etCommand.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
+                actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+            ) {
+                runCommandText(etCommand.text.toString().trim())
+                true
+            } else false
+        }
+
+        btnConfirmPending.setOnClickListener {
+            val p = pendingApproval ?: return@setOnClickListener
+            pendingApproval = null
+            btnConfirmPending.visibility = View.GONE
+            showThinking("جارٍ التحقق والتنفيذ...")
+            JarvisExecutors.cloudNet.execute {
+                val out = CommandGrammar.confirmPending(act.applicationContext, p)
+                host.runUiSafe {
+                    hideThinking()
+                    appendChatBubble(cleanMarkdownForUi(out), isUser = false)
+                    host.refreshDashboard()
+                }
+            }
+        }
+
+        restoreRecentChatHistory()
+    }
+
+    fun mountCp07OrganismOverlay() {
+        val contentRoot = act.findViewById<FrameLayout?>(android.R.id.content) ?: return
+        val density = act.resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).toInt()
+
+        val overlayHost = FrameLayout(act).apply {
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            clipChildren = false
+            clipToPadding = false
+            isClickable = false
+            isFocusable = false
+        }
+
+        val cp07Scrim = View(act).apply {
+            setBackgroundColor(Color.parseColor("#C70B0F17"))
+            visibility = View.GONE
+            alpha = 0f
+            isClickable = false
+            setOnClickListener { cp07OrbController?.closeCore() }
+        }
+        overlayHost.addView(cp07Scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val tetherView = com.jarvis.os.ui.cp07.Cp07TetherView(act).apply {
+            isClickable = false
+            isFocusable = false
+        }
+        overlayHost.addView(tetherView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        val droplets = com.jarvis.os.ui.cp07.Cp07Tab.values().map { tab ->
+            TextView(act).apply {
+                text = tab.arabicLabel
+                textSize = 13f
+                minHeight = dp(48)
+                minWidth = dp(48)
+                contentDescription = tab.arabicLabel
+                letterSpacing = 0f
+                setTextColor(Color.parseColor(ObsidianSheetFactory.INK_PRIMARY))
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = ObsidianSheetFactory.roundedBg(act, ObsidianSheetFactory.SURFACE_2, ObsidianSheetFactory.ACCENT_PRIMARY, radiusDp = 18)
+                visibility = View.INVISIBLE
+                alpha = 0f
+                scaleX = 0.01f
+                scaleY = 0.01f
+            }.also { v ->
+                overlayHost.addView(
+                    v,
+                    FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                        bottomMargin = dp(32)
+                    }
+                )
+            }
+        }
+
+        val pillW = dp(176)
+        val pillH = dp(46)
+        val orbSize = dp(68)
+
+        val orbBox = FrameLayout(act).apply {
+            contentDescription = "جارفيس — اضغط للصوت، اضغط مطولًا للتنقل"
+            elevation = dp(8).toFloat()
+            clipChildren = false
+            clipToPadding = false
+        }
+        val pm = act.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val flagsSnap = JarvisFeatureFlags.load(act)
+        val zeroGpuMode = flagsSnap.zeroGpuModeOverride ||
+            flagsSnap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR ||
+            OrganismHaptics.isReduceMotionEnabled(act) ||
+            (pm?.isPowerSaveMode == true)
+
+        val coreView = com.jarvis.os.ui.cp07.Cp07LiquidCoreView(act).apply {
+            isClickable = false
+            isFocusable = false
+            if (!zeroGpuMode && flagsSnap.cp07CoreMode == Cp07CoreMode.ON) {
+                runCatching { initialize(R.raw.cp07_vert, R.raw.cp07_frag) }
+                setPillBlendTarget(1f)
+            } else {
+                visibility = View.GONE
+            }
+        }
+        orbBox.addView(coreView, FrameLayout.LayoutParams(pillW, pillH, Gravity.CENTER))
+
+        val pillLabel = TextView(act).apply {
+            text = "تحدث مع جارفيس"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.parseColor("#F7F7F9"))
+            gravity = Gravity.CENTER
+            letterSpacing = 0f
+            isClickable = false
+            isFocusable = false
+        }
+        orbBox.addView(pillLabel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+
+        val staticFallback = TextView(act).apply {
+            text = "تحدث مع جارفيس"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#F7F7F9"))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = dp(23).toFloat()
+                setColor(Color.parseColor("#E60F172A"))
+                setStroke(dp(1), Color.parseColor(ObsidianSheetFactory.ACCENT_PRIMARY))
+            }
+            visibility = if (zeroGpuMode && flagsSnap.cp07CoreMode != Cp07CoreMode.OFF_CLASSIC_NAV) View.VISIBLE else View.GONE
+        }
+        orbBox.addView(staticFallback, FrameLayout.LayoutParams(pillW, pillH, Gravity.CENTER))
+        cp07StaticFallbackView = staticFallback
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            orbBox.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.width > 0 && v.height > 0) {
+                    v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, v.width, v.height))
+                }
+            }
+        }
+        overlayHost.addView(
+            orbBox,
+            FrameLayout.LayoutParams(pillW, pillH, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+                bottomMargin = dp(14)
+            }
+        )
+        contentRoot.addView(overlayHost, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+
+        var pillMorphAnimator: android.animation.ValueAnimator? = null
+        fun animateOrbBoxShape(isOrb: Boolean) {
+            pillMorphAnimator?.cancel()
+            val targetW = if (isOrb) orbSize else pillW
+            val targetH = if (isOrb) orbSize else pillH
+            val startW = orbBox.layoutParams.width.takeIf { it > 0 } ?: pillW
+            val startH = orbBox.layoutParams.height.takeIf { it > 0 } ?: pillH
+            coreView.setPillBlendTarget(if (isOrb) 0f else 1f)
+            pillLabel.animate().cancel()
+            pillLabel.animate().alpha(if (isOrb) 0f else 1f).setDuration(if (isOrb) 90L else 180L).start()
+            pillMorphAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 200L
+                addUpdateListener { va ->
+                    val f = va.animatedValue as Float
+                    val cw = (startW + (targetW - startW) * f).toInt()
+                    val ch = (startH + (targetH - startH) * f).toInt()
+                    orbBox.layoutParams = orbBox.layoutParams.apply { width = cw; height = ch }
+                    coreView.layoutParams = coreView.layoutParams.apply { width = cw; height = ch }
+                }
+                start()
+            }
+        }
+
+        val bridge = com.jarvis.os.ui.cp07.Cp07OrganismBridge(
+            onStateChanged = { sysState, fpsTier ->
+                runCatching {
+                    coreView.coreRendererOrNull()?.setSystemState(sysState)
+                    coreView.updatePowerTier(fpsTier)
+                }
+            },
+            onOverlayAlphaClamped = { clampedAlpha -> overlayHost.alpha = clampedAlpha }
+        )
+
+        val openVoiceHud = {
+            val mode = VoiceEngineRouter.getPreferredMode(act)
+            runCatching {
+                act.startActivity(
+                    Intent(act, JarvisAssistActivity::class.java).apply {
+                        putExtra("preferred_voice_mode", mode.name)
+                    }
+                )
+            }
+            Unit
+        }
+
+        val controller = com.jarvis.os.ui.cp07.Cp07BottomOrbController(
+            orbContainer = orbBox,
+            tetherView = tetherView,
+            dropletViews = droplets,
+            onTabSelected = { tab ->
+                OrganismHaptics.play(act, OrganismHaptics.Stage.TAB_CONFIRM, orbBox)
+                host.selectTab(tab.index)
+            },
+            onOrbClicked = {
+                OrganismHaptics.play(act, OrganismHaptics.Stage.ANTICIPATION, orbBox)
+                runCatching { coreView.coreRendererOrNull()?.triggerClickPulse() }
+                openVoiceHud()
+            },
+            onOrbLongPressed = {
+                OrganismHaptics.play(act, OrganismHaptics.Stage.TAB_CONFIRM, orbBox)
+                cp07OrbController?.toggleCore()
+            },
+            backdropScrim = cp07Scrim,
+            onOrbPullUpToVoice = openVoiceHud,
+            onPillMorphChanged = { isOrb -> animateOrbBoxShape(isOrb) },
+            onDragVelocity = { vx, vy -> coreView.setInertialVelocity(vx, vy) }
+        )
+
+        cp07CoreView = coreView
+        cp07OrbContainer = overlayHost
+        cp07OrbController = controller
+        cp07OrganismBridge = bridge
+
+        val busListener: (OrganismStateBus.State) -> Unit = { st ->
+            host.runUiSafe {
+                bridge.onCallStateChanged(st.callYieldActive)
+                bridge.onScreenStateChanged(!st.screenOffHibernated)
+                val target = when {
+                    st.screenOffHibernated || st.callYieldActive -> com.jarvis.os.ui.cp07.Cp07SystemState.SLEEP_TUCKED
+                    st.thermalWarning || st.lowVoltageAlert -> com.jarvis.os.ui.cp07.Cp07SystemState.THERMAL_GUARD
+                    st.lowBatteryAlert -> com.jarvis.os.ui.cp07.Cp07SystemState.LOW_BATTERY
+                    st.reminderActive -> com.jarvis.os.ui.cp07.Cp07SystemState.REMINDER_ALERT
+                    st.xRayActive -> com.jarvis.os.ui.cp07.Cp07SystemState.XRAY_LENS
+                    st.offlineQueueCount > 0 -> com.jarvis.os.ui.cp07.Cp07SystemState.OFFLINE_LOCAL
+                    st.localTaskActive || st.emotion == OrganismStateBus.Emotion.WAITING -> com.jarvis.os.ui.cp07.Cp07SystemState.THINKING
+                    st.emotion == OrganismStateBus.Emotion.HAPPY -> com.jarvis.os.ui.cp07.Cp07SystemState.SPEAKING
+                    else -> com.jarvis.os.ui.cp07.Cp07SystemState.IDLE
+                }
+                bridge.requestState(target)
+                runCatching { coreView.setTaskProgress(st.orbitProgress ?: 0f) }
+            }
+        }
+        cp07BusListener = busListener
+        OrganismStateBus.addListener(busListener)
+        busListener(OrganismStateBus.current())
+
+        val typingBar = com.jarvis.os.ui.cp07.Cp07TypingReactiveBar(act, etCommand) { intent, raw ->
+            when (intent) {
+                com.jarvis.os.ui.cp07.Cp07TypingIntent.WHATSAPP_COMMERCE -> host.selectTab(1)
+                com.jarvis.os.ui.cp07.Cp07TypingIntent.CURRENCY_SOURCING -> {
+                    val first = CurrencyAndUnitParser.extractPrices(raw).firstOrNull()
+                    if (first != null) {
+                        val yer = CurrencyAndUnitParser.convertToYer(first.amount, first.currency).toLong()
+                        showResultBanner("تحويل محلي فوري: ${first.amount} ${first.currency} ≈ $yer ر.ي")
+                    } else {
+                        host.selectTab(1)
+                    }
+                }
+                com.jarvis.os.ui.cp07.Cp07TypingIntent.REMINDER_SCHEDULE -> host.selectTab(2)
+                else -> Unit
+            }
+        }
+        cp07TypingBar = typingBar
+        typingBar.attachAboveCommandInput()
+
+        if (flagsSnap.nowContextStrip) {
+            (act as? MainActivity)?.let { mainAct ->
+                nowContextHandle = NowContextStrip.attachToHomeTab(mainAct, tabHome as ViewGroup, JarvisDb.getInstance(mainAct))
+            }
+        }
+
+        fun applyFeatureFlagsLive(snap: FeatureFlagsSnapshot) {
+            val navBar = act.findViewById<View?>(R.id.navBarContainer)
+            when {
+                snap.cp07CoreMode == Cp07CoreMode.OFF_CLASSIC_NAV -> {
+                    overlayHost.visibility = View.GONE
+                    coreView.onPause()
+                    navBar?.visibility = View.VISIBLE
+                }
+                snap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR || snap.zeroGpuModeOverride ||
+                    OrganismHaptics.isReduceMotionEnabled(act) || pm?.isPowerSaveMode == true -> {
+                    overlayHost.visibility = View.VISIBLE
+                    coreView.onPause()
+                    coreView.visibility = View.GONE
+                    cp07StaticFallbackView?.visibility = View.VISIBLE
+                    navBar?.visibility = View.GONE
+                }
+                else -> {
+                    overlayHost.visibility = View.VISIBLE
+                    cp07StaticFallbackView?.visibility = View.GONE
+                    coreView.visibility = View.VISIBLE
+                    if (!coreView.isRendererReady()) {
+                        runCatching { coreView.initialize(R.raw.cp07_vert, R.raw.cp07_frag) }
+                    }
+                    coreView.onResume()
+                    navBar?.visibility = View.GONE
+                }
+            }
+            if (!snap.dynamicIslandMaster) JarvisDynamicIslandOverlay.hide()
+            if (snap.isClipboardPulseEnabled()) ClipboardPulseObserver.start(act) else ClipboardPulseObserver.stop(act)
+            typingBar.containerView.visibility = if (snap.typingReactiveBar) typingBar.containerView.visibility else View.GONE
+            nowContextHandle?.stripView?.visibility = if (snap.nowContextStrip) View.VISIBLE else View.GONE
+        }
+        applyFeatureFlagsLive(flagsSnap)
+
+        val flagListener: (FeatureFlagKey, FeatureFlagsSnapshot) -> Unit = { _, snap ->
+            host.runUiSafe { applyFeatureFlagsLive(snap) }
+        }
+        featureFlagsListener = flagListener
+        JarvisFeatureFlags.addListener(flagListener)
+    }
+
+    fun onResume(flags: FeatureFlagsSnapshot) {
+        GeminiLiveClient.attachListener(homeLiveListener)
+        val pm = act.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        if (flags.cp07CoreMode == Cp07CoreMode.ON && !flags.zeroGpuModeOverride &&
+            !OrganismHaptics.isReduceMotionEnabled(act) && pm?.isPowerSaveMode != true) {
+            cp07CoreView?.onResume()
+        }
+        cp07OrganismBridge?.onScreenStateChanged(true)
+        if (flags.nowContextStrip) nowContextHandle?.refresh?.invoke()
+    }
+
+    fun onPause() {
+        cp07OrganismBridge?.onScreenStateChanged(false)
+        cp07CoreView?.onPause()
+        GeminiLiveClient.clearListener(homeLiveListener)
+    }
+
+    fun onWindowFocusChanged(hasFocus: Boolean) {
+        if (hasFocus && JarvisFeatureFlags.ensureLoaded(act).nowContextStrip) {
+            nowContextHandle?.refresh?.invoke()
+        }
+    }
+
+    fun onVoiceResult(heard: String) {
+        commandCapsuleHost?.visibility = View.VISIBLE
+        etCommand.setText(heard)
+        tvResponse.visibility = View.VISIBLE
+        tvResponse.text = "التقطت: «$heard» — اضغط إرسال أو عدّل النص."
+    }
+
+    fun runCommandText(cmd: String) {
+        val trimmed = cmd.trim()
+        if (trimmed.isEmpty()) return
+        commandCapsuleHost?.visibility = View.VISIBLE
+        if (etCommand.text.toString().trim() == trimmed) etCommand.setText("")
+        appendChatBubble(trimmed, isUser = true)
+        showThinking("جارٍ التفكير...")
+
+        if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
+            btnConfirmPending.visibility = View.GONE
+            JarvisExecutors.cloudNet.execute {
+                val response = GeminiClient.ask(act.applicationContext, trimmed)
+                host.runUiSafe { showResponse(response); host.refreshDashboard() }
+            }
+            return
+        }
+
+        VoiceNoteAnalyzer.parseVoiceAnalyzeCommand(trimmed)?.let { spec ->
+            showThinking("جارٍ البحث عن التسجيل الصوتي وتفريغه...")
+            btnConfirmPending.visibility = View.GONE
+            JarvisExecutors.cloudNet.execute {
+                val res = VoiceNoteAnalyzer.analyzeLatestVoiceNotes(act.applicationContext, spec)
+                host.runUiSafe {
+                    showResponse(res)
+                    host.refreshDashboard()
+                }
+            }
+            return
+        }
+
+        if (!SkydiveEngine.isSessionActive()) {
+            val localFirst = CommandGrammar.handleLocalOnly(act, trimmed)
+            if (localFirst != null) {
+                showResponse(localFirst)
+                host.refreshDashboard()
+                return
+            }
+        }
+
+        val skyStep = SkydiveEngine.parseStep(trimmed)
+        if (skyStep !is SkydiveEngine.ParsedStep.Unknown && skyStep !is SkydiveEngine.ParsedStep.Stop) {
+            showThinking("جارٍ التنفيذ على الشاشة...")
+            btnConfirmPending.visibility = View.GONE
+            val runAction = {
+                SkydiveEngine.runStep(act.applicationContext, trimmed) { status ->
+                    host.runUiSafe {
+                        hideThinking()
+                        tvResponse.visibility = View.GONE
+                        appendChatBubble(status, isUser = false)
+                        host.refreshDashboard()
+                    }
+                }
+            }
+            if (SkydiveEngine.needsExternalForeground(skyStep)) {
+                act.moveTaskToBack(true)
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(runAction, 250L)
+            } else {
+                runAction()
+            }
+            return
+        }
+        if (skyStep is SkydiveEngine.ParsedStep.Stop && SkydiveEngine.isSessionActive()) {
+            SkydiveEngine.stopSession(act.applicationContext, "تم إيقاف المساعدة المباشرة.")
+            hideThinking()
+            showResultBanner("تم إيقاف المساعدة المباشرة ✅")
+            host.refreshDashboard()
+            return
+        }
+
+        if (SkydiveEngine.isSessionActive()) {
+            val local = CommandGrammar.handleLocalOnly(act, trimmed)
+            if (local != null) {
+                showResponse(local)
+                host.refreshDashboard()
+                return
+            }
+        }
+        showThinking("جارٍ تجهيز الرد...")
+        btnConfirmPending.visibility = View.GONE
+        JarvisExecutors.cloudNet.execute {
+            val aiRes = GeminiClient.ask(act.applicationContext, trimmed)
+            host.runUiSafe {
+                showResponse(aiRes)
+                host.refreshDashboard()
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun handleIncomingShareIntent(inIntent: Intent?) {
+        val action = inIntent?.action ?: return
+        if (action != Intent.ACTION_SEND && action != Intent.ACTION_SEND_MULTIPLE) return
+        val mime = inIntent.type.orEmpty()
+        val uris = ArrayList<Uri>()
+        if (action == Intent.ACTION_SEND) {
+            val streamUri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                inIntent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                inIntent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            if (streamUri != null) uris.add(streamUri)
+        } else {
+            val list: ArrayList<Uri>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                inIntent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                inIntent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+            }
+            if (list != null) uris.addAll(list)
+        }
+
+        if (uris.any { it.scheme.equals("file", ignoreCase = true) }) {
+            host.toast("حماية أمنية: تم رفض رابط ملف محلي غير آمن.")
+            inIntent.action = Intent.ACTION_MAIN
+            return
+        }
+
+        if (mime == "text/plain" && uris.isEmpty()) {
+            val shared = inIntent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            if (shared.isNotEmpty()) {
+                inIntent.action = Intent.ACTION_MAIN
+                host.selectTab(0)
+                QuickCaptureSheet.show(activity = act, sharedText = shared, mimeType = mime, onWorkspaceText=onShareToWorkspace)
+            }
+            return
+        }
+
+        if (uris.isNotEmpty()) {
+            inIntent.action = Intent.ACTION_MAIN
+            host.selectTab(0)
+            val sharedText = inIntent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+            QuickCaptureSheet.show(
+                activity = act,
+                sharedText = sharedText,
+                sharedUris = uris,
+                mimeType = mime,
+                onAnalyzeAudioOneShot = if (mime.startsWith("audio/") || mime == "application/ogg") {
+                    { audioUri, audioMime ->
+                        showThinking("جارٍ تفريغ وتحليل التسجيل الصوتي...")
+                        btnConfirmPending.visibility = View.GONE
+                        JarvisExecutors.cloudNet.execute {
+                            val res = VoiceNoteAnalyzer.analyzeSharedAudioUri(act.applicationContext, audioUri, audioMime)
+                            host.runUiSafe {
+                                showResponse(res)
+                                host.refreshDashboard()
+                            }
+                        }
+                    }
+                } else null
+            )
+        }
+    }
+
+    fun startVoiceCapture() {
+        val mgr = voiceInput ?: VoiceInputManager(
+            context = act,
+            onResult = { text ->
+                host.runUiSafe {
+                    hideThinking()
+                    onVoiceResult(text)
+                }
+            },
+            onStatus = { st -> host.runUiSafe { showThinking(st) } },
+            onError = { err ->
+                host.runUiSafe {
+                    hideThinking()
+                    tvResponse.visibility = View.VISIBLE
+                    tvResponse.text = "$err — جارٍ فتح نافذة الصوت الرسمية..."
+                    try {
+                        val fallbackIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar")
+                            putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث بأمرك لـ JARVIS")
+                        }
+                        host.launchers.voiceActivity.launch(fallbackIntent)
+                    } catch (_: Throwable) {
+                        tvResponse.text = err
+                    }
+                }
+            },
+            onAmplitude = { level ->
+                val smoothed = cp07AudioSmoother.update(level, 16f)
+                runCatching { cp07CoreView?.coreRenderer?.setAudioRms(smoothed) }
+            }
+        ).also { voiceInput = it }
+
+        if (mgr.isListening()) {
+            mgr.stopListening()
+            hideThinking()
+        } else {
+            showThinking("جارٍ الاستماع...")
+            mgr.startListening()
+        }
+    }
+
+    private fun restoreRecentChatHistory() {
+        JarvisExecutors.uiDb.execute {
+            val turns = runCatching { JarvisDb.getInstance(act.applicationContext).getRecentChatTurns(20) }.getOrDefault(emptyList())
+            if (turns.isEmpty()) return@execute
+            host.runUiSafe {
+                turns.forEach { (role, text) ->
+                    appendChatBubble(text, isUser = role.equals("user", ignoreCase = true))
+                }
+            }
+        }
+    }
+
+    private fun showThinking(label: String) {
+        homeHeroEmpty.visibility = View.GONE
+        tvThinkingLabel.text = label
+        homeThinkingRow.visibility = View.VISIBLE
+        chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun hideThinking() {
+        homeThinkingRow.visibility = View.GONE
+    }
+
+    /**
+     * Unlimited conversation bubbles (#1E3A5F user / #161E2E AI) with inline Copy & Retry actions.
+     */
+    fun appendChatBubble(text: String, isUser: Boolean, isError: Boolean = false) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        homeHeroEmpty.visibility = View.GONE
+        if (isUser) lastUserCommand = clean
+        if (!chatDedupPolicy.acceptAndRecord(clean, isUser, MonotonicTtlClock.nowMs())) return
+
+        val d = { v: Int -> ObsidianSheetFactory.dp(act, v) }
+        val wrapper = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = if (isUser) Gravity.START else Gravity.END
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = d(8) }
+        }
+
+        val bubble = LinearLayout(act).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundResource(if (isUser) R.drawable.bg_bubble_user else R.drawable.bg_bubble_ai)
+            setPadding(d(14), d(10), d(14), d(10))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        bubble.addView(TextView(act).apply {
+            this.text = clean
+            setTextColor(
+                Color.parseColor(
+                    when {
+                        isError -> ObsidianSheetFactory.ACCENT_DANGER
+                        isUser -> "#E0F2FE"
+                        else -> ObsidianSheetFactory.INK_PRIMARY
+                    }
+                )
+            )
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            letterSpacing = 0f
+            setLineSpacing(0f, 1.55f)
+            setTextIsSelectable(true)
+        })
+
+        // Inline Copy / Retry actions on AI & error bubbles
+        if (!isUser) {
+            val actions = LinearLayout(act).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                setPadding(0, d(6), 0, 0)
+            }
+            val btnCopy = TextView(act).apply {
+                this.text = "نسخ"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(Color.parseColor(ObsidianSheetFactory.INK_SECONDARY))
+                letterSpacing = 0f
+                setPadding(d(10), d(6), d(10), d(6))
+                background = ObsidianSheetFactory.roundedBg(act, ObsidianSheetFactory.SURFACE_3, ObsidianSheetFactory.BORDER_HAIRLINE, radiusDp = 999)
+                isClickable = true
+                isFocusable = true
+                JarvisMotion.applyJarvisPressFeedback(this)
+                setOnClickListener {
+                    val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    cm?.setPrimaryClip(ClipData.newPlainText("jarvis_reply", clean))
+                    host.toast("تم نسخ الرد ✅")
+                }
+            }
+            actions.addView(btnCopy)
+
+            if (isError && lastUserCommand.isNotBlank()) {
+                val cmdToRetry = lastUserCommand
+                val btnRetry = TextView(act).apply {
+                    this.text = "إعادة المحاولة"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(Color.parseColor(ObsidianSheetFactory.INK_ON_ACCENT))
+                    letterSpacing = 0f
+                    setPadding(d(12), d(6), d(12), d(6))
+                    background = ObsidianSheetFactory.roundedBg(act, ObsidianSheetFactory.ACCENT_PRIMARY, ObsidianSheetFactory.ACCENT_PRIMARY, radiusDp = 999, strokeDp = 0)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginStart = d(8) }
+                    isClickable = true
+                    isFocusable = true
+                    JarvisMotion.applyJarvisPressFeedback(this)
+                    setOnClickListener { runCommandText(cmdToRetry) }
+                }
+                actions.addView(btnRetry)
+            }
+            bubble.addView(actions)
+        }
+
+        wrapper.addView(bubble)
+        chatFeedContainer.addView(wrapper)
+        chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    fun showResponse(res: CommandResponse) {
+        hideThinking()
+        val clean = cleanMarkdownForUi(res.message)
+        val isErrorOrTimeout = clean.contains("لا يوجد اتصال") ||
+            clean.contains("انتهت المهلة") ||
+            clean.contains("تعذّر") ||
+            clean.contains("خطأ")
+        tvResponse.visibility = View.GONE
+        tvResponse.setOnClickListener(null)
+        appendChatBubble(clean, isUser = false, isError = isErrorOrTimeout)
+        VoiceOutputManager.speakIfHeadset(act, res.message, isSentinelAlert = false)
+        pendingApproval = res.pending
+        btnConfirmPending.visibility = if (res.pending != null) View.VISIBLE else View.GONE
+        if (res.pending != null) btnConfirmPending.text = res.pending.promptText
+        when (res.uiAction) {
+            "START_LIVE" -> act.startActivity(Intent(act, JarvisAssistActivity::class.java))
+            "STOP_LIVE" -> if (GeminiLiveClient.isActive()) GeminiLiveClient.stop("تم إيقاف البث الحي.")
+        }
+    }
+
+    fun showResultBanner(msg: String) {
+        hideThinking()
+        tvResponse.visibility = View.VISIBLE
+        tvResponse.setOnClickListener(null)
+        tvResponse.text = msg
+        host.toast(msg.lines().firstOrNull()?.take(80) ?: msg)
+    }
+
+    fun release() {
+        featureFlagsListener?.let { JarvisFeatureFlags.removeListener(it) }
+        featureFlagsListener = null
+        cp07BusListener?.let { OrganismStateBus.removeListener(it) }
+        cp07BusListener = null
+        cp07OrbController?.release()
+        cp07OrbController = null
+        cp07CoreView?.release()
+        cp07CoreView = null
+        cp07TypingBar?.release()
+        cp07TypingBar = null
+        nowContextHandle?.detach?.invoke()
+        nowContextHandle = null
+        GeminiLiveClient.clearListener(homeLiveListener)
+        voiceInput?.stopListening()
+        VoiceOutputManager.stop()
+    }
+
+    private fun cleanMarkdownForUi(raw: String): String =
+        raw.replace("**", "").replace("__", "").replace("`", "").replace(Regex("(?m)^#{1,6}\\s+"), "").trim()
+}

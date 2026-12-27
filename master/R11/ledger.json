@@ -1,0 +1,38 @@
+{
+  "goal": "R11 G04 local intelligence and decision memory",
+  "tasks": {
+    "bridge": {
+      "requirement": "Correct usable offline backend selection and protocol",
+      "acceptance": "JVM tests and source compile",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log; R11IntelligenceTest local HTTP fixture",
+      "note": "Actual model server and phone not tested"
+    },
+    "memory": {
+      "requirement": "Literal search, shared ranked recall and provenance",
+      "acceptance": "JVM tests and source compile",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log; sql.log; R11IntelligenceTest",
+      "note": "Android database and review UX acceptance pending"
+    },
+    "learning": {
+      "requirement": "Explicit opt-in learning and reset control",
+      "acceptance": "Regression tests and UI binding",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log; UnifiedEngineTest learning policy",
+      "note": "Manual reset and opt-in acceptance pending"
+    },
+    "device": {
+      "requirement": "Real phone and local model acceptance",
+      "acceptance": "Physical device and running model",
+      "deps": [],
+      "state": "blocked",
+      "evidence": "",
+      "note": "No physical phone or local model server"
+    }
+  },
+  "protected": {}
+}

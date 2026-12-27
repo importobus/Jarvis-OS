@@ -1,0 +1,1309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tabTools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/jarvis_surface_0"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:layoutDirection="rtl"
+    android:scrollbars="none"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="@dimen/jarvis_space_12"
+        android:paddingEnd="20dp"
+        android:paddingBottom="104dp">
+
+        <!-- Reference 2 Subhead Row: Title + Live Status Pill -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="0"
+                android:text="العمليات والاستهلاك"
+                android:textColor="@color/jarvis_ink_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvToolsStatusPill"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_status"
+                android:letterSpacing="0"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:text="نشط • محلي"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_accent_primary" />
+        </LinearLayout>
+
+        <!-- 2-Way Segmented Pill Toggle (RTL: Y-SHOP start/right, IMPORTO end/left) -->
+        <FrameLayout
+            android:id="@+id/toolsSegBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:background="@drawable/bg_seg_track"
+            android:padding="4dp">
+
+            <View
+                android:id="@+id/toolsSegThumb"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_seg_thumb_gradient" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnToolsSegYshop"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0.04"
+                    android:stateListAnimator="@null"
+                    android:text="Y-SHOP"
+                    android:textAllCaps="false"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+
+                <Button
+                    android:id="@+id/btnToolsSegImporto"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:elevation="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0.04"
+                    android:stateListAnimator="@null"
+                    android:text="IMPORTO"
+                    android:textAllCaps="false"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 2-Column Split Stat Cards with Checkmarks -->
+        <LinearLayout
+            android:id="@+id/toolsSplitCards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- Featured Start Card -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_stat_card_featured"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/tvStatLeftLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="صفقات مفتوحة"
+                    android:textColor="@color/jarvis_ink_muted"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tvStatLeftValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="10dp"
+                    android:letterSpacing="0"
+                    android:text="0"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textDirection="ltr"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatLeftItem1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="قيد المتابعة: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatLeftItem2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="تنبيهات راكدة: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatLeftItem3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="قيمة نشطة: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Secondary End Card -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_stat_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/tvStatRightLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="الخزنة والمهام"
+                    android:textColor="@color/jarvis_ink_muted"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tvStatRightValue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="10dp"
+                    android:letterSpacing="0"
+                    android:text="0"
+                    android:textAlignment="viewStart"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textDirection="ltr"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatRightItem1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="مهام معلقة: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="6dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatRightItem2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="كيانات الخزنة: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:background="@drawable/bg_stat_check">
+
+                        <ImageView
+                            android:layout_width="10dp"
+                            android:layout_height="10dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_check_circle"
+                            app:tint="@color/jarvis_ink_primary" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvStatRightItem3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0"
+                        android:maxLines="1"
+                        android:text="جهات VIP: 0"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Full-Width Glow CTA Pill -->
+        <Button
+            android:id="@+id/btnToolsGlowCta"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginBottom="@dimen/jarvis_space_16"
+            android:background="@drawable/bg_glow_cta"
+            android:elevation="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:stateListAnimator="@null"
+            android:text="فتح مركز موردي Y-SHOP"
+            android:textAllCaps="false"
+            android:textColor="@color/jarvis_ink_primary"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@null" />
+
+        <!-- Native 2-Column Bento Action Grid (bg_bento_tile + 34dp bg_tile_icon badges) -->
+        <!-- Row 1: خزنة العمل | سجل الصفقات -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_8"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardToolVault"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_tile_icon">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_vault"
+                            app:tint="@color/jarvis_accent_primary" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/badgeToolVault"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_status"
+                        android:letterSpacing="0"
+                        android:paddingStart="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="2dp"
+                        android:text="0"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_primary" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="خزنة العمل"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardToolDeals"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_tile_icon">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_ledger"
+                            app:tint="@color/jarvis_accent_warning" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/badgeToolDeals"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_status"
+                        android:letterSpacing="0"
+                        android:paddingStart="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="2dp"
+                        android:text="0"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_warning" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="سجل الصفقات"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 2: المهام | البحث الموحد -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_8"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardToolTasks"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_tile_icon">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_bolt"
+                            app:tint="@color/jarvis_accent_success" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/badgeToolTasks"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_status"
+                        android:letterSpacing="0"
+                        android:paddingStart="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="2dp"
+                        android:text="0"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_success" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="المهام"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardToolSearch"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_tile_icon">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/jarvis_accent_ai" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="البحث الموحد"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 3: الالتقاط السريع | النموذج الأوفلاين -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_8"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardToolQuickCapture"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_tile_icon">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_lock"
+                        app:tint="@color/jarvis_accent_primary" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="الالتقاط السريع"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardToolOfflineLlm"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_bento_tile"
+                android:clickable="true"
+                android:focusable="true"
+                android:minHeight="84dp"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_tile_icon">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_cpu_local"
+                        app:tint="@color/jarvis_accent_ai" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0"
+                    android:text="النموذج الأوفلاين"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Row 4: خرائط الصفحات (Full-width compact Bento card >=72dp) -->
+        <LinearLayout
+            android:id="@+id/cardToolPageMaps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_16"
+            android:background="@drawable/bg_bento_tile"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:minHeight="72dp"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <FrameLayout
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_tile_icon">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_map"
+                    app:tint="@color/jarvis_accent_primary" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="خرائط الصفحات"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:letterSpacing="0"
+                    android:text="تحديد الصفحة الحالية أو تصفير خرائط التطبيقات"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_arrow_forward"
+                app:tint="@color/jarvis_ink_muted" />
+        </LinearLayout>
+
+        <!-- Accordion 1: منظف الصور -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:background="@drawable/bg_bento_tile"
+            android:orientation="vertical"
+            android:padding="@dimen/jarvis_card_padding">
+
+            <LinearLayout
+                android:id="@+id/accPhotosHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/jarvis_touch_target"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_camera"
+                    app:tint="@color/jarvis_accent_primary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:letterSpacing="0"
+                    android:text="منظف الصور"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                <TextView
+                    android:id="@+id/tvAccPhotosToggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="عرض ▾"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_accent_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/accPhotosContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvPhotoStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:text="اضغط فحص لكشف الصور المكررة ولقطات الشاشة والصور المهزوزة."
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+
+                <Button
+                    android:id="@+id/btnScanPhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_accent_primary"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="فحص الاستوديو الآن"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_on_accent"
+                    app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnTrashDuplicates"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="المكرر"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnTrashScreenshots"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="اللقطات"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnTrashBlurry"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="المهزوز"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Accordion 2: المهارات -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:background="@drawable/bg_bento_tile"
+            android:orientation="vertical"
+            android:padding="@dimen/jarvis_card_padding">
+
+            <LinearLayout
+                android:id="@+id/accSkillsHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/jarvis_touch_target"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sparkles"
+                    app:tint="@color/jarvis_accent_ai" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:letterSpacing="0"
+                    android:text="المهارات"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                <TextView
+                    android:id="@+id/tvAccSkillsToggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="عرض ▾"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_accent_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/accSkillsContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <EditText
+                    android:id="@+id/etCustomSkill"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="الاسم | عبارة التشغيل | أمر 1 ; أمر 2"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:padding="12dp"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textColorHint="@color/jarvis_ink_muted" />
+
+                <Button
+                    android:id="@+id/btnCreateSkill"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_surface_4"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="حفظ مهارة جديدة"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary"
+                    app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnSkillsFromHabits"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="توليد من عاداتي"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnExportNeedle"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="تصدير سجل التعلّم"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Accordion 3: VIP والأسماء المستعارة -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_bento_tile"
+            android:orientation="vertical"
+            android:padding="@dimen/jarvis_card_padding">
+
+            <LinearLayout
+                android:id="@+id/accVipHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/jarvis_touch_target"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pin"
+                    app:tint="@color/jarvis_accent_warning" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:letterSpacing="0"
+                    android:text="VIP والأسماء المستعارة"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                <TextView
+                    android:id="@+id/tvAccVipToggle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="عرض ▾"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_accent_primary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/accVipContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etVipName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input"
+                        android:hint="اسم جهة VIP"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:padding="12dp"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                        android:textColor="@color/jarvis_ink_primary"
+                        android:textColorHint="@color/jarvis_ink_muted" />
+
+                    <EditText
+                        android:id="@+id/etVipPhone"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input"
+                        android:hint="رقم الهاتف"
+                        android:inputType="phone"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:padding="12dp"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                        android:textColor="@color/jarvis_ink_primary"
+                        android:textColorHint="@color/jarvis_ink_muted"
+                        android:textDirection="ltr" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnAddVip"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_4"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="إضافة VIP"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnListVip"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="عرض القائمة"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnCallPerms"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_surface_3"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="تفعيل إذن الاتصال الذكي (SIM 1 / SIM 2)"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_primary"
+                    app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnExportProfile"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="تصدير الإعدادات"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnImportProfile"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="استيراد الإعدادات"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@color/jarvis_border_hairline" />
+
+                <EditText
+                    android:id="@+id/etContactDisplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_input"
+                    android:hint="الاسم الأصلي في الهاتف"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:padding="12dp"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textColorHint="@color/jarvis_ink_muted" />
+
+                <EditText
+                    android:id="@+id/etContactAlias"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="اللقب (مثال: أخويا محمد)"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:padding="12dp"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textColorHint="@color/jarvis_ink_muted" />
+
+                <EditText
+                    android:id="@+id/etContactPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="رقم الواتساب مع المفتاح (967...)"
+                    android:inputType="phone"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:padding="12dp"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textColorHint="@color/jarvis_ink_muted"
+                    android:textDirection="ltr" />
+
+                <Button
+                    android:id="@+id/btnSaveAlias"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_surface_4"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="إضافة جهة / لقب"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary"
+                    app:cornerRadius="@dimen/jarvis_radius_input" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

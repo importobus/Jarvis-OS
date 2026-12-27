@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V234AntiRecurrenceTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.552Z" hostname="cd740528c6bd" time="0.024">
+  <properties/>
+  <testcase name="whisperMinValidBytes_rejectsTruncatedModel" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.002"/>
+  <testcase name="waChunkCommit_submittingCannotAutoRevertToFailed" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.0"/>
+  <testcase name="boundedByteSink_rejectsOverflow" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.003"/>
+  <testcase name="runGenerationToken_preventsUncancelAndStaleRelease" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.0"/>
+  <testcase name="overlayCoordinator_refCountedIslandAndKillAllOrder" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.003"/>
+  <testcase name="currencyParser_handlesMultiCommaPricesAndImportoQuote" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.005"/>
+  <testcase name="thermalCampaignGovernor_hysteresisPausesAndResumes" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.001"/>
+  <testcase name="arabicSafetyNormalizer_blocksProcliticPrefixes" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.002"/>
+  <testcase name="consentGuard_blocksAllUnconsentedAndRedactsHistory" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.006"/>
+  <testcase name="monotonicTtlClock_immuneToWallClockJump" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.0"/>
+  <testcase name="geminiLive_taintEchoAndGenerationGuards" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.0"/>
+  <testcase name="schedulerStagger_spreadsOverdueTasksAndCircuitBreaker" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.001"/>
+  <testcase name="waPackageAuthority_neverSplitBrains" classname="com.jarvis.os.V234AntiRecurrenceTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

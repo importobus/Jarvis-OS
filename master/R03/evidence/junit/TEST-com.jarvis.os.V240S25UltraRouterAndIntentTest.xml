@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V240S25UltraRouterAndIntentTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:36.095Z" hostname="710a17cf020f" time="0.008">
+  <properties/>
+  <testcase name="appAwareRouterEnforcesHashDedupAndCallStateSilence" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.003"/>
+  <testcase name="appAwareRouterExtractsOtpSmsWith8SecondAutoHideAndArabicDigits" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.0"/>
+  <testcase name="appAwareRouterAllowsInstagramDmOnlyAndDropsLikesFollowsComments" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.0"/>
+  <testcase name="typingIntentClassifierMapsAllFourDomainsAndExactColors" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.001"/>
+  <testcase name="appAwareRouterFlagsWhatsAppBusinessBuyingLeadForYShopAndImporto" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.001"/>
+  <testcase name="cp07PowerGovernorEnforcesZeroGpuOnReduceMotionOrPowerSave" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.0"/>
+  <testcase name="clipboardPulseObserverParsesForeignCurrencyAndSupplierPhoneWith4SecondTtl" classname="com.jarvis.os.V240S25UltraRouterAndIntentTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

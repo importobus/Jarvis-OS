@@ -1,0 +1,98 @@
+{
+  "base_archive_sha256": "47d2d5ecabf9ba2f19159f791e1af5618b03731eab6eba06c02ded67c8f60b95",
+  "original_source_files": 274,
+  "current_source_files": 283,
+  "deleted": [],
+  "changes": [
+    {
+      "file": "app/src/main/java/com/jarvis/os/ActionEngine.kt",
+      "before": "8ea9041c57431f0adbde17db4440bfa8f992d93279247beffe4002421e8950bb",
+      "after": "e69cae2a7a7cc093e2f2c956c5cc15ff5c69a257001a95d2525c4d9cfe5650cf",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/HomeTabController.kt",
+      "before": "e6440a561280db8910c179a2cffd008706ddd6d43da6eca6ba0c82c84a5666b0",
+      "after": "871d6d0f726c012eb5c9cd2dcbd4d6cbceddec7aee79acfa705dc01d6812351f",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/HubPreferences.kt",
+      "before": null,
+      "after": "6d12fcc3e4942330831cfadaafc9d83e81b37ceb82b8c4d75fc6c4c1cb4be199",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/LocalFeedback.kt",
+      "before": null,
+      "after": "385c9e133433d0c3e5b2f04a81bdd90fee4d75faf1054ea9580ec79bf2153f6b",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/MainActivity.kt",
+      "before": "62ad05a702d3427c4ef6dba3caf4f113065adc9f55907b747fe45f993efb6275",
+      "after": "54072b6c1d415487d40d23931a687c27637511fcd25fa05e3b6c817f1f72588f",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/MemoryReviewSheet.kt",
+      "before": null,
+      "after": "cb81aaa5fa0a0cefe498e622ddc50be2e503d2bb795d26a4d8798346f073bcde",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/OrganismStateBus.kt",
+      "before": "ab8e649ab4d27d6217a15369f3d31bcf12fe6ca757752091c36ae11fa9e55e2f",
+      "after": "2d63b0fa0d77299c47647f092a8e4e0097ea39f3e01bc2d4974886e626bf838b",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/ResearchBrowserSheet.kt",
+      "before": null,
+      "after": "c0521680f2fd98e55f04c050cf684bd4878d2263fadb299a4d420bcea8625cf2",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/SessionWorkspace.kt",
+      "before": "c51c8522bae5e6129725d697740764806540458af7af1a893a143f9a583e611a",
+      "after": "d1d17345bc263a31351a9bcedd8dca7042d4d91f28ca5aa6fa8e7f3ba8bf48ef",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+      "before": null,
+      "after": "79fbd5ae569d573c8875cc81e33d884908aa9d5941d512c9567ef233d4b90b1f",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt",
+      "before": null,
+      "after": "4ebe4b0be102df7fcd358d2c9fe47fa20884bb97e6574dc96ae774d274e30976",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt",
+      "before": null,
+      "after": "d511d70b96be4c36f91fe956a1d0eecc97a264fa8d618fbf1559fb3b0f2fd580",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt",
+      "before": null,
+      "after": "a50f8a68027da877d94426def80db6170db752d4989eadfdc616559f2f8c5f9f",
+      "state": "new"
+    },
+    {
+      "file": "app/src/main/java/com/jarvis/os/WorkspacePolicy.kt",
+      "before": "c6a8d5591cf9fccbb4e4a572603d312f806a0b25e69ca42b358ae9432835d5e7",
+      "after": "ae05d9c4a6cf7217f245e555c1c0ccfa37c69a0830f5deccf56825d1a6e8df1a",
+      "state": "modified"
+    },
+    {
+      "file": "app/src/test/java/com/jarvis/os/UnifiedEngineTest.kt",
+      "before": null,
+      "after": "f26e01264438fc3224aaf08243620e3316df04a3e9e7f05016349e7df2443187",
+      "state": "new"
+    }
+  ]
+}

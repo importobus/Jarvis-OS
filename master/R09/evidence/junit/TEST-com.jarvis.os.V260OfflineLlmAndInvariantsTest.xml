@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V260OfflineLlmAndInvariantsTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.956Z" hostname="59aa81bd3017" time="0.218">
+  <properties/>
+  <testcase name="offlineLlm_thermalGate_dischargingBlocksAt42_5C_allowsAt42_4C" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.004"/>
+  <testcase name="offlineLlm_inCallOrHardStop_immediatelyForcesUnloadAndDeniesInference" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="invariant_layoutIds_coreIdsPresentAndZeroDuplicates" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.019"/>
+  <testcase name="invariant_sqlDdl_zeroFts5VirtualTablesInMainSources" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.096"/>
+  <testcase name="offlineLlm_privateNotesRouting_alwaysForcesLocalOnly" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.001"/>
+  <testcase name="invariant_healthPolicy_tvStatusPillsUsesHealthSeverityPolicy" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.001"/>
+  <testcase name="offlineLlm_thermalGate_chargingStricterAt41_0C" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="invariant_theme_zeroLegacyLoudHexColorsInLayouts" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.003"/>
+  <testcase name="invariant_manifest_noDebuggableTrueForced" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="offlineLlm_idleUnloadTtl_unloadsAfterConfiguredIdleDuration" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.001"/>
+  <testcase name="offlineLlm_batteryGate_blocksAt15Pct_allowsAt16PctWhenDischarging" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="offlineLlm_voltageGate_blocksAt3550mV_allowsAt3560mV" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="offlineLlm_modelProfileSelection_qwen1_5B_vs_gemma1B" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.001"/>
+  <testcase name="offlineLlm_textOnlyActionStripping_removesActionAndToolTags" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.0"/>
+  <testcase name="invariant_rendering_zeroRenderEffectUsageInMainSources" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.091"/>
+  <testcase name="offlineLlm_ramGate_blocksBelow1800Mb_allowsAt1800Mb" classname="com.jarvis.os.V260OfflineLlmAndInvariantsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V250P0P1RegressionTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.945Z" hostname="59aa81bd3017" time="0.003">
+  <properties/>
+  <testcase name="workVaultSessionCapStrictlyEnforces15MinutesMax" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.001"/>
+  <testcase name="cp07ThermalGuardFreezesFpsToZero" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="waBusinessLeadDetectedAndSuppressedDuringCall" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="workVaultSessionStrictlyDeniesPersonalZone" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="instagramNonMessagingStyleIsBlockedEvenWithoutNoiseKeywords" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="cp07UniformMathZeroRmsProducesQuietIdleRipple" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.001"/>
+  <testcase name="cp07CloseSequencerClearsTethersOnlyOnFirstDroplet" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="cp07UniformMathBoundsHarmonicsAndRippleAgainstHighRms" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.001"/>
+  <testcase name="cp07GeometryMathAlignsTetherCenterYWithOrbCenter" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <testcase name="cp07ExclamationMorphGlyphHasCorrectUniformType" classname="com.jarvis.os.V250P0P1RegressionTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

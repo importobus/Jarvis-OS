@@ -1,0 +1,380 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mainRootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_home_root_glow"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
+    <!-- Minimal Transparent Top Bar (2 circular 44x44dp hairline buttons + centered title) -->
+    <LinearLayout
+        android:id="@+id/topBarContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@android:color/transparent"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="10dp">
+
+        <FrameLayout
+            android:id="@+id/btnTopMenu"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_circle_hairline_btn"
+            android:clickable="true"
+            android:contentDescription="النظام والإعدادات"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_settings"
+                app:tint="@color/jarvis_ink_primary" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvTopCenterTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:alpha="0"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="@color/jarvis_ink_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/workspaceOpen"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:paddingHorizontal="12dp"
+            android:gravity="center"
+            android:background="@drawable/bg_pill_status"
+            android:textColor="@color/jarvis_accent_primary"
+            android:textSize="14sp"
+            android:text="مساحتي"
+            android:focusable="true"
+            android:clickable="true" />
+        <FrameLayout
+            android:id="@+id/btnTopProfile"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_circle_hairline_btn"
+            android:clickable="true"
+            android:contentDescription="حالة جارفيس السريعة"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sparkles"
+                app:tint="@color/jarvis_ink_primary" />
+        </FrameLayout>
+
+        <!-- Hidden legacy IDs preserved for zero-regression invariant tests -->
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:text="JARVIS"
+            android:textColor="@color/jarvis_accent_primary"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/statusPillButton"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:contentDescription="حالة جارفيس السريعة"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvStatusPills"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_status"
+                android:text="● جاهز"
+                android:textColor="@color/jarvis_ink_primary"
+                android:visibility="gone"
+                app:drawableStartCompat="@drawable/ic_status_dot"
+                app:drawableTint="@color/jarvis_accent_success" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Main 4-Tab Content Area with Floating Minimal Dock Overlay -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <FrameLayout
+            android:id="@+id/tabContentHost"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
+
+            <include layout="@layout/tab_home" />
+            <include layout="@layout/tab_whatsapp" />
+            <include layout="@layout/tab_tools" />
+            <include layout="@layout/tab_system" />
+        </FrameLayout>
+
+        <View
+            android:id="@+id/dockScrimView"
+            android:layout_width="match_parent"
+            android:layout_height="92dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_dock_scrim"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <LinearLayout
+            android:id="@+id/floatingDockContainer"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_gravity="bottom"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:layout_marginBottom="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/btnDockHome"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_dock_side_btn"
+                android:clickable="true"
+                android:contentDescription="الرئيسية"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_home"
+                    app:tint="@color/jarvis_ink_primary" />
+            </FrameLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <FrameLayout
+                android:id="@+id/btnDockTools"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_dock_side_btn"
+                android:clickable="true"
+                android:contentDescription="العمليات والأدوات"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_tools"
+                    app:tint="@color/jarvis_ink_primary" />
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Legacy 4-Tab Navigation Bar (hidden by default; Classic Nav fallback) -->
+    <LinearLayout
+        android:id="@+id/navBarContainer"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@drawable/bg_nav_bar"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/jarvis_space_8"
+        android:paddingEnd="@dimen/jarvis_space_8"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/btnTabHome"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:contentDescription="الرئيسية">
+
+            <FrameLayout
+                android:id="@+id/navPillHome"
+                android:layout_width="56dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_chip_pill"
+                android:backgroundTint="@color/jarvis_tint_accent">
+
+                <ImageView
+                    android:id="@+id/navIconHome"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_home"
+                    app:tint="@color/jarvis_accent_primary" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/navLabelHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:text="الرئيسية"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_accent_primary"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnTabWa"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:contentDescription="واتساب">
+
+            <FrameLayout
+                android:id="@+id/navPillWa"
+                android:layout_width="56dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_chip_pill"
+                android:backgroundTint="@android:color/transparent">
+
+                <ImageView
+                    android:id="@+id/navIconWa"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_whatsapp"
+                    app:tint="@color/jarvis_ink_muted" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/navLabelWa"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:text="واتساب"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_ink_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnTabTools"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:contentDescription="الأدوات">
+
+            <FrameLayout
+                android:id="@+id/navPillTools"
+                android:layout_width="56dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_chip_pill"
+                android:backgroundTint="@android:color/transparent">
+
+                <ImageView
+                    android:id="@+id/navIconTools"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_tools"
+                    app:tint="@color/jarvis_ink_muted" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/navLabelTools"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:text="الأدوات"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_ink_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnTabSystem"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:contentDescription="النظام">
+
+            <FrameLayout
+                android:id="@+id/navPillSystem"
+                android:layout_width="56dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_chip_pill"
+                android:backgroundTint="@android:color/transparent">
+
+                <ImageView
+                    android:id="@+id/navIconSystem"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_nav_system"
+                    app:tint="@color/jarvis_ink_muted" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/navLabelSystem"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:letterSpacing="0"
+                android:maxLines="1"
+                android:text="النظام"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_ink_muted" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

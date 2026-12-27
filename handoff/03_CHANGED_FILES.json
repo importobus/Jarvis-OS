@@ -1,0 +1,102 @@
+[
+  {
+    "path": "app/src/main/java/com/jarvis/os/ActionEngine.kt",
+    "status": "modified",
+    "sha256": "7781169f52a26184dc96bbd4f223a21d5614f61f61c306bdd863cc09741b1398"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/CommandGrammar.kt",
+    "status": "modified",
+    "sha256": "fdecf1002f4e36913e9f4cb389ad02e1023437681e40094a836d62133dc77ca4"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/FunctionalSafetyPolicy.kt",
+    "status": "added",
+    "sha256": "0d5c61f280a5908a42f1cc1f6a8c3b4d1bbed0e38682c347662308a4ab314466"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/GeminiClient.kt",
+    "status": "modified",
+    "sha256": "d247199698acf1222e7f797c285da991f029dc6f742861807ea57e5a9fd7cde5"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/GeminiLiveClient.kt",
+    "status": "modified",
+    "sha256": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/HomeTabController.kt",
+    "status": "modified",
+    "sha256": "e6440a561280db8910c179a2cffd008706ddd6d43da6eca6ba0c82c84a5666b0"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt",
+    "status": "modified",
+    "sha256": "4a205b63993ac7043a773cfb0c0eb833b3ad9fa4e9c1965863c191ee04e4f2a3"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "status": "modified",
+    "sha256": "c03fd67dd8701805218c0cf5e66aac76d5e1f7141357fc61dad20509e594c391"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/JarvisNotificationService.kt",
+    "status": "modified",
+    "sha256": "a6f0cb663ecad341deed4a6374b050822bc9e700ea36ded17d23ca4783bcc16b"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/LocalRecipePolicy.kt",
+    "status": "added",
+    "sha256": "3dfeba792ef89f7eecc5b3b0ffc81ae34a6b14a769df60490e726c5b9186b525"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/LocalRecipeRuntime.kt",
+    "status": "added",
+    "sha256": "57cf638bfa101fbc4c789dca0cdb134332483024b6fc972be61eb76db6f12586"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/MainActivity.kt",
+    "status": "modified",
+    "sha256": "05053f9d899bc0ff8b23c6ae6797b8698c8b11769531ea4d47de95f4d505914d"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/OfflineEmergencyLlmEngine.kt",
+    "status": "modified",
+    "sha256": "6d20cc7e093d58c7a7413026f7a5e1fa76db56302b0d0039d304749bd0189280"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/UnifiedTaskCenterSheet.kt",
+    "status": "modified",
+    "sha256": "e89bab5b3f126c3b373e3101dc0a1ed0b9b4be14d5f57d7cf2d7891bb6e703a9"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt",
+    "status": "modified",
+    "sha256": "49e6e4766fc2c0acc73d3bbfe95dbea036bdf2598dfe1f19ef080a84ec733b29"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt",
+    "status": "added",
+    "sha256": "1451bbe7a056780fbc755063ad9b32dedeca2e7e743a99305b751ee948fc0ca1"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt",
+    "status": "modified",
+    "sha256": "9ec6436d19c72c4b7cc5558551295aee8af4369e8fb0fb7515816c851bf62141"
+  },
+  {
+    "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt",
+    "status": "modified",
+    "sha256": "954ae4f04eec1066055830a9905e4ffe7425eb3435efd15d6ced8a880716b2bb"
+  },
+  {
+    "path": "app/src/test/java/com/jarvis/os/FunctionalR1PolicyTest.kt",
+    "status": "added",
+    "sha256": "be74c982c191d5bc9c8adb894a3ca08f9654d49d83982ce69b888e094815d891"
+  },
+  {
+    "path": "app/src/test/java/com/jarvis/os/ui/cp07/Cp01FramePacerTest.kt",
+    "status": "added",
+    "sha256": "a209064b52e7f368a6a00d4568703b8ec2b4733dbc53d256c84f03a3c08bd8c7"
+  }
+]

@@ -1,0 +1,1 @@
+PASS 23 R06 pure Kotlin checks

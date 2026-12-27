@@ -1,0 +1,22 @@
+{
+  "changed": [
+    "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+    "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt",
+    "app/src/main/java/com/jarvis/os/DeviceContextMonitor.kt"
+  ],
+  "added": [
+    "R05_START_HERE.md",
+    "master/R05/BatteryStageChecks.kt",
+    "master/R05/STATUS_AR.md",
+    "master/R05/ledger.json",
+    "master/R05/run_checks.sh",
+    "master/R05/evidence/gate.json",
+    "master/R05/evidence/diff.json",
+    "master/R05/evidence/battery-checks.txt",
+    "app/src/main/java/com/jarvis/os/BatteryStagePreferences.kt",
+    "app/src/main/java/com/jarvis/os/BatteryStagePolicy.kt"
+  ],
+  "deleted": [],
+  "protected_unchanged": 23,
+  "archive_filename_note": "CP07 HTML filename normalized to original Unicode; content identical"
+}

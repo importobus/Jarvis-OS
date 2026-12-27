@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.R10DeviceTimeTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.346Z" hostname="cd740528c6bd" time="0.004">
+  <properties/>
+  <testcase name="runningAndTerminalCountdown" classname="com.jarvis.os.R10DeviceTimeTest" time="0.002"/>
+  <testcase name="explicitRecoveryClearsUnknownConditionAndQuietDoesNotConsumeAlert" classname="com.jarvis.os.R10DeviceTimeTest" time="0.001"/>
+  <testcase name="deadlineRejectsInvalidInputAndOverflow" classname="com.jarvis.os.R10DeviceTimeTest" time="0.0"/>
+  <testcase name="customChargeAndThermalHysteresis" classname="com.jarvis.os.R10DeviceTimeTest" time="0.0"/>
+  <testcase name="countdownPauseDoesNotConsumeTime" classname="com.jarvis.os.R10DeviceTimeTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

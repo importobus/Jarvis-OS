@@ -1,0 +1,25 @@
+{
+  "modified": [
+    "app/src/main/java/com/jarvis/os/DeviceContextMonitor.kt",
+    "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt"
+  ],
+  "added": [
+    "master/R07/Checks.kt",
+    "master/R07/ledger.json",
+    "master/R07/check_sql.py",
+    "master/R07/run_checks.sh",
+    "master/R07/evidence/sql.txt",
+    "master/R07/evidence/r06-sql.txt",
+    "master/R07/evidence/kotlin.txt",
+    "master/R07/evidence/r05-kotlin.txt",
+    "master/R07/evidence/r06-kotlin.txt",
+    "app/src/main/java/com/jarvis/os/AmbientDeviceRuleRuntime.kt",
+    "app/src/main/java/com/jarvis/os/LocalStopwatch.kt",
+    "app/src/main/java/com/jarvis/os/AmbientDeviceRules.kt"
+  ],
+  "deleted": [],
+  "protected_verified": 12
+}

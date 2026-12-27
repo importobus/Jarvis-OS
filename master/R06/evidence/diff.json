@@ -1,0 +1,44 @@
+{
+  "changed": [
+    "app/src/main/java/com/jarvis/os/AlarmReceiver.kt",
+    "app/src/main/java/com/jarvis/os/BatteryStagePolicy.kt",
+    "app/src/main/java/com/jarvis/os/BatteryStagePreferences.kt",
+    "app/src/main/java/com/jarvis/os/BootReceiver.kt",
+    "app/src/main/java/com/jarvis/os/CommandGrammar.kt",
+    "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "app/src/main/java/com/jarvis/os/SchedulerManager.kt",
+    "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt"
+  ],
+  "added": [
+    "app/src/main/java/com/jarvis/os/QuickReminderParser.kt",
+    "master/R06/Checks.kt",
+    "master/R06/PLAN.md",
+    "master/R06/check_sql.py",
+    "master/R06/evidence/kotlin.txt",
+    "master/R06/evidence/r05-regression.txt",
+    "master/R06/evidence/sql.txt",
+    "master/R06/ledger.json",
+    "master/R06/run_checks.sh"
+  ],
+  "removed": [],
+  "protected_identical": [
+    "app/src/main/java/com/jarvis/os/GeminiLiveClient.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismBridge.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07SpringPhysics.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07TetherView.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/Cp07TypingReactiveBar.kt",
+    "app/src/main/res/raw/cp07_frag.glsl",
+    "app/src/main/res/raw/cp07_vert.glsl",
+    "app/src/test/java/com/jarvis/os/GeminiLiveToolsSchemaTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/Cp01FramePacerTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/V240Cp07IntegrationTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt",
+    "master/R02/evidence/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml"
+  ]
+}

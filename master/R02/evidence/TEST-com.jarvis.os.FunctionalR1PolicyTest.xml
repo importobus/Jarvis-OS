@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.FunctionalR1PolicyTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:16:39.391Z" hostname="bb4bd5ab6bc7" time="0.015">
+  <properties/>
+  <testcase name="missingDefinitionRejected" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="listAndEnglishRun" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="stateTransitions" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="profileScopedTarget" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="teachParsesArabicDiacritics" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.003"/>
+  <testcase name="campaignCannotRestartTerminalState" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="profileNeverFallsBack" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="rawCommandNotRoute" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="storedUnknownStepRejected" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="loopbackAllowed" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.004"/>
+  <testcase name="exactFreshTarget" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="staleAndFutureTargetsBlocked" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="ambiguityAcrossKeysBlocked" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="runCannotOverrideDefinition" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="remoteAndMalformedRejected" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <testcase name="partialNameBlocked" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.0"/>
+  <testcase name="arbitraryExternalActionRejected" classname="com.jarvis.os.FunctionalR1PolicyTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

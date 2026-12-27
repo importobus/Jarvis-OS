@@ -1,0 +1,10 @@
+{
+  "suites": 36,
+  "tests": 430,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "apk_sha256": "7c9967223cb974fb137964a5bf481f84fcd5c782248665a0567d373e2d5fc68f",
+  "device_tests": "NOT_RUN",
+  "new_tests": 15
+}

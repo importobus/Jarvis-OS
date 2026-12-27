@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.CalibrationAndIslandTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.623Z" hostname="59aa81bd3017" time="0.034">
+  <properties/>
+  <testcase name="whatsappContactPhoto_avoidedWhenOpeningChat" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="dynamicIslandGeometry_compactAlignsWithCutoutAndOffsets" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.002"/>
+  <testcase name="findCalibratedTarget_exactMatchByIntent" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.002"/>
+  <testcase name="findCalibratedTarget_normalizesArabicVariantsAndDiacritics" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="findCalibratedTarget_scopedToPackageName" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.0"/>
+  <testcase name="listForPackage_returnsOnlyMatchingPackageEntries" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.0"/>
+  <testcase name="isRestrictedElement_matchesByNormalizedContentDescOrText" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.002"/>
+  <testcase name="dynamicIslandGeometry_expandedDropsBelowStatusBar" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.002"/>
+  <testcase name="isRestrictedElement_ignoresNonRestrictedCalibrationTargets" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="isRestrictedElement_matchesByFullOrPartialViewId" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="isRestrictedElement_matchesByBoundsPct" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="recordCorrectionRule_storesAvoidAndPreferredViewIds" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.019"/>
+  <testcase name="findCalibratedTarget_excludesRestrictedZones" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.001"/>
+  <testcase name="whatsappContactPhoto_allowedWhenRequestingPhoto" classname="com.jarvis.os.CalibrationAndIslandTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

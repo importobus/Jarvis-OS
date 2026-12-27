@@ -1,0 +1,15 @@
+{
+  "baseline": "R18 verified canonical restored",
+  "changes": [
+    {
+      "path": "app/src/main/java/com/jarvis/os/RegistryAtomicWrite.kt",
+      "before_sha256": "b93e9e0104d7d6b66d9db653c11bc07b9e59073f9b273f95658f01a1d2d96a68",
+      "after_sha256": "f3cec442c5ab2f2f36f87e39a23e8cf311a28f42def5450540f649ba4cb4d26b"
+    },
+    {
+      "path": ".github/workflows/build.yml",
+      "before_sha256": null,
+      "after_sha256": "c4cd562fb0a43a9da229cc657b3c55475eb7a57ea62c236527b7284595ad2845"
+    }
+  ]
+}

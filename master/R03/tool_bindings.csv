@@ -1,0 +1,77 @@
+id,status,entry,limits,model_registration,device
+ui.inspect,partial,UnifiedHub.route(5),Recent screen text only,not registered by R03,NOT_RUN
+ui.resolve,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.tap,partial,ActionEngine.clickVisibleItemByText,R03 hybrid path and current-window check; no device proof,not registered by R03,NOT_RUN
+ui.double_tap,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.long_press,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.swipe,partial,ActionEngine.scrollCurrentScreen,Window-bounded legacy path,not registered by R03,NOT_RUN
+ui.drag,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.pinch,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.scroll,partial,ActionEngine.scrollCurrentScreen,Existing window-bound path; actual phone pending,not registered by R03,NOT_RUN
+ui.scroll_find,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.wait_for,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+ui.verify,partial,ActionEngine.captureScreenSignature,"Signature heuristic, exact selection confirmation",not registered by R03,NOT_RUN
+text.read,partial,ResearchBrowserSheet.show / ActionEngine.getFreshExternalSnapshot,Visible DOM text or cached screen,not registered by R03,NOT_RUN
+text.select,bound,ActionEngine.selectExactFocusedText,"Explicit user confirm, active focused editable field, unique exact substring",not registered by R03,NOT_RUN
+text.select_all,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.copy,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.paste,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.replace,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.insert,bound,UnifiedHub.focusDraft,"Append only, no send",not registered by R03,NOT_RUN
+text.translate,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.summarize,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+text.extract,bound,ResearchBrowserSheet.show,User-reviewed visible DOM text,not registered by R03,NOT_RUN
+app.open,legacy candidate,R02 candidate: AppPageMapEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+app.switch,legacy candidate,R02 candidate: AppPageMapEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+system.back,legacy candidate,R02 candidate: JarvisAssistActivity.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+system.home,legacy candidate,R02 candidate: JarvisAssistActivity.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+system.recents,legacy candidate,R02 candidate: JarvisAssistActivity.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+window.focus,legacy candidate,R02 candidate: ActionEngine.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+window.inspect,partial,ActionEngine.getForegroundContext,Last target and editable state,not registered by R03,NOT_RUN
+link.open,bound,ResearchBrowserSheet.show,User-directed HTTPS only,not registered by R03,NOT_RUN
+memory.search,bound,UnifiedTaskRuntime SEARCH,Bounded recall score plus existing DB,not registered by R03,NOT_RUN
+memory.save,bound,UnifiedTaskRuntime SAVE,Explicit confirmation plus SQLite read-after-write,not registered by R03,NOT_RUN
+memory.update,bound,MemoryReviewSheet.show,Conditional id/content match,not registered by R03,NOT_RUN
+memory.review,bound,MemoryReviewSheet.show,Search and view records; edit undo,not registered by R03,NOT_RUN
+vault.search,legacy candidate,R02 candidate: WorkVaultSheets.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+vault.read,legacy candidate,R02 candidate: WorkVaultSheets.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+context.retrieve,partial,UnifiedTaskRuntime SEARCH,"Local lexical retrieval, no embeddings",not registered by R03,NOT_RUN
+context.pin,bound,SessionWorkspace.appendReference,Transient A/B,not registered by R03,NOT_RUN
+knowledge.compare,bound,UnifiedTaskRuntime COMPARE,Exact line comparison,not registered by R03,NOT_RUN
+knowledge.extract,partial,ResearchBrowserSheet.show,Visible text/link extraction; user-reviewed,not registered by R03,NOT_RUN
+browser.open,bound,ResearchBrowserSheet.show,User enters HTTPS URL,not registered by R03,NOT_RUN
+browser.search,partial,WebView.findAllAsync,Find in current page; no search engine integration,not registered by R03,NOT_RUN
+browser.inspect,bound,ResearchBrowserSheet.show,Fixed JS link inspector; explicit JS opt-in,not registered by R03,NOT_RUN
+browser.extract,bound,ResearchBrowserSheet.show,Page text into user review,not registered by R03,NOT_RUN
+browser.click,partial,ResearchBrowserSheet.show,Explicit link selection and manual touch; no autonomous DOM action,not registered by R03,NOT_RUN
+browser.fill,legacy candidate,R02 candidate: None,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+browser.scroll,partial,ResearchBrowserSheet.show,Manual WebView scrolling; no autonomous scrolling,not registered by R03,NOT_RUN
+browser.tabs,legacy candidate,R02 candidate: None,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+browser.compare,partial,SessionWorkspace.open,Compare captured page text as lines,not registered by R03,NOT_RUN
+browser.download,legacy candidate,R02 candidate: None,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.read,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.summarize,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.draft,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.translate,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.verify_recipient,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.request_approval,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.send,legacy candidate,R02 candidate: InteractiveInboxSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+message.followup,partial,UnifiedRecipePanels.reminders,"Notification-only, no message delivery",not registered by R03,NOT_RUN
+task.create,bound,UnifiedTaskRuntime.submit,Five local tools; existing reminder creation,not registered by R03,NOT_RUN
+task.pause,legacy candidate,R02 candidate: UnifiedTaskCenterSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+task.resume,legacy candidate,R02 candidate: UnifiedTaskCenterSheet.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+task.cancel,bound,UnifiedTaskRuntime.cancel,Read-result wait cancellation; cannot undo running write,not registered by R03,NOT_RUN
+task.status,bound,UnifiedTaskRuntime.history,Bounded metadata history,not registered by R03,NOT_RUN
+skill.find,bound,UnifiedTaskRuntime SKILLS,Existing skill list,not registered by R03,NOT_RUN
+skill.run,legacy candidate,R02 candidate: SkillComposer.kt,No new callable adapter; review inherited implementation,not registered by R03,NOT_RUN
+skill.rehearse,partial,UnifiedRecipePanels.recipes,Existing local recipe dry-run; app skill teach remains existing,not registered by R03,NOT_RUN
+automation.create,partial,UnifiedRecipePanels.recipes,Local read-only recipe draft,not registered by R03,NOT_RUN
+automation.disable,partial,ActionEngine.stopAll,"Existing emergency stop, no universal automation lifecycle",not registered by R03,NOT_RUN
+workspace.open,bound,SessionWorkspace.open,Secure local workspace,not registered by R03,NOT_RUN
+workspace.float,partial,SessionWorkspace.open,In-app modal only,not registered by R03,NOT_RUN
+workspace.split,partial,SessionWorkspace.open,Wide two-pane notes; Android adjacent launch request,not registered by R03,NOT_RUN
+workspace.pin,bound,SessionWorkspace.appendReference,Transient source excerpt,not registered by R03,NOT_RUN
+workspace.resize,partial,ResearchBrowserSheet.show,Toggle WebView height only,not registered by R03,NOT_RUN
+workspace.collapse,bound,SessionWorkspace.open,Dismiss and retain session refs,not registered by R03,NOT_RUN
+workspace.restore,bound,SessionWorkspace.open,"Retain within Activity, no process restart restore",not registered by R03,NOT_RUN
+workspace.insert_result,bound,UnifiedHub.focusDraft,"Append result, explicit user send",not registered by R03,NOT_RUN

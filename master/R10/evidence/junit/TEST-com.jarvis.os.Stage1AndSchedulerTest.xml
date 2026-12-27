@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.Stage1AndSchedulerTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.440Z" hostname="cd740528c6bd" time="0.008">
+  <properties/>
+  <testcase name="t04_stage1TemplateMatcherHitsExactAndNormalizedArabic" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.002"/>
+  <testcase name="t05_stage1TemplateMatcherEscalatesUnknownQuery" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t11_staggerOverdueTasksUsesFirstDelayAndStep" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t06_stage1TemplateMatcherTracksRoutingStats" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.0"/>
+  <testcase name="t01_contactSheetPlannerBuilds3x3Grid" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t03_contactSheetSavingsComputesAccurateReduction" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t10_evaluateDeferralDefersThenDropsAtMaxRetries" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t08_parseArabicAbsoluteTimeHandlesPmAndTomorrow" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.001"/>
+  <testcase name="t02_contactSheetPlannerEmptyInputReturnsEmpty" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.0"/>
+  <testcase name="t09_parseArabicAbsoluteTimeReturnsNullWhenNoTimeFound" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.0"/>
+  <testcase name="t07_campaignRequestCodesAreDisjointAndBounded" classname="com.jarvis.os.Stage1AndSchedulerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

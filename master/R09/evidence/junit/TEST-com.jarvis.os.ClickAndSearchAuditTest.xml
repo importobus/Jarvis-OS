@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.ClickAndSearchAuditTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.660Z" hostname="59aa81bd3017" time="0.005">
+  <properties/>
+  <testcase name="selectPreferredAppWindowIndex_picksFocusedHighestLayerMatchingExpectedPkg" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.001"/>
+  <testcase name="nextTapStrategy_escalatesToGestureWhenSemanticClickNoOps" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.0"/>
+  <testcase name="classifySearchCandidate_acceptsWideAlibabaSearchBarWithQrHintAndRejectsSmallCameraIcon" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.001"/>
+  <testcase name="skillStepJson_roundTripsSlotKeyAndBoundsPctBackwardCompatibly" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.002"/>
+  <testcase name="boundsPctToScreenPoint_scalesAndClampsSafely" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.0"/>
+  <testcase name="screenSignature_detectsActivityEditableOrTextChange" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.001"/>
+  <testcase name="selectPreferredAppWindowIndex_ignoresOwnAppAndIme" classname="com.jarvis.os.ClickAndSearchAuditTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

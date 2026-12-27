@@ -1,0 +1,6 @@
+VERIFIED: 642 files, SHA-256 matched
+RESTORED: /tmp/tmpbhvpe0p3/base
+VERIFIED: 656 files, SHA-256 matched
+RESTORED: /tmp/tmpbhvpe0p3/restored
+VERIFIED: 656 files, SHA-256 matched
+R12 manifest: {'files': 656, 'bytes': 4342281, 'source_archive_sha256': '449944b867977a069936d668d52aaf014bcef0976c57e3ee9810f99df3b0f74d', 'manifest_sha256': '8e0899f12cda05f77181e29610197607c5c84ce925fc248aa1a32790829e7362'} protected files 20 bundle bytes 4666692

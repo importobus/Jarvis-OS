@@ -1,0 +1,9 @@
+allprojects {
+ afterEvaluate { p ->
+  if (p.name == "app") {
+   def deps = p.configurations.testImplementation.dependencies
+   deps.removeAll { it.group in ["org.json","junit"] }
+   p.dependencies.add("testImplementation",p.files(p.fileTree("../.."+"/build-lab/downloads"){include "*.jar"}))
+  }
+ }
+}

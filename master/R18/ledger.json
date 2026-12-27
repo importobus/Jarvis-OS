@@ -1,0 +1,411 @@
+{
+  "schema_version": "1.0",
+  "baseline_revision": "R17",
+  "outgoing_revision": "R18",
+  "goal": "Stabilize R17 runtime concurrency, SQLite/memory integrity, circuit-breaker parity, and automation safety without breaking protected CP07/C7 or GeminiLiveClient.",
+  "requirements": [
+    {
+      "id": "restore",
+      "requirement": "restore",
+      "subsystem": "S01-S16",
+      "priority": "P0",
+      "status": "VERIFIED_HOST",
+      "acceptance_criteria": "Hash_match",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "R12 658 and G07 329 SHA256 matches",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "task",
+      "requirement": "task",
+      "subsystem": "S01-S16",
+      "priority": "P0",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host_tests_and_Android_build",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "cloud",
+      "requirement": "cloud",
+      "subsystem": "S01-S16",
+      "priority": "P0",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Android_build",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "remaining_gaps": "R18 T2-01 closed remaining NetworkCircuitBreaker parity gaps in ask() and askWithAudio(); needs Gradle compile + network QA.",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "registry",
+      "requirement": "registry",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host_and_device_test",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "remaining_gaps": "R18 T2-06 added tmp=null after ATOMIC_MOVE and best-effort parent directory fsync; needs Android F2FS/ext4 test.",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "merge",
+      "requirement": "merge",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "PLANNED",
+      "acceptance_criteria": "Review_each_conflict",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "device",
+      "requirement": "device",
+      "subsystem": "S01-S16",
+      "priority": "P0",
+      "status": "BLOCKED",
+      "acceptance_criteria": "Itel_and_signed_CI",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "battery",
+      "requirement": "battery",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "VERIFIED_HOST",
+      "acceptance_criteria": "Host regression",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "R14 10 battery checks; R05 updated 24; R06 23; old R05 check 21 intentionally changed",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "stop",
+      "requirement": "stop",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host lease test and Android QA",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "R14 6 lease checks; Android overlay cleanup untested",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "monitor",
+      "requirement": "monitor",
+      "subsystem": "S01-S16",
+      "priority": "P0",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Android QA",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "",
+      "remaining_gaps": "R18 T1-01 wired DeviceContextMonitor.stop() in JarvisAccessibilityService and T1-03 serialized updateSnapshot/runnables; needs Android QA.",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r15_lease",
+      "requirement": "r15_lease",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host regression and Android runtime QA",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "8 host checks; 16 R14 regression checks; Android QA pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r15_actions",
+      "requirement": "r15_actions",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "SQLite predicates and Android notification QA",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "6 SQLite predicate checks; Android notification QA pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r16_recovery",
+      "requirement": "r16_recovery",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host policy tests and Android integration",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "34 host checks pass; Android persistence not tested",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r16_history",
+      "requirement": "r16_history",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host policy tests and Android integration",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "34 host checks pass; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r16_recall",
+      "requirement": "r16_recall",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "DEFERRED",
+      "acceptance_criteria": "Host ranking tests",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "",
+      "remaining_gaps": "Superseded in practice by r17_recall bounded multilingual recall; deeper semantic recall deferred.",
+      "next_action": "Keep deferred until post-G08 evaluation"
+    },
+    {
+      "id": "r17_recall",
+      "requirement": "r17_recall",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host checks and Android integration where applicable",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r17_learning",
+      "requirement": "r17_learning",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host checks and Android integration where applicable",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r17_search",
+      "requirement": "r17_search",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host checks and Android integration where applicable",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r17_vault",
+      "requirement": "r17_vault",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host checks and Android integration where applicable",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r17_regression",
+      "requirement": "r17_regression",
+      "subsystem": "S01-S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Host checks and Android integration where applicable",
+      "implementation_files": [],
+      "dependencies": [],
+      "verification_evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "remaining_gaps": "",
+      "next_action": "Verify in Gradle build and physical Itel S25 Ultra QA"
+    },
+    {
+      "id": "r18_monitor_lifecycle",
+      "requirement": "Wire DeviceContextMonitor.stop() and shut down killSwitchExecutor on service teardown",
+      "subsystem": "S01/S14",
+      "priority": "P0",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "No receiver/callback/thread leak across Accessibility bind/unbind cycles",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt",
+        "app/src/main/java/com/jarvis/os/DeviceContextMonitor.kt"
+      ],
+      "dependencies": [
+        "monitor"
+      ],
+      "verification_evidence": "Static inspection & diff verified; no Android compile in VM",
+      "remaining_gaps": "Needs Gradle compile and on-device toggle QA",
+      "next_action": "Run Android bind/unbind QA"
+    },
+    {
+      "id": "r18_unified_runtime_durability",
+      "requirement": "Keep localTaskActive true until worker finally exits; surface terminal SharedPreferences commit failures",
+      "subsystem": "S02",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Bus state matches workerActive; failed terminal commit sets ok=false with warning",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt"
+      ],
+      "dependencies": [
+        "r16_recovery"
+      ],
+      "verification_evidence": "Static inspection & diff verified",
+      "remaining_gaps": "Needs Gradle compile and simulated commit failure test",
+      "next_action": "Run unit/integration test"
+    },
+    {
+      "id": "r18_alarm_timeout_cleanup",
+      "requirement": "Cancel AlarmReceiver timeout runnable on fast completion and use AtomicLong lastRecovery",
+      "subsystem": "S14",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "No retained timeout closure on main looper after fast completion",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/AlarmReceiver.kt"
+      ],
+      "dependencies": [
+        "r15_actions"
+      ],
+      "verification_evidence": "Static inspection & diff verified",
+      "remaining_gaps": "Needs Android alarm QA",
+      "next_action": "Verify on Android 15"
+    },
+    {
+      "id": "r18_circuit_breaker_parity",
+      "requirement": "Add NetworkCircuitBreaker checks/recording to GeminiClient.ask() and askWithAudio()",
+      "subsystem": "S05",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "503/429 trip breaker; 2xx resets consecutiveFailures",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/GeminiClient.kt"
+      ],
+      "dependencies": [
+        "cloud"
+      ],
+      "verification_evidence": "Static inspection & diff verified",
+      "remaining_gaps": "Needs Gradle compile + mock HTTP test",
+      "next_action": "Run GeminiClient test"
+    },
+    {
+      "id": "r18_sqlite_safety",
+      "requirement": "Escape LIKE wildcards with ESCAPE '!', step PRAGMA busy_timeout cursor, reset WorkVault schema flag on DB reset",
+      "subsystem": "S09",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Literal %/_ search matches exact rows; busy_timeout stepped; backup restore re-ensures vault tables",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+        "app/src/main/java/com/jarvis/os/WorkVaultRepository.kt"
+      ],
+      "dependencies": [
+        "r17_vault"
+      ],
+      "verification_evidence": "Python SQLite 3-assertion LIKE ESCAPE check PASS; static diff verified",
+      "remaining_gaps": "Needs Android SQLite 3.44.5 QA",
+      "next_action": "Run Robolectric/device SQLite test"
+    },
+    {
+      "id": "r18_registry_dir_sync",
+      "requirement": "Clear tmp handle after move and best-effort parent directory fsync in RegistryAtomicWrite",
+      "subsystem": "S01/S13",
+      "priority": "P2",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "No redundant delete after move; directory entry synced best-effort",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/RegistryAtomicWrite.kt"
+      ],
+      "dependencies": [
+        "registry"
+      ],
+      "verification_evidence": "Static diff verified; R18EngineeringHardeningTest.kt added",
+      "remaining_gaps": "Needs Gradle + device F2FS/ext4 test",
+      "next_action": "Run JUnit test"
+    },
+    {
+      "id": "r18_action_engine_safety",
+      "requirement": "Tokenize INDEX_GROUPS lease release, remove cancelFlag reset in replaySkillSteps, fail closed on missing WA header",
+      "subsystem": "S03/S16",
+      "priority": "P0",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "No ABA lease drop; replay never clears cancelFlag; missing WA header aborts send",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/ActionEngine.kt"
+      ],
+      "dependencies": [
+        "stop",
+        "r15_lease"
+      ],
+      "verification_evidence": "Static diff verified; R18EngineeringHardeningTest.kt added",
+      "remaining_gaps": "Needs Gradle compile + WA Business QA",
+      "next_action": "Test on dual-WA device"
+    },
+    {
+      "id": "r18_approval_replay_guard",
+      "requirement": "Track consumed SHA-256 PolicyGate approval tokens in CommandGrammar.confirmPending()",
+      "subsystem": "S16",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Replayed approval token within TTL is refused",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/CommandGrammar.kt"
+      ],
+      "dependencies": [
+        "task"
+      ],
+      "verification_evidence": "Static diff verified; R18EngineeringHardeningTest.kt added",
+      "remaining_gaps": "killSwitch still hardcoded false pending shared emergency-stop state",
+      "next_action": "Wire killSwitch and run JUnit"
+    },
+    {
+      "id": "r18_wa_autoreply_dedup",
+      "requirement": "Add 15s inflight/content deduplication guard in WaAutoReplyEngine.handleIncomingEvent()",
+      "subsystem": "S11",
+      "priority": "P1",
+      "status": "IMPLEMENTED",
+      "acceptance_criteria": "Duplicate rapid notification reposts do not double-send",
+      "implementation_files": [
+        "app/src/main/java/com/jarvis/os/WaAutoReplyEngine.kt"
+      ],
+      "dependencies": [
+        "r15_actions"
+      ],
+      "verification_evidence": "Static diff verified",
+      "remaining_gaps": "Needs Android notification repost QA",
+      "next_action": "Test dual-WA reposts"
+    }
+  ]
+}

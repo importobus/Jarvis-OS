@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:16:40.086Z" hostname="bb4bd5ab6bc7" time="0.003">
+  <properties/>
+  <testcase name="organism bridge enforces thermal guard, consent gate, call yield, and alpha cap" classname="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" time="0.002"/>
+  <testcase name="droplet arc and RTL tab order match design freeze" classname="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" time="0.0"/>
+  <testcase name="power governor enforces 60fps active, 24fps idle, and 0fps hibernation" classname="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" time="0.0"/>
+  <testcase name="tether geometry hides at rest, shows mid-extrusion, and pinches off after 0_92" classname="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" time="0.001"/>
+  <testcase name="spring converges cleanly with asymmetric damping" classname="com.jarvis.os.ui.cp07.V240Cp07IntegrationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

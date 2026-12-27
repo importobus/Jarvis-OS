@@ -1,0 +1,33 @@
+id,name,implementation,file,entry,limits,device
+1,Home,existing,app/src/main/java/com/jarvis/os/HomeTabController.kt,MainActivity.selectTab(0),Home retained,NOT_RUN
+2,Command Composer,integrated,app/src/main/java/com/jarvis/os/UnifiedHub.kt,focusDraft,Editable draft; no auto-send,NOT_RUN
+3,Assist Overlay,existing,app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt,Intent,Existing overlay,NOT_RUN
+4,Dynamic Island,integrated,app/src/main/java/com/jarvis/os/HomeTabController.kt,OrganismStateBus.localTaskActive,Existing system settings and core state integration,NOT_RUN
+5,Context Peek,partial,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(5),"Fresh cached external screen, draft explanation, focused exact selection",NOT_RUN
+6,Task Center,integrated,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(6),Scheduled campaigns and local run launcher,NOT_RUN
+7,Task Detail,integrated,app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt,history,Run metadata and interruptions; no retained result body,NOT_RUN
+8,Floating Workspace,existing+,app/src/main/java/com/jarvis/os/SessionWorkspace.kt,open,Secure in-app modal; system overlay not added,NOT_RUN
+9,Split Workspace,partial,app/src/main/java/com/jarvis/os/SessionWorkspace.kt,open,Two references and responsive arrangement; external split requested only via browser,NOT_RUN
+10,Agent Browser,partial,app/src/main/java/com/jarvis/os/ResearchBrowserSheet.kt,show,"User-directed HTTPS, opt-in JS, links, text, search, resize, adjacent intent",NOT_RUN
+11,Research Board,integrated,app/src/main/java/com/jarvis/os/SessionWorkspace.kt,appendReference,Two references with source URLs; no semantic research agent,NOT_RUN
+12,Result Inspector,integrated,app/src/main/java/com/jarvis/os/UnifiedHub.kt,runner(COMPARE),Local text comparison; no semantic equivalence check,NOT_RUN
+13,Skill Studio,partial,app/src/main/java/com/jarvis/os/UnifiedHub.kt,skills,Existing skills list/teach/export entry; no model training,NOT_RUN
+14,Teach Mode,partial,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(14),Prepare existing teach command; user sends explicitly,NOT_RUN
+15,Calibration Center,partial,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(15),Existing calibrated targets; page map settings route,NOT_RUN
+16,App Intelligence,partial,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(16),Existing page map counts; no learned compatibility score,NOT_RUN
+17,Automation Studio,integrated,app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt,recipes,Existing SQLite local recipe lifecycle GUI,NOT_RUN
+18,Memory Center,integrated,app/src/main/java/com/jarvis/os/MemoryReviewSheet.kt,show,Recall/save/edit/delete + in-session undo edit,NOT_RUN
+19,Knowledge Vault,existing,app/src/main/java/com/jarvis/os/WorkVaultSheets.kt,EntityVaultHubSheet.show,Existing vault,NOT_RUN
+20,Universal Search,existing+,app/src/main/java/com/jarvis/os/UnifiedLocalSearchSheet.kt,show,Existing search plus multi-term recall in local runner,NOT_RUN
+21,Unified Inbox,existing,app/src/main/java/com/jarvis/os/InteractiveInboxSheet.kt,show,Existing inbox,NOT_RUN
+22,Reply Composer,existing,app/src/main/java/com/jarvis/os/InteractiveInboxSheet.kt,show,Existing composer; no new sending path,NOT_RUN
+23,Voice Workspace,existing,app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt,Intent,Gemini Live retained,NOT_RUN
+24,Follow-up Center,integrated,app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt,reminders,Notification-only scheduling/cancel/list,NOT_RUN
+25,Communication Rules,existing,app/src/main/java/com/jarvis/os/AutoReplyRulesSheet.kt,show,Existing rules,NOT_RUN
+26,Onboarding,existing,app/src/main/java/com/jarvis/os/OnboardingDialog.kt,show,Existing onboarding,NOT_RUN
+27,Permissions Center,existing,app/src/main/java/com/jarvis/os/SystemTabController.kt,btnOpenA11y,Existing permission settings focus,NOT_RUN
+28,Privacy Center,existing,app/src/main/java/com/jarvis/os/PrivacyTrustDialog.kt,show,Existing privacy dialog,NOT_RUN
+29,AI and Voice Settings,integrated,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(29),"Local model bridge / query, Gemini settings, voice packs",NOT_RUN
+30,System Health,integrated,app/src/main/java/com/jarvis/os/UnifiedHub.kt,route(30),Live local telemetry; no new profiler,NOT_RUN
+31,Backup and Recovery,existing,app/src/main/java/com/jarvis/os/SystemTabController.kt,etBackupPass,Existing backup settings focus,NOT_RUN
+32,Developer Lab,existing,app/src/main/java/com/jarvis/os/SystemTabController.kt,accDevDrawerHeader,Existing diagnostics drawer focus,NOT_RUN

@@ -1,0 +1,1 @@
+R06 scope: preserve R05; persistent battery latch, explicit reminder delivery independent of routine toggle, stale/cancelled alarm guard, unique PendingIntent identity, clock-change restore, quick reminder parser preserving title, truthful scheduling feedback. Recurring alarms, full Time Studio, generic rules and Android verification remain open. No CP07/Gemini Live edits.

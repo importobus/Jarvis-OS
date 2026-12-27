@@ -1,0 +1,12 @@
+{
+  "modified": [
+    "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt"
+  ],
+  "added": [
+    "app/src/main/java/com/jarvis/os/ClosurePolicy.kt"
+  ],
+  "deleted": [],
+  "baseline_sha256": "0f4f1bc5ddde044dd6df62dc4014f4aa84f4fb22231a64101a6479e81ec5a1b0"
+}

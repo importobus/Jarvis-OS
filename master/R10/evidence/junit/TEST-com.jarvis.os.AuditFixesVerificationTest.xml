@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.AuditFixesVerificationTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.193Z" hostname="cd740528c6bd" time="0.05">
+  <properties/>
+  <testcase name="parseStep_jsonSkillPayloadWithScrollWord_defersToCommandGrammar" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.003"/>
+  <testcase name="parseStep_tapContainingScrollWord_notHijackedAsScroll" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.003"/>
+  <testcase name="automationSupervisor_tokenCheckedReleasePreventsAbaClear" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.005"/>
+  <testcase name="parseStep_skillCommands_deferToCommandGrammar" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.002"/>
+  <testcase name="waGroupIndexing_stalePageSignatureLogic" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.012"/>
+  <testcase name="selectPreferredAppWindowIndex_ignoresJarvisAndImePrefersTarget" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.005"/>
+  <testcase name="parseStep_arabicTapVariantsWithoutAla_allResolveToTapText" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.007"/>
+  <testcase name="skydiveHandoff_acquiresLeaseWhenSkydiveIdle" classname="com.jarvis.os.AuditFixesVerificationTest" time="0.009"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

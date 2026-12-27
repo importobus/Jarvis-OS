@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:36.705Z" hostname="710a17cf020f" time="0.017">
+  <properties/>
+  <testcase name="normalizedMaterialFactor_staysWithinUnitShaderRange" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="organismStateAndPreset_supportApprovalAndSpeakingSpec" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="dynamicIslandCp07Mapper_mapsAllCoreC7ExpressionsAndSleepGuards" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="tabTools_hasSegmentedBarSplitCardsAndGlowCta" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.0"/>
+  <testcase name="activityAssistOverlay_embedsCp07LiquidCoreViewAndPreservesOrbAssist" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="resLayout_containsExactSixCanonicalLayoutFiles" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="dampDragDisplacement_neverExceedsMaxDragRadius" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.0"/>
+  <testcase name="tabSystem_hasSplitStatCardsGlowAndWhitePillsNoDuplicateIds" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.002"/>
+  <testcase name="tabWhatsapp_hasHitlContainerSegThumbAnd48dpBrandButtons" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.001"/>
+  <testcase name="allLayouts_containZeroBannedHexColorsAndZeroRenderEffect" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.007"/>
+  <testcase name="dynamicIslandOverlay_embedsCp07LiquidCoreWithCleanEglRelease" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.0"/>
+  <testcase name="tabHome_hasHiddenCommandCapsuleHostAndPreservesCommandControls" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.0"/>
+  <testcase name="activityMain_hasCoreC7ChromeAndPreservesLegacyIds" classname="com.jarvis.os.ui.cp07.V290CoreC7ParityTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.ReminderTimeTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:03.097Z" hostname="803f5163f519" time="0.084">
+  <properties/>
+  <testcase name="countdownRoundsUpAndStopsAtZero" classname="com.jarvis.os.ReminderTimeTest" time="0.003"/>
+  <testcase name="invalidRepeatAndSingleHaveNoSuccessor" classname="com.jarvis.os.ReminderTimeTest" time="0.024"/>
+  <testcase name="unavailablePageCannotConfirmTap" classname="com.jarvis.os.ReminderTimeTest" time="0.012"/>
+  <testcase name="cooldownUsesUserIntervalAndStillRequiresRecovery" classname="com.jarvis.os.ReminderTimeTest" time="0.012"/>
+  <testcase name="missedWeeksKeepWeekday" classname="com.jarvis.os.ReminderTimeTest" time="0.01"/>
+  <testcase name="exactBoundaryAdvances" classname="com.jarvis.os.ReminderTimeTest" time="0.001"/>
+  <testcase name="daylightSavingKeepsLocalHour" classname="com.jarvis.os.ReminderTimeTest" time="0.01"/>
+  <testcase name="storageThresholdHasRecoveryMargin" classname="com.jarvis.os.ReminderTimeTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

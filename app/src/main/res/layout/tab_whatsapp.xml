@@ -1,0 +1,885 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tabWhatsapp"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/jarvis_surface_0"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:layoutDirection="rtl"
+    android:scrollbars="none"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:id="@+id/waRootInner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="@dimen/jarvis_space_12"
+        android:paddingBottom="104dp">
+
+        <!-- Subhead Row: موافقات واتساب + Safety Meter Pill -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="0"
+                android:text="موافقات واتساب"
+                android:textColor="@color/jarvis_ink_primary"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWaSafetyMeter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_status"
+                android:letterSpacing="0"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:text="حارس: 0/120"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_accent_success"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Sticky Brand / Segmented Header Capsule -->
+        <LinearLayout
+            android:id="@+id/waHeaderCapsule"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/jarvis_space_12"
+            android:background="@drawable/bg_hitl_card"
+            android:orientation="vertical"
+            android:padding="@dimen/jarvis_space_12">
+
+            <!-- 2-Brand Switcher inside Capsule Pill Track with Sliding Thumb -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_seg_track"
+                android:padding="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start|center_vertical"
+                    android:orientation="horizontal"
+                    android:weightSum="2">
+
+                    <View
+                        android:id="@+id/waBrandSegThumb"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="start|center_vertical"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_seg_thumb_gradient" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnBrandYshop"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_accent_primary"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="Y-SHOP عطور"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_on_accent"
+                        android:textStyle="bold"
+                        app:cornerRadius="@dimen/jarvis_radius_pill" />
+
+                    <Button
+                        android:id="@+id/btnBrandImporto"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="IMPORTO شحن"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_secondary"
+                        app:cornerRadius="@dimen/jarvis_radius_pill" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- 4-Way Segmented Sub-View: المركز / العملاء / العروض / VIP -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_seg_track"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <Button
+                    android:id="@+id/btnWaSubHub"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/jarvis_surface_4"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="المركز"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_accent_primary"
+                    android:textStyle="bold"
+                    app:cornerRadius="@dimen/jarvis_radius_pill" />
+
+                <Button
+                    android:id="@+id/btnWaSubCustomers"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/jarvis_surface_1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="العملاء"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    app:cornerRadius="@dimen/jarvis_radius_pill" />
+
+                <Button
+                    android:id="@+id/btnWaSubOffers"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/jarvis_surface_1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="العروض"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    app:cornerRadius="@dimen/jarvis_radius_pill" />
+
+                <Button
+                    android:id="@+id/btnWaSubVip"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/jarvis_surface_1"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:text="VIP"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    app:cornerRadius="@dimen/jarvis_radius_pill" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- SUB-VIEW 1: المركز (HITL Approvals + Silent Inbox + Auto-Reply/Supplier Relay Hub + Campaigns + Voice Note Analyzer) -->
+        <LinearLayout
+            android:id="@+id/panelWaHub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- (0) Live HITL Approval Cards Container (above the fold) -->
+            <LinearLayout
+                android:id="@+id/waHitlContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/jarvis_space_12"
+                android:orientation="vertical" />
+
+            <!-- (1) Silent Inbox & KPI chips + 1-tap InteractiveInboxSheet -->
+            <LinearLayout
+                android:id="@+id/cardSilentInbox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/jarvis_space_12"
+                android:background="@drawable/bg_hitl_card"
+                android:orientation="vertical"
+                android:padding="@dimen/jarvis_card_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_inbox"
+                        app:tint="@color/jarvis_accent_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:letterSpacing="0"
+                        android:text="صندوق الواتساب الصامت"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_status"
+                        android:letterSpacing="0"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp"
+                        android:text="بدون قراءة"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_success" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvInboxSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:text="غير متعامل معها: 0 رسالة • الذاكرة: 0 سجل"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+
+                <Button
+                    android:id="@+id/btnShowInbox"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_white_cta_pill"
+                    android:backgroundTint="@null"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:text="فتح الصندوق التفاعلي"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_cta_ink"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnSyncInbox"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="سحب صامت"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnPendingReplies"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="ينتظر ردي"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnDailyDigest"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="الملخص"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnMarkHandled"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:backgroundTint="@color/jarvis_surface_2"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="تعليم الكل كمُعالَج داخل جارفيس"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    app:cornerRadius="@dimen/jarvis_radius_input"
+                    app:strokeColor="@color/jarvis_border_hairline"
+                    app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <!-- (2) Smart Auto-Reply & Supplier Relay Hub Card (Agent 3 Hooks) -->
+            <LinearLayout
+                android:id="@+id/cardAutoReplyHub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/jarvis_space_12"
+                android:background="@drawable/bg_hitl_card"
+                android:orientation="vertical"
+                android:padding="@dimen/jarvis_card_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_shield_check"
+                        app:tint="@color/jarvis_accent_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:letterSpacing="0"
+                        android:text="الرد التلقائي وتحويل الموردين"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_status"
+                        android:letterSpacing="0"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="3dp"
+                        android:paddingBottom="3dp"
+                        android:text="1:1 فقط"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_warning"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swAutoReplyMaster"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:checked="false"
+                    android:letterSpacing="0"
+                    android:minHeight="@dimen/jarvis_touch_target"
+                    android:text="تفعيل الرد التلقائي الذكي (الرسائل الفردية)"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                    android:textColor="@color/jarvis_ink_primary" />
+
+                <TextView
+                    android:id="@+id/tvAutoReplySummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:letterSpacing="0"
+                    android:text="القواعد النشطة: متوقفة • لا يتم الرد على القروبات نهائياً."
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+
+                <TextView
+                    android:id="@+id/tvSupplierRelaySummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:letterSpacing="0"
+                    android:text="تحويل الموردين (IMPORTO / Y-SHOP): جاهز للربط."
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_muted" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnOpenAutoReplyRules"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="قواعد الرد التلقائي"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input"
+                        app:strokeColor="@color/jarvis_border_rim"
+                        app:strokeWidth="1dp" />
+
+                    <Button
+                        android:id="@+id/btnOpenSupplierRelay"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="تحويل الموردين"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input"
+                        app:strokeColor="@color/jarvis_border_rim"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- (3) Status Campaigns & Groups -->
+            <LinearLayout
+                android:id="@+id/cardStatusCampaign"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/jarvis_space_12"
+                android:background="@drawable/bg_hitl_card"
+                android:orientation="vertical"
+                android:padding="@dimen/jarvis_card_padding">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_campaign"
+                        app:tint="@color/jarvis_accent_primary" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:letterSpacing="0"
+                        android:text="حملات الحالات والقروبات"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvCampaignStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+
+                <ProgressBar
+                    android:id="@+id/campaignProgressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:progressBackgroundTint="@color/jarvis_surface_3"
+                    android:progressTint="@color/jarvis_accent_primary" />
+
+                <!-- Primary / Twin Pill RadioGroup -->
+                <RadioGroup
+                    android:id="@+id/rgWaAccount"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbAccountPrimary"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:checked="true"
+                        android:letterSpacing="0"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:text="الواتساب الأساسي"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary" />
+
+                    <RadioButton
+                        android:id="@+id/rbAccountTwin"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:letterSpacing="0"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="6dp"
+                        android:text="الواتساب المنسوخ"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary" />
+                </RadioGroup>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnIndexGroups"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="سحب القروبات"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnManageGroups"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="إدارة واستبعاد"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnStartCampaign"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_surface_4"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="بدء حملة حالات جديدة"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textStyle="bold"
+                    app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                <!-- Conditional Stop Bar -->
+                <Button
+                    android:id="@+id/btnStopAutomation"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="@color/jarvis_tint_danger"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:text="إيقاف الأتمتة فوراً"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_accent_danger"
+                    android:visibility="gone"
+                    app:cornerRadius="@dimen/jarvis_radius_input"
+                    app:icon="@drawable/ic_stop"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/jarvis_accent_danger" />
+
+                <!-- Collapsed Advanced Drawer -->
+                <LinearLayout
+                    android:id="@+id/waAdvancedDrawerHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0"
+                        android:text="خيارات الحملة المتقدمة"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_secondary" />
+
+                    <TextView
+                        android:id="@+id/tvWaAdvancedToggle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0"
+                        android:text="عرض ▾"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_primary" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/waAdvancedDrawerContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <EditText
+                        android:id="@+id/etCampaignCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_input"
+                        android:hint="وصف الحالة (اختياري)"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:padding="12dp"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                        android:textColor="@color/jarvis_ink_primary"
+                        android:textColorHint="@color/jarvis_ink_muted" />
+
+                    <CheckBox
+                        android:id="@+id/cbTeachFirstChunk"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:letterSpacing="0"
+                        android:minHeight="48dp"
+                        android:text="تعليم الدفعة الأولى يدوياً (لحفظ مواقع الأزرار)"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_accent_warning" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnResumeCampaign"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="@color/jarvis_surface_3"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:letterSpacing="0"
+                            android:text="استئناف الحملة"
+                            android:textAllCaps="false"
+                            android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                            android:textColor="@color/jarvis_ink_primary"
+                            app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                        <Button
+                            android:id="@+id/btnCampaignReport"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:backgroundTint="@color/jarvis_surface_3"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:letterSpacing="0"
+                            android:text="تقرير الحملة"
+                            android:textAllCaps="false"
+                            android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                            android:textColor="@color/jarvis_ink_primary"
+                            app:cornerRadius="@dimen/jarvis_radius_input" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- (4) Voice Note Analyzer Card -->
+            <LinearLayout
+                android:id="@+id/cardVoiceAnalyzer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_hitl_card"
+                android:orientation="vertical"
+                android:padding="@dimen/jarvis_card_padding">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0"
+                    android:text="محلل التسجيلات الصوتية"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Heading" />
+
+                <TextView
+                    android:id="@+id/tvVoiceAccessStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:letterSpacing="0"
+                    android:text="الملفات: غير مفعّل • مجلد المنسوخ: غير مربوط"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+
+                <Button
+                    android:id="@+id/btnAnalyzeLatestVoice"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_white_cta_pill"
+                    android:backgroundTint="@null"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:letterSpacing="0"
+                    android:minHeight="48dp"
+                    android:text="تفريغ وتحليل آخر تسجيل صوتي"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Label"
+                    android:textColor="@color/jarvis_cta_ink"
+                    android:textStyle="bold"
+                    app:backgroundTint="@null"
+                    app:icon="@drawable/ic_mic"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/jarvis_cta_ink" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnGrantAllFiles"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="إذن الملفات"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+
+                    <Button
+                        android:id="@+id/btnLinkTwinVoiceFolder"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:backgroundTint="@color/jarvis_surface_3"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:letterSpacing="0"
+                        android:text="ربط مجلد المنسوخ"
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                        android:textColor="@color/jarvis_ink_primary"
+                        app:cornerRadius="@dimen/jarvis_radius_input" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- SUB-VIEW 2: العملاء (hosted cleanly by WaCommerceController) -->
+        <LinearLayout
+            android:id="@+id/panelWaCustomers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <!-- SUB-VIEW 3: العروض (hosted cleanly by WaCommerceController) -->
+        <LinearLayout
+            android:id="@+id/panelWaOffers"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <!-- SUB-VIEW 4: VIP (hosted cleanly by WaCommerceController) -->
+        <LinearLayout
+            android:id="@+id/panelWaVip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

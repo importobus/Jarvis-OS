@@ -1,0 +1,19 @@
+{
+  "base": "JARVIS_OS_V3_R07_AMBIENT_RULES.zip",
+  "sha256": "ce827b6ab3958ed43ea27bfa3eacc11a778e191cfb0114e70d344083ae68393f",
+  "modified": [
+    "app/src/main/java/com/jarvis/os/ActionEngine.kt",
+    "app/src/main/java/com/jarvis/os/AlarmReceiver.kt",
+    "app/src/main/java/com/jarvis/os/AmbientDeviceRuleRuntime.kt",
+    "app/src/main/java/com/jarvis/os/AmbientDeviceRules.kt",
+    "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "app/src/main/java/com/jarvis/os/SchedulerManager.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt"
+  ],
+  "added_source": [
+    "app/src/test/java/com/jarvis/os/ReminderTimeTest.kt",
+    "app/src/main/java/com/jarvis/os/ReminderTime.kt"
+  ],
+  "missing": []
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.GeminiLiveToolsSchemaTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:35.846Z" hostname="710a17cf020f" time="0.005">
+  <properties/>
+  <testcase name="buildToolDeclarations_includesAllTwentyOneTools" classname="com.jarvis.os.GeminiLiveToolsSchemaTest" time="0.004"/>
+  <testcase name="selfLearningAndCalibrationTools_haveValidSchemas" classname="com.jarvis.os.GeminiLiveToolsSchemaTest" time="0.0"/>
+  <testcase name="zeroArgTools_omitParametersKey" classname="com.jarvis.os.GeminiLiveToolsSchemaTest" time="0.0"/>
+  <testcase name="openAndSearchTool_hasAppNameAndQueryStringProps" classname="com.jarvis.os.GeminiLiveToolsSchemaTest" time="0.001"/>
+  <testcase name="setupJson_includesScreenControlAndAudioTranscriptionConfig" classname="com.jarvis.os.GeminiLiveToolsSchemaTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,2 @@
+PASS: unique IDs, legacy sequence, 12/32/76/144/136 counts, referenced files, layout XML parsing, protected source hashes. No UI execution.
+PASS: R03 IDs, anchors, protected hashes, source changes, APK hash and stored 430 JVM test results. Device scenarios NOT_RUN.

@@ -1,0 +1,138 @@
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:7:22: error: unresolved reference 'DynamicIslandCp07Mapper'.
+import com.jarvis.os.DynamicIslandCp07Mapper
+                     ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:8:22: error: unresolved reference 'IslandState'.
+import com.jarvis.os.IslandState
+                     ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:9:22: error: unresolved reference 'OrganismStateBus'.
+import com.jarvis.os.OrganismStateBus
+                     ^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:200:23: error: unresolved reference 'OrganismStateBus'.
+        val neutral = OrganismStateBus.State()
+                      ^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:202:25: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val listening = DynamicIslandCp07Mapper.resolve(IslandState.LIVE_VOICE, neutral, audioRms = 0.02f)
+                        ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:202:57: error: unresolved reference 'IslandState'.
+        val listening = DynamicIslandCp07Mapper.resolve(IslandState.LIVE_VOICE, neutral, audioRms = 0.02f)
+                                                        ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:203:59: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.LISTENING, listening.systemState)
+                                                          ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:204:53: error: unresolved reference 'morphGlyph'.
+        assertEquals(Cp07MorphGlyph.NONE, listening.morphGlyph)
+                                                    ^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:205:55: error: unresolved reference 'fpsTier'.
+        assertEquals(Cp07FpsTier.ACTIVE_60, listening.fpsTier)
+                                                      ^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:207:24: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val speaking = DynamicIslandCp07Mapper.resolve(IslandState.LIVE_VOICE, neutral, audioRms = 0.45f)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:207:56: error: unresolved reference 'IslandState'.
+        val speaking = DynamicIslandCp07Mapper.resolve(IslandState.LIVE_VOICE, neutral, audioRms = 0.45f)
+                                                       ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:208:57: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.SPEAKING, speaking.systemState)
+                                                        ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:209:54: error: unresolved reference 'fpsTier'.
+        assertEquals(Cp07FpsTier.ACTIVE_60, speaking.fpsTier)
+                                                     ^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:211:23: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val consent = DynamicIslandCp07Mapper.resolve(IslandState.AI_CONSENT_SESSION, neutral)
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:211:55: error: unresolved reference 'IslandState'.
+        val consent = DynamicIslandCp07Mapper.resolve(IslandState.AI_CONSENT_SESSION, neutral)
+                                                      ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:212:56: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.APPROVAL, consent.systemState)
+                                                       ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:213:58: error: unresolved reference 'morphGlyph'.
+        assertEquals(Cp07MorphGlyph.QUESTION_AR, consent.morphGlyph)
+                                                         ^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:214:82: error: unresolved reference 'orbNormY'.
+        assertTrue("Glyph anchor should shift down to prevent clipping", consent.orbNormY < 0f)
+                                                                                 ^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:216:21: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val alarm = DynamicIslandCp07Mapper.resolve(IslandState.TIMER_ALARM, neutral)
+                    ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:216:53: error: unresolved reference 'IslandState'.
+        val alarm = DynamicIslandCp07Mapper.resolve(IslandState.TIMER_ALARM, neutral)
+                                                    ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:217:60: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.REMINDER_ALERT, alarm.systemState)
+                                                           ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:218:56: error: unresolved reference 'morphGlyph'.
+        assertEquals(Cp07MorphGlyph.EXCLAMATION, alarm.morphGlyph)
+                                                       ^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:219:51: error: unresolved reference 'fpsTier'.
+        assertEquals(Cp07FpsTier.ACTIVE_60, alarm.fpsTier)
+                                                  ^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:221:23: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val thermal = DynamicIslandCp07Mapper.resolve(
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:222:13: error: unresolved reference 'IslandState'.
+            IslandState.ACTIVE_TASK,
+            ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:223:21: error: cannot infer type for type parameter 'K'. Specify it explicitly.
+            neutral.copy(thermalWarning = true)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:223:21: error: cannot infer type for type parameter 'V'. Specify it explicitly.
+            neutral.copy(thermalWarning = true)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:223:21: error: this declaration needs opt-in. Its usage must be marked with '@kotlin.ExperimentalStdlibApi' or '@OptIn(kotlin.ExperimentalStdlibApi::class)'
+            neutral.copy(thermalWarning = true)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:225:61: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.THERMAL_GUARD, thermal.systemState)
+                                                            ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:226:58: error: unresolved reference 'morphGlyph'.
+        assertEquals(Cp07MorphGlyph.EXCLAMATION, thermal.morphGlyph)
+                                                         ^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:227:58: error: unresolved reference 'fpsTier'.
+        assertEquals(Cp07FpsTier.STATIC_SLEEP_0, thermal.fpsTier)
+                                                         ^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:229:24: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val campaign = DynamicIslandCp07Mapper.resolve(
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:230:13: error: unresolved reference 'IslandState'.
+            IslandState.CAMPAIGN_PROGRESS,
+            ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:234:57: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.APPROVAL, campaign.systemState)
+                                                        ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:235:38: error: unresolved reference 'progress'.
+        assertEquals(0.65f, campaign.progress, 1e-4f)
+                                     ^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:237:23: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val waiting = DynamicIslandCp07Mapper.resolve(
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:238:13: error: unresolved reference 'IslandState'.
+            IslandState.INCOMING_NOTIFICATION,
+            ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:239:21: error: cannot infer type for type parameter 'K'. Specify it explicitly.
+            neutral.copy(emotion = OrganismStateBus.Emotion.WAITING)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:239:21: error: cannot infer type for type parameter 'V'. Specify it explicitly.
+            neutral.copy(emotion = OrganismStateBus.Emotion.WAITING)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:239:21: error: this declaration needs opt-in. Its usage must be marked with '@kotlin.ExperimentalStdlibApi' or '@OptIn(kotlin.ExperimentalStdlibApi::class)'
+            neutral.copy(emotion = OrganismStateBus.Emotion.WAITING)
+                    ^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:239:36: error: unresolved reference 'OrganismStateBus'.
+            neutral.copy(emotion = OrganismStateBus.Emotion.WAITING)
+                                   ^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:241:56: error: unresolved reference 'systemState'.
+        assertEquals(Cp07SystemState.THINKING, waiting.systemState)
+                                                       ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:242:58: error: unresolved reference 'morphGlyph'.
+        assertEquals(Cp07MorphGlyph.QUESTION_AR, waiting.morphGlyph)
+                                                         ^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:244:23: error: unresolved reference 'DynamicIslandCp07Mapper'.
+        val reduced = DynamicIslandCp07Mapper.resolve(
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:245:13: error: unresolved reference 'IslandState'.
+            IslandState.LIVE_VOICE,
+            ^^^^^^^^^^^
+functional-r1/project/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt:249:58: error: unresolved reference 'fpsTier'.
+        assertEquals(Cp07FpsTier.STATIC_SLEEP_0, reduced.fpsTier)
+                                                         ^^^^^^^

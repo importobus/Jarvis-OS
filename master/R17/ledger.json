@@ -1,0 +1,179 @@
+{
+  "goal": "Merge G07 into R12 without regression",
+  "tasks": {
+    "restore": {
+      "requirement": "Verify_both_sources",
+      "acceptance": "Hash_match",
+      "deps": [],
+      "state": "verified",
+      "evidence": "R12 658 and G07 329 SHA256 matches",
+      "note": ""
+    },
+    "task": {
+      "requirement": "Task_contract_and_cancellation",
+      "acceptance": "Host_tests_and_Android_build",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "note": ""
+    },
+    "cloud": {
+      "requirement": "Circuit_breaker_parity",
+      "acceptance": "Android_build",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "note": ""
+    },
+    "registry": {
+      "requirement": "Safe_registry_write",
+      "acceptance": "Host_and_device_test",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "29 host checks passed for contract and atomic write; Android runtime not compiled",
+      "note": ""
+    },
+    "merge": {
+      "requirement": "Remaining_conflicts",
+      "acceptance": "Review_each_conflict",
+      "deps": [],
+      "state": "pending",
+      "evidence": "",
+      "note": ""
+    },
+    "device": {
+      "requirement": "Physical_QA",
+      "acceptance": "Itel_and_signed_CI",
+      "deps": [],
+      "state": "blocked",
+      "evidence": "",
+      "note": "No Android SDK or physical device here"
+    },
+    "battery": {
+      "requirement": "Preserve battery latch across toggle; reset on recharge",
+      "acceptance": "Host regression",
+      "deps": [],
+      "state": "verified",
+      "evidence": "R14 10 battery checks; R05 updated 24; R06 23; old R05 check 21 intentionally changed",
+      "note": ""
+    },
+    "stop": {
+      "requirement": "Emergency stop closes mapper and calibration; retains unified lease",
+      "acceptance": "Host lease test and Android QA",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "R14 6 lease checks; Android overlay cleanup untested",
+      "note": ""
+    },
+    "monitor": {
+      "requirement": "Serialize monitor lifecycle and release context",
+      "acceptance": "Android QA",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Android lifecycle not compiled or tested"
+    },
+    "r15_lease": {
+      "requirement": "Prevent live unified worker lease expiry",
+      "acceptance": "Host regression and Android runtime QA",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "8 host checks; 16 R14 regression checks; Android QA pending",
+      "note": ""
+    },
+    "r15_actions": {
+      "requirement": "Reject stale reminder notification actions",
+      "acceptance": "SQLite predicates and Android notification QA",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "6 SQLite predicate checks; Android notification QA pending",
+      "note": ""
+    },
+    "r16_recovery": {
+      "requirement": "Persist interrupted runs and block unjournaled execution; no automatic replay",
+      "acceptance": "Host policy tests and Android integration",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "34 host checks pass; Android persistence not tested",
+      "note": ""
+    },
+    "r16_history": {
+      "requirement": "Prevent history deletion while worker owns lease",
+      "acceptance": "Host policy tests and Android integration",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "34 host checks pass; Android integration pending",
+      "note": ""
+    },
+    "r16_recall": {
+      "requirement": "Improve punctuation-aware local recall",
+      "acceptance": "Host ranking tests",
+      "deps": [],
+      "state": "pending",
+      "evidence": "",
+      "note": "TextNorm already strips punctuation; deeper recall deferred"
+    },
+    "r17_recall": {
+      "requirement": "Bounded multilingual recall with phrase priority",
+      "acceptance": "Host checks and Android integration where applicable",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "note": ""
+    },
+    "r17_learning": {
+      "requirement": "Confidence-aware feedback ranking and atomic ratings",
+      "acceptance": "Host checks and Android integration where applicable",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "note": ""
+    },
+    "r17_search": {
+      "requirement": "Bounded query and stale search suppression",
+      "acceptance": "Host checks and Android integration where applicable",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "note": ""
+    },
+    "r17_vault": {
+      "requirement": "Literal bounded vault search",
+      "acceptance": "Host checks and Android integration where applicable",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "note": ""
+    },
+    "r17_regression": {
+      "requirement": "Host and SQLite regression checks",
+      "acceptance": "Host checks and Android integration where applicable",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "578 host assertions; 34 R16 regression assertions; 3 SQLite literal search assertions; Android integration pending",
+      "note": ""
+    }
+  },
+  "protected": {
+    "/tmp/r12/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt": "8fc31154954ab25685f3ea701ed708b05feec006b6dc9f186bf181faa4cc49ef",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/OrganismFrameGovernor.kt": "1ecd075b2368d13d9dbe28c7d5c8dae27fc2a2ffa34d033c8c23a3e2cd77e259",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/OrganismHaptics.kt": "24b3c4ef7b6d3a48bb30ca3937bb8d3426b526820838a58916bd2a9fc6456c1d",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/OrganismStateBus.kt": "2d63b0fa0d77299c47647f092a8e4e0097ea39f3e01bc2d4974886e626bf838b",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/OrganismThemeTokens.kt": "db848b32e69b2ae4fc56fccd18a1a9f7525230eb6cf194e48fa99e8cffb271e8",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt": "49e6e4766fc2c0acc73d3bbfe95dbea036bdf2598dfe1f19ef080a84ec733b29",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt": "1451bbe7a056780fbc755063ad9b32dedeca2e7e743a99305b751ee948fc0ca1",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt": "38900fc0bcd8326fb1c9bf0746c2755b9502e2a2ec7a384ebe893b0d3abe696e",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt": "9ec6436d19c72c4b7cc5558551295aee8af4369e8fb0fb7515816c851bf62141",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismBridge.kt": "ae839d66cf70e8f17b55bfc21f6452cf620089c433c1f0f41d3d93f2a8d566df",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt": "954ae4f04eec1066055830a9905e4ffe7425eb3435efd15d6ced8a880716b2bb",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07SpringPhysics.kt": "e8b77a04ca6a0496b402c9d6de1d5dbd18206b080bbd024c3dd6f7aa09b4bc1f",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TetherView.kt": "142430cf6084f0df4b9574853b0eb8b92ed39754e30db04e03cd5d88d53096d0",
+    "/tmp/r12/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TypingReactiveBar.kt": "ea29be5633e40f4537fdbc48aa1016c441be8c4251a806b01e10f2d44b735bc6",
+    "/tmp/r12/app/src/main/res/raw/cp07_frag.glsl": "199923a234019183a0a5a34deb7db16d74ae905c32377580953d593aa78ba6f4",
+    "/tmp/r12/app/src/main/res/raw/cp07_vert.glsl": "600955a65c7585901e4cfd2501f7d2af3955a56e2fabaac53420e22761343aee",
+    "/tmp/r12/app/src/test/java/com/jarvis/os/ui/cp07/Cp01FramePacerTest.kt": "a209064b52e7f368a6a00d4568703b8ec2b4733dbc53d256c84f03a3c08bd8c7",
+    "/tmp/r12/app/src/test/java/com/jarvis/os/ui/cp07/V240Cp07IntegrationTest.kt": "79768020a8dfa306c9ff9b875ab5d7b8a8eef9c0d34868d32e5190c941560a68",
+    "/tmp/r12/app/src/test/java/com/jarvis/os/ui/cp07/V290CoreC7ParityTest.kt": "2e522f77b109cbf8c13d1fcf94371c5bc5704d9088f9ab96f9e9f204f42829be"
+  }
+}

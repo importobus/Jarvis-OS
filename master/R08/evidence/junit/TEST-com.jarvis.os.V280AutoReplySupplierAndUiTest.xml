@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V280AutoReplySupplierAndUiTest" tests="44" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:04.364Z" hostname="803f5163f519" time="0.185">
+  <properties/>
+  <testcase name="waPolicy_10_selfOrEchoBlocked" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.003"/>
+  <testcase name="waPolicy_02_normalizedArabicTokenMatch" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_04_tokenSubstringCollisionRejected" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_06_priorityOrder_contactOverCallOverExactOverTokenOverContains" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.002"/>
+  <testcase name="waPolicy_15_perRuleCooldown60s" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_16_canAutoReplyCustomerModeAVsModeB" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_11_supplierCooldown60Seconds" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="v280Invariant_01_dbVersionIs10" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_19_rolling24hCaps_senderRuleGlobal" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_14_multiPendingAmbiguityGuard" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_16_commitSuccessSeparationOnFailedSend" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="v280Invariant_03_zeroRenderEffectOrBlurMaskFilterInCode" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.067"/>
+  <testcase name="v280Invariant_08_all6LayoutsHaveZeroDuplicateIds" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.003"/>
+  <testcase name="supplier_13_oneHoldReplyPerCustomerPer30Minutes" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_08_broadcastAndMultiSenderBlockedWhenFlaggedAsGroup" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="v280Invariant_02_zeroMutedSlate64748BInAppMain" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.04"/>
+  <testcase name="waPolicy_07_groupFlagAndCachedGroupBlocked" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_10_cacheExpiredAfter10MinutesAsksSupplier" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_09_oneToOneContactWithColonAllowed" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_05_conditional_ambiguousReplies" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_03_affirmative_mutawafirAndMawjood" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_02_negationFirst_khalasMafiMukhallis" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="waPolicy_01_normalizedArabicExactMatch" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_17_globalSenderFloor15s" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_06_qtyAndWholesaleCostExtraction" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="waPolicy_20_dualWaProfileIsolation" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_05_yemen9DigitPhoneSuffixMatch" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_03_normalizedArabicContainsMatch" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_07_zeroWholesaleLeakInRenderCustomerSafeReply" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="v280Invariant_05_zero0EA5E9InLayouts" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.003"/>
+  <testcase name="v280Invariant_04_zeroSqlUsingFts5InCode" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.053"/>
+  <testcase name="waPolicy_14_masterPauseBlocksAll" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="v280Invariant_07_manifestZeroReadCallLogAndSendSms" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_08_coalescedWaitWhenInFlight" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_04_affirmative_aywaBaqiHadir" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_12_supplierHourlyAndDailyCaps" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_09_cacheHitWithin10Minutes" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="supplier_15_staleCutoff30Minutes" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_11_otpAndBankAlertWithArabicIndicDigitsBlocked" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="supplier_01_negationFirst_ghayrMutawafir" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_13_quietHoursOvernightWrapAndPerRuleFlag" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="v280Invariant_06_mainActivityUnder600Lines" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.001"/>
+  <testcase name="waPolicy_12_redactedStubBlocked" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <testcase name="waPolicy_18_loopBreaker3In10mTriggers60MinPause" classname="com.jarvis.os.V280AutoReplySupplierAndUiTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

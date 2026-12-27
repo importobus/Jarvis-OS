@@ -1,0 +1,59 @@
+{
+  "goal": "Continue R07 functional construction",
+  "tasks": {
+    "time": {
+      "requirement": "Persistent countdown and recurring reminders in existing sheet",
+      "acceptance": "use stored reminders, check overdue, cancellation, restart, calendar boundaries",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "ReminderTimeTest, SQLite tests, Android compilation",
+      "note": "Phone delivery and reboot tests pending"
+    },
+    "ambient": {
+      "requirement": "User control over intrusive device alerts",
+      "acceptance": "quiet hours and settings applied to existing presets",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "Threshold and cooldown JUnit tests; phone notifications pending",
+      "note": ""
+    },
+    "regression": {
+      "requirement": "Protect CP07 and Gemini Live and run tests",
+      "acceptance": "hash parity and exact test evidence",
+      "deps": [],
+      "state": "verified",
+      "evidence": "gradle-release.log exit 0; 438 tests; base-diff.json; SQLite and pure policy logs",
+      "note": ""
+    },
+    "device": {
+      "requirement": "Device and full project acceptance",
+      "acceptance": "physical phone checks, APK in Gemini, UI approval, outstanding product scope",
+      "deps": [],
+      "state": "blocked",
+      "evidence": "",
+      "note": "adb devices empty; Gemini owns APK build"
+    },
+    "web": {
+      "requirement": "Confirm observable WebView updates after one dispatched tap",
+      "acceptance": "compile and exercise real Alibaba and Gemini Web",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "Screen signature regression in ReminderTimeTest. Device acceptance pending.",
+      "note": ""
+    }
+  },
+  "protected": {
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/res/raw/cp07_frag.glsl": "199923a234019183a0a5a34deb7db16d74ae905c32377580953d593aa78ba6f4",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/res/raw/cp07_vert.glsl": "600955a65c7585901e4cfd2501f7d2af3955a56e2fabaac53420e22761343aee",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt": "49e6e4766fc2c0acc73d3bbfe95dbea036bdf2598dfe1f19ef080a84ec733b29",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt": "1451bbe7a056780fbc755063ad9b32dedeca2e7e743a99305b751ee948fc0ca1",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt": "38900fc0bcd8326fb1c9bf0746c2755b9502e2a2ec7a384ebe893b0d3abe696e",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt": "9ec6436d19c72c4b7cc5558551295aee8af4369e8fb0fb7515816c851bf62141",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismBridge.kt": "ae839d66cf70e8f17b55bfc21f6452cf620089c433c1f0f41d3d93f2a8d566df",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt": "954ae4f04eec1066055830a9905e4ffe7425eb3435efd15d6ced8a880716b2bb",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07SpringPhysics.kt": "e8b77a04ca6a0496b402c9d6de1d5dbd18206b080bbd024c3dd6f7aa09b4bc1f",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TetherView.kt": "142430cf6084f0df4b9574853b0eb8b92ed39754e30db04e03cd5d88d53096d0",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TypingReactiveBar.kt": "ea29be5633e40f4537fdbc48aa1016c441be8c4251a806b01e10f2d44b735bc6",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "goal": "R12 G05 research, browser, contextual workspace",
+  "tasks": {
+    "browser": {
+      "requirement": "Secure research navigation, explicit extraction and session handling",
+      "acceptance": "Compile, pure policy tests and physical WebView acceptance",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log + R12ResearchWorkspaceTest request construction, MIME policy, evidence digest",
+      "note": "Actual browser/network read and Android UI pending"
+    },
+    "workspace": {
+      "requirement": "Persistent evidence with origin, context and comparison",
+      "acceptance": "JVM and physical UI acceptance",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log + R12ResearchWorkspaceTest AES-GCM roundtrip, tamper, capacity and wrong key checks",
+      "note": "Android key store, share, process death, UI and parallel window need acceptance"
+    },
+    "restoration": {
+      "requirement": "Preserve source and verify SHA256 of cumulative TXT",
+      "acceptance": "Restore all files and match R11 protected hashes",
+      "deps": [],
+      "state": "verified",
+      "evidence": "pack_r12.py roundtrip: previous R11 642 files restored; R12 656 files restored and byte-compared; 20 protected files identical; final repack includes this ledger",
+      "note": "Final roundtrip repeated after ledger update"
+    },
+    "device": {
+      "requirement": "Android real browser and parallel workspace",
+      "acceptance": "Device acceptance",
+      "deps": [],
+      "state": "blocked",
+      "evidence": "",
+      "note": "No physical phone or instrumentation session"
+    },
+    "communication": {
+      "requirement": "G06 normal WhatsApp notification opt-in, no auto-send or lead generation",
+      "acceptance": "Routing JVM tests and device notification acceptance",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log + R12CommunicationTest",
+      "note": "Notification listener/device acceptance pending; no auto send"
+    },
+    "manifest": {
+      "requirement": "G01 package visibility for Gemini and Custom Tabs/voice command",
+      "acceptance": "Manifest processing and device intent acceptance",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "gradle.log manifest processing",
+      "note": "Real application launch resolution pending"
+    }
+  },
+  "protected": {
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07BottomOrbController.kt": "49e6e4766fc2c0acc73d3bbfe95dbea036bdf2598dfe1f19ef080a84ec733b29",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07FramePacer.kt": "1451bbe7a056780fbc755063ad9b32dedeca2e7e743a99305b751ee948fc0ca1",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt": "38900fc0bcd8326fb1c9bf0746c2755b9502e2a2ec7a384ebe893b0d3abe696e",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt": "9ec6436d19c72c4b7cc5558551295aee8af4369e8fb0fb7515816c851bf62141",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismBridge.kt": "ae839d66cf70e8f17b55bfc21f6452cf620089c433c1f0f41d3d93f2a8d566df",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07OrganismState.kt": "954ae4f04eec1066055830a9905e4ffe7425eb3435efd15d6ced8a880716b2bb",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07SpringPhysics.kt": "e8b77a04ca6a0496b402c9d6de1d5dbd18206b080bbd024c3dd6f7aa09b4bc1f",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TetherView.kt": "142430cf6084f0df4b9574853b0eb8b92ed39754e30db04e03cd5d88d53096d0",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/ui/cp07/Cp07TypingReactiveBar.kt": "ea29be5633e40f4537fdbc48aa1016c441be8c4251a806b01e10f2d44b735bc6",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/res/raw/cp07_frag.glsl": "199923a234019183a0a5a34deb7db16d74ae905c32377580953d593aa78ba6f4",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/res/raw/cp07_vert.glsl": "600955a65c7585901e4cfd2501f7d2af3955a56e2fabaac53420e22761343aee",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303",
+    "/workspace/scratch/5c601d064e6c/build/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt": "8fc31154954ab25685f3ea701ed708b05feec006b6dc9f186bf181faa4cc49ef"
+  }
+}

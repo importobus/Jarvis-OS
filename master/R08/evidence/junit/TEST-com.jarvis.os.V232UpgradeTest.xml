@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.V232UpgradeTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-27T10:38:03.777Z" hostname="803f5163f519" time="0.042">
+  <properties/>
+  <testcase name="arabicTtsNormalizer_convertsTimeExpression" classname="com.jarvis.os.V232UpgradeTest" time="0.007"/>
+  <testcase name="universalCardParser_inferTextRole_avatarPreview" classname="com.jarvis.os.V232UpgradeTest" time="0.002"/>
+  <testcase name="ambientCompanion_ignoresInputWhenOff" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="voiceEngineRouter_selectActiveMode_onlineKeepsGeminiLive" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="voiceEngineRouter_selectActiveMode_offlineFallsBackToWhisperThenSherpaThenAndroid" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="geminiLiveClient_declaresTwentySixToolsIncludingV232Upgrades" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="islandPriority_rankOrderingMatchesContract" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="universalCardParser_inferTextRole_durationAndViewCount" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="universalCardParser_classifyRegion_mapsCornersAndCenter" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="universalCardParser_inferTextRole_priceAndMoq" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="arabicTtsNormalizer_convertsPercentage" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="arabicTtsNormalizer_convertsSarCurrency" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="arabicTtsNormalizer_stripsMarkdownAndEmojis" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="voiceEngineRouter_selectActiveMode_honorsMissingLocalEngines" classname="com.jarvis.os.V232UpgradeTest" time="0.0"/>
+  <testcase name="ambientCompanion_disarmWipesBufferCompletely" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="ambientCompanion_deduplicatesConsecutiveIdenticalLines" classname="com.jarvis.os.V232UpgradeTest" time="0.001"/>
+  <testcase name="arabicTtsNormalizer_convertsUsdCurrency" classname="com.jarvis.os.V232UpgradeTest" time="0.004"/>
+  <testcase name="ambientCompanion_capsBufferAtSixtyItems" classname="com.jarvis.os.V232UpgradeTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

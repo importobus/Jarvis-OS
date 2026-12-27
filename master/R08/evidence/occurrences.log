@@ -1,0 +1,8 @@
+test_cancel_survives_reopen (__main__.Occurrences.test_cancel_survives_reopen) ... ok
+test_duplicate_callback_and_late_cancel (__main__.Occurrences.test_duplicate_callback_and_late_cancel) ... ok
+test_rollback_restores_claim_when_successor_insert_fails (__main__.Occurrences.test_rollback_restores_claim_when_successor_insert_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.005s
+
+OK

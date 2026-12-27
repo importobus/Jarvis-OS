@@ -1,0 +1,28 @@
+PASS 11 SQLite predicate checks (source-extracted SQL; not Android integration)
+PASS 9 context SQL checks
+test_cancel_survives_reopen (__main__.Occurrences.test_cancel_survives_reopen) ... ok
+test_duplicate_callback_and_late_cancel (__main__.Occurrences.test_duplicate_callback_and_late_cancel) ... ok
+test_rollback_restores_claim_when_successor_insert_fails (__main__.Occurrences.test_rollback_restores_claim_when_successor_insert_fails) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.014s
+
+OK
+test_ack_and_context (__main__.Delivery.test_ack_and_context) ... ok
+test_early_duplicate_and_reopen (__main__.Delivery.test_early_duplicate_and_reopen) ... ok
+test_migration_keeps_old_history_and_future (__main__.Delivery.test_migration_keeps_old_history_and_future) ... ok
+test_snooze_removes_previous_delivery (__main__.Delivery.test_snooze_removes_previous_delivery) ... ok
+test_transaction_rollback_does_not_leave_delivery (__main__.Delivery.test_transaction_rollback_does_not_leave_delivery) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.016s
+
+OK
+test_pause_after_due_and_regular_reminder (__main__.Timer.test_pause_after_due_and_regular_reminder) ... ok
+test_pause_and_resume (__main__.Timer.test_pause_and_resume) ... ok
+test_paused_cannot_fire_and_can_cancel (__main__.Timer.test_paused_cannot_fire_and_can_cancel) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+OK

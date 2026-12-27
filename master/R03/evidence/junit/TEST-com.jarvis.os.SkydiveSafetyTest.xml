@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.SkydiveSafetyTest" tests="34" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:35.898Z" hostname="710a17cf020f" time="0.046">
+  <properties/>
+  <testcase name="skydive_tapFirstResultAndNoBareDirectionHijack" classname="com.jarvis.os.SkydiveSafetyTest" time="0.002"/>
+  <testcase name="scriptBoundarySpacerAndBestSearchToken_v152" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="dangerousLabels_areBlocked" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="aiCursorOverlay_pillAnchorFlipsAtEdges" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="aiCursorOverlay_cubicEaseOutAndInterpolation" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="aiVoiceOrbView_rmsAndPcmAmplitudeNormalization" classname="com.jarvis.os.SkydiveSafetyTest" time="0.004"/>
+  <testcase name="aiCursorOverlay_backAndDoneLabels" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="parseSearchOnly_arabic" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="skydiveNeedsExternalForeground_classifiesStepsCorrectly" classname="com.jarvis.os.SkydiveSafetyTest" time="0.002"/>
+  <testcase name="parseOpenApp_alibaba" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="aiCursorOverlay_clampingAndWindowOriginOffset" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="parseOpenAndSearch_arabic" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="searchCandidate_hintTextBoostsEditableSearchField" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="actionEngineHandoff_takesOverIdleSkydiveLeaseCleanly" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="parseOpenAndSearch_instagramArabic" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="aiCursorOverlay_formatActionLabelArabic" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="notifDedupContentHash_isDeterministicAcrossWhitespace" classname="com.jarvis.os.SkydiveSafetyTest" time="0.009"/>
+  <testcase name="multiWindowSelection_prefersExpectedExternalApp" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="broadcastAndPaymentScreens_areBlocked" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="aiCursorOverlay_scrollEndpointsAndDuration" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="parseStop_closesSession" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="editableFieldBeatsViewIdAndTier4" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="stopSession_releasesAutomationSupervisorLeaseImmediately" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="geminiLiveSetup_enforcesAudioOnlyAndTopLevelTranscription" classname="com.jarvis.os.SkydiveSafetyTest" time="0.005"/>
+  <testcase name="invisibleAndExcludedIconsAreRejected" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="callParsing_spokenSimAndDirectNumber" classname="com.jarvis.os.SkydiveSafetyTest" time="0.004"/>
+  <testcase name="phoneDedupKey_andCleanGroupTitle" classname="com.jarvis.os.SkydiveSafetyTest" time="0.004"/>
+  <testcase name="alibabaRotatingSearchBarDetectedByTier4" classname="com.jarvis.os.SkydiveSafetyTest" time="0.002"/>
+  <testcase name="voiceErrorMapperReturnsCleanArabicForSocketException" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="appLauncherMatchesAlias_wordBoundaryPreventsFalsePositives" classname="com.jarvis.os.SkydiveSafetyTest" time="0.002"/>
+  <testcase name="bilingualAppLauncher_transliterationAndSimilarity" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="screenCacheFreshness_respectsTtlAndPackage" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <testcase name="skydiveContextualInAppSearch_extractsCleanQuery" classname="com.jarvis.os.SkydiveSafetyTest" time="0.001"/>
+  <testcase name="parseOpenApp_extendedArabicPrefixes" classname="com.jarvis.os.SkydiveSafetyTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

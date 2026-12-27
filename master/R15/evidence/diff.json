@@ -1,0 +1,11 @@
+{
+  "changed": [
+    "app/src/main/java/com/jarvis/os/AutomationSupervisor.kt",
+    "app/src/main/java/com/jarvis/os/ReminderDelivery.kt",
+    "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+    "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt",
+    "app/src/main/java/com/jarvis/os/AlarmReceiver.kt"
+  ],
+  "deleted": [],
+  "protected_matched": 20
+}

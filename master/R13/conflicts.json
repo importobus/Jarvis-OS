@@ -1,0 +1,630 @@
+{
+  "different_after_patch": [
+    {
+      "path": "app/build.gradle.kts",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ActionEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/AlarmReceiver.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/AmbientDeviceRuleRuntime.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/AmbientDeviceRules.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/AppAwareIslandRouter.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/AppSelectorRegistry.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/BatteryStagePolicy.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/BatteryStagePreferences.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/BootReceiver.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ClosurePolicy.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/CommandGrammar.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/DeviceContextMonitor.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/GeminiLiveClient.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/HomeTabController.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisAssistActivity.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisDb.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisFeatureFlags.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/JarvisNotificationService.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/LocalFeedback.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/LocalStopwatch.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/LocalWhisperBridgeClient.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/MainActivity.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/MemoryReviewSheet.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/OfflineEmergencyLlmEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/OrganismStateBus.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/QuickReminderParser.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ReminderTime.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ResearchBrowserSheet.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SchedulerManager.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SecureVault.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SessionWorkspace.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SkydiveEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SmartReminderEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/SystemTabController.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ToolsTabController.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/UnifiedLocalSearchSheet.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/UnifiedRecipePanels.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/VoicePackManagerDialog.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/WaAutoReplyEngine.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/WorkVaultSheets.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/WorkspacePolicy.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreRenderer.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/java/com/jarvis/os/ui/cp07/Cp07LiquidCoreView.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/res/drawable/ic_launcher_jarvis.xml",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_assist_overlay.xml",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/res/layout/activity_main.xml",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/main/res/layout/tab_home.xml",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/test/java/com/jarvis/os/V250FeatureFlagsAndContextTest.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/test/java/com/jarvis/os/V270AlibabaMessengerAndInvariantsTest.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "app/src/test/java/com/jarvis/os/V280AutoReplySupplierAndUiTest.kt",
+      "status": "review_required"
+    },
+    {
+      "path": "build.gradle.kts",
+      "status": "review_required"
+    },
+    {
+      "path": "gradle.properties",
+      "status": "review_required"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "status": "review_required"
+    }
+  ],
+  "gemini_only": [
+    ".github/workflows/build.yml",
+    "app/src/main/java/com/jarvis/os/AppBlueprintStore.kt",
+    "app/src/main/java/com/jarvis/os/AppBlueprintsStudioSheet.kt",
+    "app/src/main/java/com/jarvis/os/LocalReflexRouter.kt",
+    "app/src/main/java/com/jarvis/os/NotificationDismissRegistry.kt",
+    "app/src/main/java/com/jarvis/os/WebAppLauncher.kt",
+    "app/src/main/java/com/jarvis/os/WebAppsHubSheet.kt",
+    "app/src/main/java/com/jarvis/os/WebViewRuntimeConfig.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/IslandV231LiquidController.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/JarvisIslandDropletBloomView.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/JarvisIslandFaceView.kt",
+    "app/src/main/java/com/jarvis/os/ui/cp07/JarvisIslandSystemCardSpec.kt",
+    "app/src/test/java/com/jarvis/os/G01G03CompletionAndContractTest.kt",
+    "app/src/test/java/com/jarvis/os/G04G07CompletionVerificationTest.kt",
+    "app/src/test/java/com/jarvis/os/V310Phase1IslandAndNotificationTest.kt",
+    "app/src/test/java/com/jarvis/os/V320Phase2BlueprintsAndReflexTest.kt",
+    "app/src/test/java/com/jarvis/os/V330Phase3WebAppAndCustomTabsTest.kt",
+    "app/src/test/java/com/jarvis/os/V340Phase4TapFixAndVoicePolishTest.kt",
+    "app/src/test/java/com/jarvis/os/V3OnDeviceBugfixRegressionTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/IslandV231LiquidControllerTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/JarvisIslandBloomAndCardsTest.kt",
+    "app/src/test/java/com/jarvis/os/ui/cp07/JarvisIslandFaceViewLogicTest.kt",
+    "docs/ARCHITECTURE_DECISIONS.md",
+    "docs/GAPS_AND_DEVICE_TESTS.md",
+    "docs/REQUIREMENT_LEDGER.md",
+    "docs/TEST_EVIDENCE.md"
+  ],
+  "r12_only": [
+    "R05_START_HERE.md",
+    "R06_START_HERE.md",
+    "R07_START_HERE.md",
+    "R08_START_HERE.md",
+    "R09_START_HERE.md",
+    "R10_START_HERE.md",
+    "R11_START_HERE.md",
+    "R12_START_HERE.md",
+    "START_HERE.md",
+    "app/src/main/java/com/jarvis/os/CountdownPolicy.kt",
+    "app/src/main/java/com/jarvis/os/CountdownSheet.kt",
+    "app/src/main/java/com/jarvis/os/RegistryAtomicWrite.kt",
+    "app/src/main/java/com/jarvis/os/ReminderDelivery.kt",
+    "app/src/main/java/com/jarvis/os/ResearchEvidence.kt",
+    "app/src/main/java/com/jarvis/os/ResearchTextReader.kt",
+    "app/src/main/java/com/jarvis/os/WorkspaceCheckpoint.kt",
+    "app/src/test/java/com/jarvis/os/R09WindowInteractionTest.kt",
+    "app/src/test/java/com/jarvis/os/R10DeviceTimeTest.kt",
+    "app/src/test/java/com/jarvis/os/R11IntelligenceTest.kt",
+    "app/src/test/java/com/jarvis/os/R12CommunicationTest.kt",
+    "app/src/test/java/com/jarvis/os/R12ResearchWorkspaceTest.kt",
+    "app/src/test/java/com/jarvis/os/ReminderTimeTest.kt",
+    "handoff/00_RELEASE_STATUS_AR.md",
+    "handoff/01_FUNCTIONAL_R1_AR.md",
+    "handoff/02_BASELINE_CAPABILITY_MAP_AR.md",
+    "handoff/03_CHANGED_FILES.json",
+    "handoff/04_TEST_SQLITE_SCHEMA.py",
+    "handoff/05_NEXT_AGENT_AR.md",
+    "handoff/CAPABILITY_ACCEPTANCE.csv",
+    "handoff/DELIVERY_STATUS.md",
+    "handoff/LATEST_UI_CONTRACT.md",
+    "handoff/R1_SOURCE.patch",
+    "handoff/SOURCE_PROVENANCE.json",
+    "handoff/START_GEMINI_AR.md",
+    "handoff/evidence/baseline-build-interrupted.log",
+    "handoff/evidence/gradle-cache-lock.log",
+    "handoff/evidence/initial-runner-missing-dependencies.log",
+    "handoff/evidence/isolated-compile-snapshot.log",
+    "handoff/evidence/jvm-tests.log",
+    "handoff/evidence/sqlite-schema.log",
+    "handoff/run_pure_jvm_tests.sh",
+    "master/JARVIS OS \u2014 LIQUID CORE CP07 (1).html",
+    "master/Jarvis Os Ui Binding Contract 136.md",
+    "master/R02/INDEX.html",
+    "master/R02/START_HERE.md",
+    "master/R02/changes.json",
+    "master/R02/evidence/TEST-com.jarvis.os.AppSelectorRegistryTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.AppSkillStoreTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.AuditFixesVerificationTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.AutomationSupervisorTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.CalibrationAndIslandTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.ClickAndSearchAuditTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.FunctionalR1PolicyTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.JarvisCoreTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.MultiChannelAndRecipeTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.SkillComposerTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.SkydiveSafetyTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.Stage1AndSchedulerTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.UpdateCheckerTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V227ScrollTeachMapperTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V232UpgradeTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V233HardeningAndFeaturesTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V234AntiRecurrenceTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V240OrganismUiTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V240S25UltraRouterAndIntentTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V250FeatureFlagsAndContextTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V250P0P1RegressionTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V250SmartReminderAndDrivingTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V260OfflineLlmAndInvariantsTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V260UiAndCoveragePolicyTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V270AlibabaMessengerAndInvariantsTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V270PageMapAndVisionTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.V280AutoReplySupplierAndUiTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.VoiceAndSafetyUtilsTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.WaCampaignOverhaulTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.WorkVaultAndConsentTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.WorkspacePolicyTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.ui.cp07.Cp01FramePacerTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.ui.cp07.V240Cp07IntegrationTest.xml",
+    "master/R02/evidence/TEST-com.jarvis.os.ui.cp07.V290CoreC7ParityTest.xml",
+    "master/R02/evidence/build.log",
+    "master/R02/evidence/hashes.txt",
+    "master/R02/evidence/signature.txt",
+    "master/R02/evidence/sqlite.txt",
+    "master/R02/evidence/suites.json",
+    "master/R02/preserved.json",
+    "master/R02/registry.json",
+    "master/R02/verify.py",
+    "master/R03/INDEX.html",
+    "master/R03/STATUS_AR.md",
+    "master/R03/changes.json",
+    "master/R03/evidence/adb.txt",
+    "master/R03/evidence/apk-metadata.json",
+    "master/R03/evidence/apksigner.txt",
+    "master/R03/evidence/environment.txt",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.AppSelectorRegistryTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.AppSkillStoreTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.AuditFixesVerificationTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.AutomationSupervisorTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.CalibrationAndIslandTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.ClickAndSearchAuditTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.FunctionalR1PolicyTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.JarvisCoreTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.MultiChannelAndRecipeTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.SkillComposerTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.SkydiveSafetyTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.Stage1AndSchedulerTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.UnifiedEngineTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.UpdateCheckerTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V227ScrollTeachMapperTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V232UpgradeTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V233HardeningAndFeaturesTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V234AntiRecurrenceTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V240OrganismUiTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V240S25UltraRouterAndIntentTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V250FeatureFlagsAndContextTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V250P0P1RegressionTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V250SmartReminderAndDrivingTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V260OfflineLlmAndInvariantsTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V260UiAndCoveragePolicyTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V270AlibabaMessengerAndInvariantsTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V270PageMapAndVisionTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.V280AutoReplySupplierAndUiTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.VoiceAndSafetyUtilsTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.WaCampaignOverhaulTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.WorkVaultAndConsentTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.WorkspacePolicyTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.ui.cp07.Cp01FramePacerTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.ui.cp07.V240Cp07IntegrationTest.xml",
+    "master/R03/evidence/junit/TEST-com.jarvis.os.ui.cp07.V290CoreC7ParityTest.xml",
+    "master/R03/evidence/local.gradle",
+    "master/R03/evidence/memory-sql.txt",
+    "master/R03/evidence/optimizer-gate.txt",
+    "master/R03/evidence/r02-contract.txt",
+    "master/R03/evidence/sqlite-schema.txt",
+    "master/R03/evidence/summary.json",
+    "master/R03/evidence/unified-build1.log",
+    "master/R03/evidence/unified-build2.log",
+    "master/R03/evidence/unified-build3.log",
+    "master/R03/evidence/unified-build4.log",
+    "master/R03/evidence/unified-build5.log",
+    "master/R03/evidence/unified-build6.log",
+    "master/R03/evidence/verify.txt",
+    "master/R03/generate_registry.py",
+    "master/R03/innovations.csv",
+    "master/R03/ledger.json",
+    "master/R03/registry.json",
+    "master/R03/surface_bindings.csv",
+    "master/R03/test_memory_sql.py",
+    "master/R03/tool_bindings.csv",
+    "master/R03/verify.py",
+    "master/R04/STATUS_AR.md",
+    "master/R04/evidence/ClosureCheck.kt",
+    "master/R04/evidence/checks.txt",
+    "master/R04/evidence/diff.json",
+    "master/R04/ledger.json",
+    "master/R05/BatteryStageChecks.kt",
+    "master/R05/STATUS_AR.md",
+    "master/R05/evidence/battery-checks.txt",
+    "master/R05/evidence/diff.json",
+    "master/R05/evidence/gate.json",
+    "master/R05/ledger.json",
+    "master/R05/run_checks.sh",
+    "master/R06/Checks.kt",
+    "master/R06/PLAN.md",
+    "master/R06/STATUS_AR.md",
+    "master/R06/check_sql.py",
+    "master/R06/evidence/diff.json",
+    "master/R06/evidence/kotlin.txt",
+    "master/R06/evidence/r05-regression.txt",
+    "master/R06/evidence/sql.txt",
+    "master/R06/ledger.json",
+    "master/R06/run_checks.sh",
+    "master/R07/Checks.kt",
+    "master/R07/STATUS_AR.md",
+    "master/R07/check_sql.py",
+    "master/R07/evidence/diff.json",
+    "master/R07/evidence/kotlin.txt",
+    "master/R07/evidence/r05-kotlin.txt",
+    "master/R07/evidence/r06-kotlin.txt",
+    "master/R07/evidence/r06-sql.txt",
+    "master/R07/evidence/sql.txt",
+    "master/R07/ledger.json",
+    "master/R07/run_checks.sh",
+    "master/R08/DEVICE_ACCEPTANCE_AR.md",
+    "master/R08/evidence/adb.txt",
+    "master/R08/evidence/base-diff.json",
+    "master/R08/evidence/gradle-final.log",
+    "master/R08/evidence/gradle-release.log",
+    "master/R08/evidence/gradle.log",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.AppSelectorRegistryTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.AppSkillStoreTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.AuditFixesVerificationTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.AutomationSupervisorTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.CalibrationAndIslandTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.ClickAndSearchAuditTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.FunctionalR1PolicyTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.JarvisCoreTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.MultiChannelAndRecipeTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.ReminderTimeTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.SkillComposerTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.SkydiveSafetyTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.Stage1AndSchedulerTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.UnifiedEngineTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.UpdateCheckerTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V227ScrollTeachMapperTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V232UpgradeTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V233HardeningAndFeaturesTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V234AntiRecurrenceTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V240OrganismUiTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V240S25UltraRouterAndIntentTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V250FeatureFlagsAndContextTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V250P0P1RegressionTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V250SmartReminderAndDrivingTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V260OfflineLlmAndInvariantsTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V260UiAndCoveragePolicyTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V270AlibabaMessengerAndInvariantsTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V270PageMapAndVisionTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.V280AutoReplySupplierAndUiTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.VoiceAndSafetyUtilsTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.WaCampaignOverhaulTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.WorkVaultAndConsentTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.WorkspacePolicyTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.ui.cp07.Cp01FramePacerTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.ui.cp07.V240Cp07IntegrationTest.xml",
+    "master/R08/evidence/junit/TEST-com.jarvis.os.ui.cp07.V290CoreC7ParityTest.xml",
+    "master/R08/evidence/occurrences.log",
+    "master/R08/evidence/pure.log",
+    "master/R08/evidence/sql.log",
+    "master/R08/ledger.json",
+    "master/R08/test_occurrences.py",
+    "master/R09/evidence/adb.txt",
+    "master/R09/evidence/base-diff.json",
+    "master/R09/evidence/delivery.log",
+    "master/R09/evidence/gradle-final.log",
+    "master/R09/evidence/gradle-release.log",
+    "master/R09/evidence/gradle.log",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.AppSelectorRegistryTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.AppSkillStoreTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.AuditFixesVerificationTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.AutomationSupervisorTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.CalibrationAndIslandTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.ClickAndSearchAuditTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.FunctionalR1PolicyTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.JarvisCoreTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.MultiChannelAndRecipeTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.R09WindowInteractionTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.ReminderTimeTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.SkillComposerTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.SkydiveSafetyTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.Stage1AndSchedulerTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.UnifiedEngineTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.UpdateCheckerTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V227ScrollTeachMapperTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V232UpgradeTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V233HardeningAndFeaturesTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V234AntiRecurrenceTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V240OrganismUiTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V240S25UltraRouterAndIntentTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V250FeatureFlagsAndContextTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V250P0P1RegressionTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V250SmartReminderAndDrivingTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V260OfflineLlmAndInvariantsTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V260UiAndCoveragePolicyTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V270AlibabaMessengerAndInvariantsTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V270PageMapAndVisionTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.V280AutoReplySupplierAndUiTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.VoiceAndSafetyUtilsTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.WaCampaignOverhaulTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.WorkVaultAndConsentTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.WorkspacePolicyTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.ui.cp07.Cp01FramePacerTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.ui.cp07.V240Cp07IntegrationTest.xml",
+    "master/R09/evidence/junit/TEST-com.jarvis.os.ui.cp07.V290CoreC7ParityTest.xml",
+    "master/R09/evidence/sql.log",
+    "master/R09/evidence/test-summary.json",
+    "master/R09/ledger.json",
+    "master/R09/test_delivery.py",
+    "master/R10/PRODUCT_SCOPE_AR.md",
+    "master/R10/evidence/adb.txt",
+    "master/R10/evidence/base-diff.json",
+    "master/R10/evidence/gradle-final.log",
+    "master/R10/evidence/gradle-release.log",
+    "master/R10/evidence/gradle.log",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.AppSelectorRegistryTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.AppSkillStoreTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.AuditFixesVerificationTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.AutomationSupervisorTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.CalibrationAndIslandTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.ClickAndSearchAuditTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.FunctionalR1PolicyTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.GeminiLiveToolsSchemaTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.JarvisCoreTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.MultiChannelAndRecipeTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.R09WindowInteractionTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.R10DeviceTimeTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.ReminderTimeTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.SkillComposerTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.SkydiveSafetyTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.Stage1AndSchedulerTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.UnifiedEngineTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.UpdateCheckerTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V227ScrollTeachMapperTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V232UpgradeTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V233HardeningAndFeaturesTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V234AntiRecurrenceTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V240OrganismUiTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V240S25UltraRouterAndIntentTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V250FeatureFlagsAndContextTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V250P0P1RegressionTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V250SmartReminderAndDrivingTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V260OfflineLlmAndInvariantsTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V260UiAndCoveragePolicyTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V270AlibabaMessengerAndInvariantsTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V270PageMapAndVisionTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.V280AutoReplySupplierAndUiTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.VoiceAndSafetyUtilsTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.WaCampaignOverhaulTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.WorkVaultAndConsentTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.WorkspacePolicyTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.ui.cp07.Cp01FramePacerTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.ui.cp07.V240Cp07IntegrationTest.xml",
+    "master/R10/evidence/junit/TEST-com.jarvis.os.ui.cp07.V290CoreC7ParityTest.xml",
+    "master/R10/evidence/pure.log",
+    "master/R10/evidence/sql.log",
+    "master/R10/evidence/test-summary.json",
+    "master/R10/ledger.json",
+    "master/R10/test_countdown.py",
+    "master/R11/BINDINGS.md",
+    "master/R11/evidence/changed_paths.txt",
+    "master/R11/evidence/gradle.log",
+    "master/R11/evidence/protected_sha256.txt",
+    "master/R11/evidence/sql.log",
+    "master/R11/evidence/test_summary.json",
+    "master/R11/ledger.json",
+    "master/R11/test_memory_sql.py",
+    "master/R12/BINDINGS.md",
+    "master/R12/evidence/changed_paths.txt",
+    "master/R12/evidence/gradle-first-failure.log",
+    "master/R12/evidence/gradle-intermediate.log",
+    "master/R12/evidence/gradle.log",
+    "master/R12/evidence/protected_sha256.txt",
+    "master/R12/evidence/restore-first.log",
+    "master/R12/evidence/test_summary.json",
+    "master/R12/ledger.json",
+    "master/R12/pack_r12.py",
+    "master/STATUS_AR.md",
+    "master/evidence/ContractCheck.kt",
+    "master/evidence/baseline_diff.json",
+    "master/evidence/kotlin-checks.txt",
+    "master/legacy_binding.csv",
+    "master/source_inventory.csv"
+  ]
+}

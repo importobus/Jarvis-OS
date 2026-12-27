@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.JarvisCoreTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.697Z" hostname="59aa81bd3017" time="0.025">
+  <properties/>
+  <testcase name="aliasResolverHandlesExactAndAmbiguous" classname="com.jarvis.os.JarvisCoreTest" time="0.004"/>
+  <testcase name="textNormNormalizesArabicAndDigits" classname="com.jarvis.os.JarvisCoreTest" time="0.001"/>
+  <testcase name="policyGateEnforcesSafetyAndTtlAndSingleUse" classname="com.jarvis.os.JarvisCoreTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.SkillComposerTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:48:13.370Z" hostname="cd740528c6bd" time="0.007">
+  <properties/>
+  <testcase name="skydiveParse_compoundSearchAndOpenFirst" classname="com.jarvis.os.SkillComposerTest" time="0.002"/>
+  <testcase name="composePlan_failsClosedOnMissingQuery" classname="com.jarvis.os.SkillComposerTest" time="0.002"/>
+  <testcase name="parseSlotQualifier_extractsArabicSlotAndAppName" classname="com.jarvis.os.SkillComposerTest" time="0.0"/>
+  <testcase name="composePlan_openSearchAndOpenFirst_chainsAllFivePrimitives" classname="com.jarvis.os.SkillComposerTest" time="0.002"/>
+  <testcase name="composePlan_sensitiveSlotsAlwaysRequireConfirmGate" classname="com.jarvis.os.SkillComposerTest" time="0.0"/>
+  <testcase name="composePlan_prefersLockedSlotsAndMarksMissingAsHeuristicFallback" classname="com.jarvis.os.SkillComposerTest" time="0.001"/>
+  <testcase name="composePlan_verifiedSkillTakesPrecedence" classname="com.jarvis.os.SkillComposerTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

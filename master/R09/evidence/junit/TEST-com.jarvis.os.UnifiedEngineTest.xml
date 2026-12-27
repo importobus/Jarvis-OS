@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.UnifiedEngineTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-27T11:03:28.826Z" hostname="59aa81bd3017" time="0.017">
+  <properties/>
+  <testcase name="unicodeSelection" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="comparison" classname="com.jarvis.os.UnifiedEngineTest" time="0.005"/>
+  <testcase name="rejectsDuplicateRuns" classname="com.jarvis.os.UnifiedEngineTest" time="0.002"/>
+  <testcase name="validation" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="staleResultCannotCompleteNewRun" classname="com.jarvis.os.UnifiedEngineTest" time="0.0"/>
+  <testcase name="onlyHttps" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="learningOptInPolicy" classname="com.jarvis.os.UnifiedEngineTest" time="0.0"/>
+  <testcase name="aliasNamesCannotBeCommands" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="recallRank" classname="com.jarvis.os.UnifiedEngineTest" time="0.002"/>
+  <testcase name="cancelledApprovalCannotExecute" classname="com.jarvis.os.UnifiedEngineTest" time="0.0"/>
+  <testcase name="selectionDoesNotSplitSurrogates" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="exactUniqueSelection" classname="com.jarvis.os.UnifiedEngineTest" time="0.0"/>
+  <testcase name="hybridStrategy" classname="com.jarvis.os.UnifiedEngineTest" time="0.0"/>
+  <testcase name="writeRequiresApproval" classname="com.jarvis.os.UnifiedEngineTest" time="0.001"/>
+  <testcase name="uniqueAllSurfaces" classname="com.jarvis.os.UnifiedEngineTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

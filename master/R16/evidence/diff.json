@@ -1,0 +1,9 @@
+{
+  "changed": [
+    "app/src/main/java/com/jarvis/os/UnifiedHub.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedLocalEngine.kt",
+    "app/src/main/java/com/jarvis/os/UnifiedTaskRuntime.kt"
+  ],
+  "deleted": [],
+  "protected_matched": 20
+}

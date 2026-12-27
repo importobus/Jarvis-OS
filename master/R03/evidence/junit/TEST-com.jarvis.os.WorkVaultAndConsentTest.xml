@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.jarvis.os.WorkVaultAndConsentTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-27T00:53:36.684Z" hostname="710a17cf020f" time="0.009">
+  <properties/>
+  <testcase name="t02_defaultModeIsLockedAndDeniesAi" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t05_singleItemExpiresAfterTtl" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t14_briefPackExcludesSupersededAndRawAndRedactsPhones" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.001"/>
+  <testcase name="t13_videoAttachmentPolicyEnforces4MbInlineLimit" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.001"/>
+  <testcase name="t12_singleItemConcurrentConsumeAllowsOnlyOneThread" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.004"/>
+  <testcase name="t03_singleItemGrantAllowsExactlyOnce" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.001"/>
+  <testcase name="t11_revokeClearsActiveSession" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t09_sessionGroupBlocksPersonalZone" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t04_singleItemRejectsDifferentItem" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t08_sessionGroupCapsTtlAt60Minutes" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t10_mixedZoneIsAlwaysRefused" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.001"/>
+  <testcase name="t07_sessionGroupFreezesSnapshotAndBlocksNewItem" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t06_personalSingleItemRequiresExplicitConfirm" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t01_normalizerStripsTashkeelTatweelAndUnifiesArabic" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <testcase name="t16_needleExporterRejectsVaultAndPersonalAndNonUserLocal" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.001"/>
+  <testcase name="t15_vaultPrivacyGuardBlocksSelfVaultScreensOnly" classname="com.jarvis.os.WorkVaultAndConsentTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
