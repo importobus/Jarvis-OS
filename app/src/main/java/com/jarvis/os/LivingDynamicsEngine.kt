@@ -18,7 +18,8 @@ class LivingDynamicsEngine(
     }
     data class Particle(
         val x: Float, val y: Float, val vx: Float, val vy: Float,
-        val radius: Float, val neck: Float, val detached: Boolean
+        val radius: Float, val neck: Float, val detached: Boolean,
+        val taskId: String? = null, val taskPhase: Phase? = null
     )
     data class Frame(
         val phase: Phase, val parentRadius: Float, val children: List<Particle>,
@@ -27,7 +28,9 @@ class LivingDynamicsEngine(
     private data class Body(
         var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f,
         var area: Float, var neck: Float = 1f, var detached: Boolean = false,
-        var birth: Float = 1f, var heading: Float = 0f, var mergeArea: Float = 0f
+        var birth: Float = 1f, var heading: Float = 0f, var mergeArea: Float = 0f,
+        val taskId: String? = null, var taskPhase: Phase = Phase.ACCUMULATE,
+        var taskTime: Float = 0f, var slot: Int = 0
     )
     init { require(fixedDt.isFinite() && fixedDt > 0f && fixedDt <= 0.1f) }
     private val bodies = mutableListOf<Body>()
@@ -67,7 +70,84 @@ class LivingDynamicsEngine(
         return true
     }
 
+    /** Named task visuals are independently owned; no real action is executed here. */
+    fun launchTask(taskId: String, x: Float, y: Float): Boolean {
+        if (reducedMotion || taskId.isBlank() || !x.isFinite() || !y.isFinite() ||
+            bodies.size >= maxChildren || bodies.any { it.taskId == taskId || it.taskId == null }) return false
+        val slot = (0 until maxChildren).first { candidate -> bodies.none { it.slot == candidate } }
+        bodies += Body(0f, 0f, area = 0f, birth = 0f, heading = atan2(y, x),
+            taskId = taskId, slot = slot)
+        phase = Phase.ACCUMULATE
+        return true
+    }
+
+    fun completeTask(taskId: String): Boolean {
+        val body = bodies.firstOrNull { it.taskId == taskId } ?: return false
+        if (body.taskPhase == Phase.RETURN || body.taskPhase == Phase.MERGE ||
+            body.taskPhase == Phase.SETTLE) return false
+        body.taskPhase = Phase.RETURN
+        body.taskTime = 0f
+        return true
+    }
+
+    private fun advanceTasks(dt: Float) {
+        for (body in bodies) {
+            body.taskTime += dt
+            when (body.taskPhase) {
+                Phase.ACCUMULATE, Phase.PROTRUDE, Phase.STRETCH, Phase.NECK_THINNING, Phase.PINCH_OFF -> {
+                    body.birth = (body.birth + dt / 1.28f).coerceAtMost(1f)
+                    val q = body.birth * body.birth * (3f - 2f * body.birth)
+                    body.area = childArea * q
+                    body.x = cos(body.heading) * 1.32f * q
+                    body.y = sin(body.heading) * 1.32f * q
+                    body.neck = (1f - q).coerceAtLeast(0f)
+                    body.taskPhase = when {
+                        body.birth >= 1f -> Phase.ORBIT
+                        body.birth >= .88f -> Phase.PINCH_OFF
+                        body.birth >= .65f -> Phase.NECK_THINNING
+                        body.birth >= .42f -> Phase.STRETCH
+                        body.birth >= .18f -> Phase.PROTRUDE
+                        else -> Phase.ACCUMULATE
+                    }
+                    if (body.taskPhase == Phase.ORBIT) {
+                        body.detached = true
+                        body.taskTime = 0f
+                    }
+                }
+                Phase.ORBIT -> {
+                    val angle = body.heading + body.taskTime * 1.45f + body.slot * 2.094395f
+                    spring(body, cos(angle) * 1.48f, sin(angle) * 1.48f, dt, 13f, 6.5f)
+                }
+                Phase.RETURN -> {
+                    spring(body, 0f, 0f, dt, 23f, 9.2f)
+                    if (body.taskTime >= .85f) {
+                        body.mergeArea = body.area
+                        body.taskPhase = Phase.MERGE
+                        body.taskTime = 0f
+                    }
+                }
+                Phase.MERGE -> {
+                    spring(body, 0f, 0f, dt, 32f, 12f)
+                    val t = (body.taskTime / .42f).coerceIn(0f, 1f)
+                    val q = t * t * (3f - 2f * t)
+                    body.area = body.mergeArea * (1f - q)
+                    body.neck = q
+                    body.detached = false
+                    if (t >= 1f) { body.taskPhase = Phase.SETTLE; body.taskTime = 0f }
+                }
+                Phase.SETTLE -> if (body.taskTime >= .3f) body.taskPhase = Phase.IDLE
+                Phase.IDLE -> Unit
+            }
+        }
+        bodies.removeAll { it.taskPhase == Phase.IDLE }
+        phase = bodies.firstOrNull()?.taskPhase ?: Phase.IDLE
+    }
+
     fun returnHome() {
+        if (bodies.any { it.taskId != null }) {
+            bodies.mapNotNull { it.taskId }.forEach { completeTask(it) }
+            return
+        }
         if (bodies.isNotEmpty() && phase !in setOf(Phase.IDLE, Phase.RETURN, Phase.MERGE, Phase.SETTLE)) {
             phase = Phase.RETURN
             elapsed = 0f
@@ -98,6 +178,7 @@ class LivingDynamicsEngine(
 
     private fun advance(dt: Float) {
         if (phase == Phase.IDLE) return
+        if (bodies.any { it.taskId != null }) { advanceTasks(dt); return }
         elapsed += dt
         val b = bodies.firstOrNull() ?: run { emergencyStop(); return }
         val duration = when (phase) {
@@ -220,7 +301,7 @@ class LivingDynamicsEngine(
         val particles = bodies.map {
             Particle(it.x, it.y, it.vx, it.vy,
                 sqrt(it.area.coerceAtLeast(0f) / PI.toFloat()),
-                it.neck, it.detached)
+                it.neck, it.detached, it.taskId, it.taskId?.let { _ -> it.taskPhase })
         }
         val error = abs(parentArea + childTotal - totalArea) / totalArea
         return Frame(phase, parentRadius, particles,
