@@ -13,8 +13,14 @@ Keep the original CP07 shader, Organic Eyes, C7 visual language, Gemini Live, Dy
 ## Parallel dynamics extension
 - Bounded 3-body orbital simulation and synchronized return/merge added to the pure Kotlin engine.
 - Parallel launch exposed through renderer/view, and semantic director can add a body during ORBIT.
-- Existing CP07 shader remains single-daughter. Renderer conserves visible area only and does not pretend to display hidden bodies.
+- Original CP07 shader now has optional second/third satellite uniforms, and renderer uploads all three positions/radii. This still needs actual GPU validation.
 - Source-level tests added; execution remains deferred per user instruction.
+
+## Latest rendering and interaction extension
+- Added `u_child2` and `u_child3` SDF satellites to original CP07 shader and GPU renderer.
+- Added orbital pairwise collision separation and Organic Eyes voice-state expressions.
+- Added optional long-press direction capture on existing voice core; no task action is triggered.
+- Tests and APK/device checks intentionally deferred; shader compile and visual results are not yet verified.
 
 ## Latest integration
 - JarvisAssistActivity maps real voice state changes into child launch/recall and stops on destroy.
@@ -22,11 +28,11 @@ Keep the original CP07 shader, Organic Eyes, C7 visual language, Gemini Live, Dy
 
 ## Not yet complete
 - Voice HUD state transitions now invoke launch on THINKING and recall on SPEAKING/LIVE/IDLE. Broader task-engine event bus is not yet bound to semantic director.
-- No explicit touch-vector launch gesture in existing activity.
-- The physics kernel now supports up to three parallel daughters and a parallel-task semantic transition. However, the existing shader still renders only one daughter; multi-body SDF union, visual orbital queue and collision avoidance remain unimplemented.
+- Optional long-press vector launch/parallel interaction added to the existing voice core; accessibility and device behavior are unverified.
+- The physics kernel supports up to three parallel daughters and a parallel-task semantic transition. The original CP07 fragment shader now draws all three with SDF smooth unions; bounded pairwise separation is implemented in the orbital phase. Device-side visual quality and performance are unverified.
 - Current shader smooth-union neck is not a fully volume-conserving, continuous pinch-off topology.
-- Eye/expression synchronization is present in CP07 independently, but semantic director expressions are not yet mapped to `Cp07SocialExpression` in production.
-- Reduced-motion policy is supported by engine constructor but not yet injected from Android settings in the GL renderer.
+- Voice state now maps to existing `Cp07SocialExpression` (attentive/warm/neutral). Broader semantic director expression mapping remains.
+- Android animator enabled setting is sampled when constructing the GL renderer; dynamic setting changes and power-save integration remain.
 - Voice HUD uses existing ACTIVE_60/IDLE_24 tiers. STATIC_SLEEP_0 and renderer release now cancel the living simulation. Broader power governor integration remains.
 - Tests are written but intentionally not run per user instruction; no APK or on-device performance verification.
 
@@ -35,7 +41,7 @@ Build, unit tests, device GPU tests, emergency-stop wiring, no regression in Gem
 
 ## Next implementation dependencies
 1. Bind the broader task state bus to presentation-only semantic director (voice HUD transition integration is implemented).
-2. Add accessible click/vector launch/recall controls with consent gates.
-3. Extend the original shader to draw all three daughters with physically coherent multi-body merging and collision avoidance.
+2. Validate and refine the long-press vector gesture, add accessible explicit recall control and respect consent boundaries.
+3. Refine shader neck thinning and multi-body merging; validate orbital collision separation on device.
 4. Upgrade shader with smooth neck constriction and child separation without cutout artifacts.
 5. Integrate power governor, reduced-motion and emergency stop.
