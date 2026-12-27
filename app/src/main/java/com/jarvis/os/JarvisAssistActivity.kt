@@ -60,6 +60,7 @@ class JarvisAssistActivity : AppCompatActivity() {
     private var orbAssist: AiVoiceOrbView? = null
     private var cp07VoiceCore: Cp07LiquidCoreView? = null
     private var useGpuCore: Boolean = false
+    private var previousLivingVoiceState: AiVoiceOrbView.OrbState = AiVoiceOrbView.OrbState.IDLE
 
     private lateinit var smartRecorder: SmartVoiceRecorder
     private lateinit var offlineVoiceManager: VoiceInputManager
@@ -408,6 +409,21 @@ class JarvisAssistActivity : AppCompatActivity() {
             AiVoiceOrbView.OrbState.IDLE -> Cp07SystemState.IDLE
         }
         core.coreRendererOrNull()?.setSystemState(cpState)
+        // Visual response to real voice events; the living organism never
+        // initiates a task or bypasses the existing approval flow.
+        if (state != previousLivingVoiceState) {
+            when (state) {
+                AiVoiceOrbView.OrbState.THINKING ->
+                    core.launchLivingChild(1.25f, -0.42f)
+                AiVoiceOrbView.OrbState.IDLE ->
+                    core.recallLivingChild()
+                AiVoiceOrbView.OrbState.SPEAKING,
+                AiVoiceOrbView.OrbState.LIVE ->
+                    core.recallLivingChild()
+                AiVoiceOrbView.OrbState.LISTENING -> Unit
+            }
+            previousLivingVoiceState = state
+        }
         core.updatePowerTier(
             if (state == AiVoiceOrbView.OrbState.IDLE) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
         )
@@ -891,6 +907,7 @@ class JarvisAssistActivity : AppCompatActivity() {
         if (::offlineVoiceManager.isInitialized) {
             offlineVoiceManager.stopListening()
         }
+        cp07VoiceCore?.stopLivingDynamics()
         cp07VoiceCore?.release()
         assistExecutor.shutdownNow()
         super.onDestroy()
