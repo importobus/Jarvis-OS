@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.jarvis.os.ai.ChatGptRevocation
 import com.jarvis.os.ai.ChatGptSecureStore
 import com.jarvis.os.ai.ChatGptSignInCoordinator
 import kotlinx.coroutines.runBlocking
@@ -42,8 +43,22 @@ class ChatGptAccountActivity : AppCompatActivity() {
         disconnect = Button(this).apply {
             text = "Disconnect ChatGPT"
             setOnClickListener {
-                coordinator.disconnect()
-                render()
+                disconnect.isEnabled = false
+                status.text = "Disconnecting ChatGPT…"
+                Thread {
+                    val revoked = runCatching {
+                        runBlocking {
+                            ChatGptRevocation(ChatGptSecureStore(applicationContext)).disconnect()
+                        }
+                    }.getOrDefault(false)
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        render()
+                        if (!revoked) {
+                            status.text = "Disconnected locally. To revoke remote access, open ChatGPT settings."
+                        }
+                    }
+                }.start()
             }
         }
         root.addView(title, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
