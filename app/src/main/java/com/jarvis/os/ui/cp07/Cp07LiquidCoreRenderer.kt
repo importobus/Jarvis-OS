@@ -85,6 +85,8 @@ class Cp07LiquidCoreRenderer(
     private var uCRad = -1
     private var uCAng = -1
     private var uCStr = -1
+    private var uChild2 = -1
+    private var uChild3 = -1
     private var uAxis = -1
     private var uHarm = -1
     private var uInertial = -1
@@ -346,11 +348,7 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uTime, t)
         GLES30.glUniform1f(uMat, Cp07UniformMath.normalizedMaterialFactor(state))
         GLES30.glUniform2f(uPPos, px, py)
-        // Current shader draws one daughter. Do not shrink the mother for
-        // invisible parallel bodies until the multi-body shader is available.
-        val visibleDaughterArea = daughter?.radius?.let { it * it } ?: 0f
-        val visibleParentScale = kotlin.math.sqrt((1f - visibleDaughterArea).coerceAtLeast(0f))
-        GLES30.glUniform1f(uPRad, pRadScale * visibleParentScale)
+        GLES30.glUniform1f(uPRad, pRadScale * livingFrame.parentRadius)
         GLES30.glUniform2f(uPillSize, islandW, islandH)
         GLES30.glUniform1f(uPillBlend, blend)
         GLES30.glUniform2f(uCPos,
@@ -359,6 +357,18 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uCRad, (daughter?.radius ?: 0f) * daughterScale)
         GLES30.glUniform1f(uCAng, if (daughter == null) 0f else kotlin.math.atan2(daughter.vy, daughter.vx))
         GLES30.glUniform1f(uCStr, 1f)
+        val second = livingFrame.children.getOrNull(1)
+        val third = livingFrame.children.getOrNull(2)
+        GLES30.glUniform4f(uChild2,
+            px + (second?.x ?: 0f) * daughterScale,
+            py + (second?.y ?: 0f) * daughterScale,
+            (second?.radius ?: 0f) * daughterScale,
+            (second?.neck ?: 0f) * 0.14f)
+        GLES30.glUniform4f(uChild3,
+            px + (third?.x ?: 0f) * daughterScale,
+            py + (third?.y ?: 0f) * daughterScale,
+            (third?.radius ?: 0f) * daughterScale,
+            (third?.neck ?: 0f) * 0.14f)
         GLES30.glUniform1f(uAxis, t * 0.42f)
         GLES30.glUniform3f(uHarm, harm.h1, harm.h2, harm.h3)
         GLES30.glUniform2f(uInertial, inertialX, inertialY)
@@ -450,6 +460,8 @@ class Cp07LiquidCoreRenderer(
         uCRad = GLES30.glGetUniformLocation(prog, "u_cRad")
         uCAng = GLES30.glGetUniformLocation(prog, "u_cAng")
         uCStr = GLES30.glGetUniformLocation(prog, "u_cStr")
+        uChild2 = GLES30.glGetUniformLocation(prog, "u_child2")
+        uChild3 = GLES30.glGetUniformLocation(prog, "u_child3")
         uAxis = GLES30.glGetUniformLocation(prog, "u_axis")
         uHarm = GLES30.glGetUniformLocation(prog, "u_harm")
         uInertial = GLES30.glGetUniformLocation(prog, "u_inertial")
