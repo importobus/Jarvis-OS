@@ -33,6 +33,10 @@ class Cp07LiquidCoreRenderer(
         launched
     }
 
+    fun launchParallelLivingChild(x: Float, y: Float): Boolean = synchronized(lock) {
+        livingDynamics.launchParallel(x, y)
+    }
+
     fun recallLivingChild() = synchronized(lock) { livingDynamics.returnHome() }
 
     fun stopLivingDynamics() = synchronized(lock) {
@@ -342,7 +346,11 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uTime, t)
         GLES30.glUniform1f(uMat, Cp07UniformMath.normalizedMaterialFactor(state))
         GLES30.glUniform2f(uPPos, px, py)
-        GLES30.glUniform1f(uPRad, pRadScale * livingFrame.parentRadius)
+        // Current shader draws one daughter. Do not shrink the mother for
+        // invisible parallel bodies until the multi-body shader is available.
+        val visibleDaughterArea = daughter?.radius?.let { it * it } ?: 0f
+        val visibleParentScale = kotlin.math.sqrt((1f - visibleDaughterArea).coerceAtLeast(0f))
+        GLES30.glUniform1f(uPRad, pRadScale * visibleParentScale)
         GLES30.glUniform2f(uPillSize, islandW, islandH)
         GLES30.glUniform1f(uPillBlend, blend)
         GLES30.glUniform2f(uCPos,
