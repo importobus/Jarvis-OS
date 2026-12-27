@@ -264,7 +264,8 @@ class Cp07LiquidCoreRenderer(
 
     fun onDrawFrameInternal() {
         val now = System.nanoTime()
-        val dt = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
+        val elapsed = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.1f)
+        val dt = elapsed.coerceIn(0.001f, 0.033f)
         lastFrameNs = now
         val elapsedSec = (now - startTimeNs) / 1_000_000_000f
 
@@ -341,7 +342,7 @@ class Cp07LiquidCoreRenderer(
         val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
 
         val livingFrame = synchronized(lock) {
-            val frame = if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+            val frame = if (livingActive) livingDynamics.step(elapsed) else livingDynamics.snapshot()
             if (frame.phase == LivingDynamicsEngine.Phase.IDLE) livingActive = false
             frame
         }
@@ -360,7 +361,8 @@ class Cp07LiquidCoreRenderer(
             py + (daughter?.y ?: 0f) * daughterScale)
         GLES30.glUniform1f(uCRad, (daughter?.radius ?: 0f) * daughterScale)
         GLES30.glUniform1f(uCAng, if (daughter == null) 0f else kotlin.math.atan2(daughter.vy, daughter.vx))
-        GLES30.glUniform1f(uCStr, 1f)
+        val speed = daughter?.let { kotlin.math.sqrt(it.vx * it.vx + it.vy * it.vy) } ?: 0f
+        GLES30.glUniform1f(uCStr, 1f + (speed * 0.12f).coerceIn(0f, 0.28f))
         val second = livingFrame.children.getOrNull(1)
         val third = livingFrame.children.getOrNull(2)
         GLES30.glUniform4f(uChild2,
