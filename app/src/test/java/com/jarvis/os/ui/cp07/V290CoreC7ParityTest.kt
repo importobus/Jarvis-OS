@@ -235,7 +235,7 @@ class V290CoreC7ParityTest {
         assertEquals(0.65f, campaign.progress, 1e-4f)
 
         val waiting = DynamicIslandCp07Mapper.resolve(
-            IslandState.INCOMING_NOTIFICATION,
+            IslandState.SILENT_COMPANION,
             neutral.copy(emotion = OrganismStateBus.Emotion.WAITING)
         )
         assertEquals(Cp07SystemState.THINKING, waiting.systemState)
@@ -247,6 +247,36 @@ class V290CoreC7ParityTest {
             isReducedMotionOrPowerSave = true
         )
         assertEquals(Cp07FpsTier.STATIC_SLEEP_0, reduced.fpsTier)
+    }
+
+    @Test
+    fun incomingNotification_ownsExpressionDespiteUnrelatedOrganismState() {
+        val staleStates = listOf(
+            OrganismStateBus.State(emotion = OrganismStateBus.Emotion.WAITING),
+            OrganismStateBus.State(emotion = OrganismStateBus.Emotion.SURPRISED),
+            OrganismStateBus.State(lowBatteryAlert = true, lowVoltageAlert = true),
+            OrganismStateBus.State(reminderActive = true, xRayActive = true)
+        )
+        for (state in staleStates) {
+            val notification = DynamicIslandCp07Mapper.resolve(IslandState.INCOMING_NOTIFICATION, state)
+            assertEquals(Cp07SystemState.IDLE, notification.systemState)
+            assertEquals(Cp07MorphGlyph.NONE, notification.morphGlyph)
+            assertEquals(Cp07FpsTier.IDLE_24, notification.fpsTier)
+        }
+    }
+
+    @Test
+    fun incomingNotification_preservesThermalAndSleepFrameGuards() {
+        val hot = OrganismStateBus.State(thermalWarning = true)
+        val notification = DynamicIslandCp07Mapper.resolve(IslandState.INCOMING_NOTIFICATION, hot)
+        assertEquals(Cp07SystemState.IDLE, notification.systemState)
+        assertEquals(Cp07MorphGlyph.NONE, notification.morphGlyph)
+        assertEquals(Cp07FpsTier.STATIC_SLEEP_0, notification.fpsTier)
+        val sleeping = DynamicIslandCp07Mapper.resolve(
+            IslandState.INCOMING_NOTIFICATION, hot.copy(screenOffHibernated = true)
+        )
+        assertEquals(Cp07SystemState.SLEEP_TUCKED, sleeping.systemState)
+        assertEquals(Cp07FpsTier.STATIC_SLEEP_0, sleeping.fpsTier)
     }
 
     @Test
