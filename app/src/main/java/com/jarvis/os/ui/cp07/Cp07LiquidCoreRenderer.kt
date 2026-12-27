@@ -39,6 +39,16 @@ class Cp07LiquidCoreRenderer(
         livingDynamics.launchParallel(x, y)
     }
 
+    fun launchLivingTask(taskId: String, x: Float, y: Float): Boolean = synchronized(lock) {
+        val launched = livingDynamics.launchTask(taskId, x, y)
+        if (launched) livingActive = true
+        launched
+    }
+
+    fun completeLivingTask(taskId: String): Boolean = synchronized(lock) {
+        livingDynamics.completeTask(taskId)
+    }
+
     fun recallLivingChild() = synchronized(lock) { livingDynamics.returnHome() }
 
     fun stopLivingDynamics() = synchronized(lock) {
