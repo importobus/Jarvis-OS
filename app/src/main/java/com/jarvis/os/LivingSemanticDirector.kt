@@ -47,6 +47,17 @@ class LivingSemanticDirector(
         intent = next
     }
 
+    /** Each distinct concurrent task may request one additional visual body.
+     * Returns false when the bounded orbit is full or is not ready.
+     * This method never starts or approves a real device action.
+     */
+    fun onParallelTaskStarted(x: Float = 1.4f, y: Float = -0.35f): Boolean {
+        if (intent != Intent.EXECUTING && intent != Intent.PARALLEL_TASKS) return false
+        val added = dynamics.launchParallel(x, y)
+        if (added) intent = Intent.PARALLEL_TASKS
+        return added
+    }
+
     fun tick(deltaSeconds: Float): VisualState {
         val frame = dynamics.step(deltaSeconds)
         val expression = when (intent) {
