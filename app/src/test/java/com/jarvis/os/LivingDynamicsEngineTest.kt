@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LivingDynamicsEngineTest {
+    @Test fun repeatedRecallCannotPreventSettling() {
+        val engine = LivingDynamicsEngine()
+        assertTrue(engine.launch(1f, 0f))
+        repeat(170) { engine.step(1f / 120f) }
+        repeat(240) {
+            engine.returnHome()
+            engine.step(1f / 120f)
+        }
+        assertEquals(LivingDynamicsEngine.Phase.IDLE, engine.snapshot().phase)
+        assertTrue(engine.snapshot().children.isEmpty())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun rejectsInvalidFixedTimestep() {
+        LivingDynamicsEngine(fixedDt = 0f)
+    }
+
     @Test fun parallelOrbitBoundsAndMassAreStable() {
         val engine = LivingDynamicsEngine()
         assertTrue(engine.launch(1f, 0f))
