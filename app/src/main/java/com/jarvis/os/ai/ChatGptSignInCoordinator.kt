@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.net.SocketTimeoutException
 
 /**
  * Complete browser-to-loopback authorization transaction.
@@ -40,14 +39,23 @@ class ChatGptSignInCoordinator(private val context: Context) {
                 socket.soTimeout = 10_000
                 val reader = socket.getInputStream().bufferedReader(Charsets.US_ASCII)
                 val firstLine = reader.readLine() ?: throw IllegalArgumentException("Empty callback")
+                require(firstLine.length <= 4096) { "Callback request too long" }
                 val match = Regex("^GET (/auth/callback\\?[^ ]+) HTTP/1\\.[01]$").matchEntire(firstLine)
                     ?: throw IllegalArgumentException("Unexpected callback route")
                 // Consume the remaining headers; do not reflect attacker-controlled content.
                 var headerCount = 0
+                var hostHeader: String? = null
                 while (true) {
                     val line = reader.readLine() ?: break
                     if (line.isEmpty()) break
                     require(++headerCount <= 40 && line.length <= 4096)
+                    if (line.startsWith("Host:", ignoreCase = true)) {
+                        require(hostHeader == null) { "Duplicate Host header" }
+                        hostHeader = line.substringAfter(':').trim()
+                    }
+                }
+                require(hostHeader == "127.0.0.1:${server.localPort}") {
+                    "Unexpected callback host"
                 }
                 val parsed = runCatching {
                     ChatGptOAuthCallback.parse(
