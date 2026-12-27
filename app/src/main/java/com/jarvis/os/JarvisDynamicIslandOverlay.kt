@@ -664,8 +664,12 @@ object JarvisDynamicIslandOverlay {
                 try {
                     Cp07LiquidCoreView(overlayCtx).apply {
                         initialize(R.raw.cp07_vert, R.raw.cp07_frag)
-                        setHeroOrbMode(true)
-                        setPillBlendTarget(0f)
+                        // CP07 uses one living material for both compact and expanded island.
+                        // Hero mode hard-locks the shader to orb (blend=0); disable it here
+                        // so the existing spring can morph between pill and orb without
+                        // replacing the approved island layout or its actions.
+                        setHeroOrbMode(false)
+                        setPillBlendTarget(if (item.expandImmediately) 0f else 1f)
                         coreRendererOrNull()?.setHaloScaleOverride(0.95f)
                         onResume()
                     }
@@ -1131,6 +1135,10 @@ object JarvisDynamicIslandOverlay {
                 lp.height = targetPx
                 core.layoutParams = lp
             }
+            // The approved island's compact geometry uses the pill silhouette;
+            // expansion reveals the orb. The CP07 renderer interpolates both
+            // states with its existing damped spring, without a second renderer.
+            core.setPillBlendTarget(if (expanded) 0f else 1f)
             core.triggerClickPulse()
         }
 
