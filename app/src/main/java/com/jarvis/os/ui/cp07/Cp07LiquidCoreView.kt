@@ -61,6 +61,22 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         }
     }
 
+    fun launchLivingChild(x: Float, y: Float): Boolean {
+        val launched = _coreRenderer?.launchLivingChild(x, y) ?: false
+        if (launched) requestRender()
+        return launched
+    }
+
+    fun recallLivingChild() {
+        _coreRenderer?.recallLivingChild()
+        requestRender()
+    }
+
+    fun stopLivingDynamics() {
+        _coreRenderer?.stopLivingDynamics()
+        requestRender()
+    }
+
     fun setPillBlendTarget(target: Float) {
         _coreRenderer?.setPillBlendTarget(target)
         requestRender()
