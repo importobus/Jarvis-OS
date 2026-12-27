@@ -31,7 +31,14 @@ class LivingSemanticDirector(
         }
         when (next) {
             Intent.EXECUTING, Intent.PARALLEL_TASKS -> {
-                if (intent != next) dynamics.launch(x, y)
+                if (intent != next) {
+                    if (next == Intent.PARALLEL_TASKS &&
+                        dynamics.snapshot().phase == LivingDynamicsEngine.Phase.ORBIT) {
+                        dynamics.launchParallel(x, y)
+                    } else {
+                        dynamics.launch(x, y)
+                    }
+                }
             }
             Intent.COMPLETED, Intent.FAILED, Intent.IDLE -> dynamics.returnHome()
             Intent.APPROVAL, Intent.WAITING -> Unit
