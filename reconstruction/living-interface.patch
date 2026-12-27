@@ -1,0 +1,464 @@
+diff --git a/app/src/main/java/com/jarvis/os/AppLauncherHelper.kt b/app/src/main/java/com/jarvis/os/AppLauncherHelper.kt
+index 3671320..2124e7c 100644
+--- a/app/src/main/java/com/jarvis/os/AppLauncherHelper.kt
++++ b/app/src/main/java/com/jarvis/os/AppLauncherHelper.kt
+@@ -224,6 +224,7 @@ object AppLauncherHelper {
+     }
+ 
+     fun launchApp(context: Context, match: AppMatch): Boolean {
++        if (EmergencyStopState.isStopped()) return false
+         val intent = try {
+             context.packageManager.getLaunchIntentForPackage(match.packageName)
+         } catch (_: Throwable) {
+diff --git a/app/src/main/java/com/jarvis/os/AutomationSupervisor.kt b/app/src/main/java/com/jarvis/os/AutomationSupervisor.kt
+index cd30845..f254401 100644
+--- a/app/src/main/java/com/jarvis/os/AutomationSupervisor.kt
++++ b/app/src/main/java/com/jarvis/os/AutomationSupervisor.kt
+@@ -28,11 +28,18 @@ object AutomationSupervisor {
+     fun tryAcquireHandle(owner: String, ttlMs: Long = DEFAULT_TTL_MS): LeaseHandle? {
+         val now = MonotonicTtlClock.nowMs()
+         while (true) {
++            if (EmergencyStopState.isStopped()) return null
+             val cur = activeLease.get()
+             if (cur != null && !cur.isExpired(now)) return null
+             val tok = nextToken.getAndIncrement()
+             val fresh = Lease(owner = owner, token = tok, startedMs = now, ttlMs = ttlMs)
+-            if (activeLease.compareAndSet(cur, fresh)) return LeaseHandle(owner, tok)
++            if (activeLease.compareAndSet(cur, fresh)) {
++                if (EmergencyStopState.isStopped()) {
++                    activeLease.compareAndSet(fresh, null)
++                    return null
++                }
++                return LeaseHandle(owner, tok)
++            }
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/jarvis/os/CommandGrammar.kt b/app/src/main/java/com/jarvis/os/CommandGrammar.kt
+index 06d3651..ef3293f 100644
+--- a/app/src/main/java/com/jarvis/os/CommandGrammar.kt
++++ b/app/src/main/java/com/jarvis/os/CommandGrammar.kt
+@@ -20,7 +20,8 @@ import java.util.Locale
+ data class PendingApproval(
+     val request: Request,
+     val approval: Approval,
+-    val promptText: String
++    val promptText: String,
++    val emergencyTicket: Long = EmergencyStopState.ticket()
+ )
+ 
+ data class CommandResponse(
+@@ -101,6 +102,7 @@ object CommandGrammar {
+         // 0.1) PRO-02: Emergency Stop ALWAYS wins before pending alias
+         val routeLayer = CommandGrammarPrecedence.classifyRoute(text)
+         if (routeLayer == CommandGrammarPrecedence.RouteLayer.EMERGENCY_STOP) {
++            EmergencyStopState.stop()
+             pendingAliasQuery = null
+             pendingAliasExpiresAtMs = 0L
+             pendingCallSimSlot = null
+@@ -114,6 +116,13 @@ object CommandGrammar {
+             return CommandResponse("🚨 وضع الطوارئ مفعّل:\n• تم إيقاف كل الأتمتة فوراً.\n• البطارية: ${h.batteryPct}% ($vStr • ${"%.1f".format(java.util.Locale.US, h.tempC)}°C)\n• الحالة: ${h.reason}")
+         }
+ 
++        if (norm == TextNorm.key("استئناف الأتمتة") || norm == TextNorm.key("resume automation")) {
++            if (AutomationSupervisor.isBusy()) return CommandResponse("انتظر انتهاء المهمة الموقوفة قبل الاستئناف.")
++            EmergencyStopState.resume()
++            return CommandResponse("تم السماح بأوامر جديدة؛ لم تُستأنف المهام القديمة تلقائياً.")
++        }
++        if (EmergencyStopState.isStopped()) return CommandResponse(EmergencyStopState.BLOCKED)
++
+         // Explicit local prompts must never enter executable grammar.
+         if (OfflineLlmPolicy.extractExplicitLocalPrompt(text) != null) return null
+         when (val recipe = LocalRecipePolicy.parse(text)) {
+@@ -582,7 +591,7 @@ object CommandGrammar {
+                 modelConfidence = 1.0
+             )
+             val health = SystemHealthGuard.check(context)
+-            val decision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = false), null, System.currentTimeMillis())
++            val decision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = EmergencyStopState.isStopped()), null, System.currentTimeMillis())
+             return when (decision) {
+                 is Decision.Execute -> {
+                     val contact = (resolution as Resolution.Unique).contact
+@@ -688,7 +697,7 @@ object CommandGrammar {
+             val health = SystemHealthGuard.check(context, isUserInitiated = true)
+ 
+             // VIP Direct-Send Whitelist: still gated by PolicyGate (killSwitch / health / origin) first!
+-            val preDecision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = false), null, System.currentTimeMillis())
++            val preDecision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = EmergencyStopState.isStopped()), null, System.currentTimeMillis())
+             if (preDecision is Decision.Confirm && req.origin == Origin.USER && policyTarget !is Resolution.Ambiguous && parsed != null &&
+                 (db.isVipTarget(finalContactName) || db.isVipTarget(rawTarget))
+             ) {
+@@ -731,13 +740,14 @@ object CommandGrammar {
+     }
+ 
+     fun confirmPending(context: Context, pending: PendingApproval): String {
++        if (!EmergencyStopState.permits(pending.emergencyTicket)) return "انتهت صلاحية الموافقة بعد الإيقاف الطارئ. اطلب الأمر من جديد."
+         val db = JarvisDb.getInstance(context)
+         val health = SystemHealthGuard.check(context, isUserInitiated = true)
+         val nowMs = System.currentTimeMillis()
+         pruneConsumedApprovals(nowMs)
+         val decision = PolicyGate.decide(
+             r = pending.request,
+-            d = DeviceState(healthOk = health.ok, killSwitch = false),
++            d = DeviceState(healthOk = health.ok, killSwitch = EmergencyStopState.isStopped()),
+             approval = pending.approval,
+             nowMs = nowMs,
+             consumedTokens = consumedApprovalTokens.keys.toSet()
+diff --git a/app/src/main/java/com/jarvis/os/DualSimCallManager.kt b/app/src/main/java/com/jarvis/os/DualSimCallManager.kt
+index ba486e2..0677a9c 100644
+--- a/app/src/main/java/com/jarvis/os/DualSimCallManager.kt
++++ b/app/src/main/java/com/jarvis/os/DualSimCallManager.kt
+@@ -127,6 +127,7 @@ object DualSimCallManager {
+         simSlot: Int? = null,
+         carrierHint: String? = null
+     ): String {
++        if (EmergencyStopState.isStopped()) return EmergencyStopState.BLOCKED
+         val cleanPhone = PhoneContactsHelper.toAsciiDigits(rawPhone.trim()).filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+         if (cleanPhone.length < 4 || cleanPhone.none { it.isDigit() }) {
+             return "رقم الهاتف غير صالح: «$rawPhone»."
+diff --git a/app/src/main/java/com/jarvis/os/EmergencyStopState.kt b/app/src/main/java/com/jarvis/os/EmergencyStopState.kt
+new file mode 100644
+index 0000000..7120633
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/EmergencyStopState.kt
+@@ -0,0 +1,14 @@
++package com.jarvis.os
++
++import java.util.concurrent.atomic.AtomicLong
++
++/** Process-local latch. Odd generations are stopped; old tickets never revive after resume. */
++object EmergencyStopState {
++    private val generation = AtomicLong(0)
++    fun isStopped(): Boolean = generation.get() and 1L != 0L
++    fun ticket(): Long = generation.get()
++    fun permits(ticket: Long): Boolean = ticket and 1L == 0L && generation.get() == ticket
++    fun stop() { generation.updateAndGet { if (it and 1L == 0L) it + 1 else it } }
++    fun resume() { generation.updateAndGet { if (it and 1L != 0L) it + 1 else it } }
++    const val BLOCKED = "الأتمتة موقوفة طارئاً. للاستئناف اكتب «استئناف الأتمتة»."
++}
+diff --git a/app/src/main/java/com/jarvis/os/GeminiClient.kt b/app/src/main/java/com/jarvis/os/GeminiClient.kt
+index f16634b..7e61fd8 100644
+--- a/app/src/main/java/com/jarvis/os/GeminiClient.kt
++++ b/app/src/main/java/com/jarvis/os/GeminiClient.kt
+@@ -249,6 +249,8 @@ object GeminiClient {
+     }
+ 
+     fun ask(context: Context, userInput: String): CommandResponse {
++        val emergencyTicket = EmergencyStopState.ticket()
++        if (!EmergencyStopState.permits(emergencyTicket)) return CommandResponse(EmergencyStopState.BLOCKED)
+         val offlineEnabled = JarvisFeatureFlags.ensureLoaded(context).offlineEmergencyLlm
+         val initialRoute = OfflineLlmPolicy.decideRoute(
+             rawInput = userInput,
+@@ -526,14 +528,14 @@ object GeminiClient {
+                             payload = msgText.ifEmpty { userInput },
+                             modelConfidence = 1.0
+                         )
+-                        val decision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = false), null, System.currentTimeMillis())
++                        val decision = PolicyGate.decide(req, DeviceState(healthOk = health.ok, killSwitch = EmergencyStopState.isStopped()), null, System.currentTimeMillis())
+                         return when (decision) {
+                             is Decision.Confirm -> {
+                                 val approval = Approval(decision.token, System.currentTimeMillis() + 60_000L)
+                                 db.logAudit("USER", "SEND_MESSAGE", target, "EXTERNAL", "CONFIRM", "via=gemini")
+                                 CommandResponse(
+                                     message = "بوابة الأمان (PolicyGate) أوقفت الإرسال حتى تؤكده يدويًا.\nالمستلم: «$target»\nالنص: «$msgText»",
+-                                    pending = PendingApproval(req, approval, "تأكيد إرسال إلى $target")
++                                    pending = PendingApproval(req, approval, "تأكيد إرسال إلى $target", emergencyTicket)
+                                 )
+                             }
+                             is Decision.AskWho -> {
+@@ -898,6 +900,8 @@ object GeminiClient {
+     }
+ 
+     fun askWithAudio(context: Context, audioFile: java.io.File, screenContext: String? = null): CommandResponse {
++        val ticket = EmergencyStopState.ticket()
++        if (!EmergencyStopState.permits(ticket)) return CommandResponse(EmergencyStopState.BLOCKED)
+         val health = SystemHealthGuard.check(context, isUserInitiated = true)
+         if (!health.ok) {
+             return CommandResponse("حماية الجهاز (SystemHealthGuard) أوقفت الصوت الذكي مؤقتاً: ${health.reason}")
+@@ -969,9 +973,21 @@ object GeminiClient {
+                 ?: return CommandResponse("رد فارغ من Gemini Audio.")
+             val replyText = extractPlainTextFromParts(outParts).message.trim()
+             if (replyText.startsWith("CMD:", ignoreCase = true)) {
+-                val cmd = replyText.substringAfter(":").lines().firstOrNull()?.trim().orEmpty()
++                val cmd = replyText.substringAfter(":").trim()
+                 if (cmd.isNotEmpty()) {
+-                    return CommandResponse("أمر صوتي مقترح: «$cmd». راجعه ثم أدخله في خانة الأوامر للتنفيذ؛ لم يتم تنفيذ الأمر تلقائيًا.")
++                    if (!EmergencyStopState.permits(ticket)) return CommandResponse(EmergencyStopState.BLOCKED)
++                    val packages = VoiceLaunchPolicy.packages(cmd, !screenContext.isNullOrBlank())
++                    if (packages.isNotEmpty()) {
++                        for (pkg in packages) {
++                            if (!EmergencyStopState.permits(ticket)) return CommandResponse(EmergencyStopState.BLOCKED)
++                            val match = AppLauncherHelper.AppMatch(pkg, pkg)
++                            if (AppLauncherHelper.launchApp(context, match)) {
++                                return CommandResponse("تم طلب فتح التطبيق. تحقق من ظهوره على الشاشة.")
++                            }
++                        }
++                        return CommandResponse("لم أتمكن من فتح التطبيق المطلوب؛ تحقق من تثبيته.")
++                    }
++                    return CommandResponse("أمر صوتي مقترح: «${cmd.take(300)}». راجعه قبل التنفيذ؛ لم يُنفذ تلقائياً.")
+                 }
+             }
+             recordTurn("[صوت ذكي]", replyText)
+diff --git a/app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt b/app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt
+index d03f161..57dbbb9 100644
+--- a/app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisAccessibilityService.kt
+@@ -139,10 +139,13 @@ class JarvisAccessibilityService : AccessibilityService() {
+             if (now - lastVolDownMs in 50..650) {
+                 val delta = now - lastVolDownMs
+                 lastVolDownMs = 0L
++                EmergencyStopState.stop()
++                GlobalAiConsentGate.instance.revoke()
+                 JarvisState.lastKillEvent = "إيقاف فوري (${delta}ms)"
+                 // Non-blocking 0ms hardware Kill-Switch across all overlays + engines on dedicated MAX_PRIORITY executor
+                 OverlayCoordinator.killAll(runSynchronously = false)
+                 killSwitchExecutor.execute {
++                    try { GeminiLiveClient.stop() } catch (_: Throwable) {}
+                     try { DrivingModeController.stop(this@JarvisAccessibilityService, reason = "kill_switch") } catch (_: Throwable) {}
+                     try { AppTeachRecorder.stopAll("إيقاف فوري بزر خفض الصوت مرتين (Kill Switch).") } catch (_: Throwable) {}
+                     try { WaUiProbe.disarm() } catch (_: Throwable) {}
+diff --git a/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt b/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt
+index 1a17448..1c6d705 100644
+--- a/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisDynamicIslandOverlay.kt
+@@ -95,6 +95,16 @@ object DynamicIslandCp07Mapper {
+             )
+         }
+ 
++        // A notification owns its expression; heat still forces zero animation.
++        if (islandState == IslandState.INCOMING_NOTIFICATION) {
++            return DynamicIslandCp07Spec(
++                systemState = Cp07SystemState.IDLE,
++                morphGlyph = Cp07MorphGlyph.NONE,
++                fpsTier = if (organism.thermalWarning || isReducedMotionOrPowerSave || renderFpsCap <= 0)
++                    Cp07FpsTier.STATIC_SLEEP_0 else Cp07FpsTier.IDLE_24,
++                orbNormY = 0f, progress = 0f
++            )
++        }
+         if (organism.thermalWarning) {
+             return DynamicIslandCp07Spec(
+                 systemState = Cp07SystemState.THERMAL_GUARD,
+@@ -274,7 +284,7 @@ object JarvisDynamicIslandOverlay {
+         if (!visible || rootView == null) return@Runnable
+         val ctx = resolveOverlayContext(appContextRef) ?: return@Runnable
+         if (expanded) {
+-            if (currentAutoHideOnCollapse) {
++            if (currentAutoHideOnCollapse || itemQueue.isNotEmpty()) {
+                 dismissCurrentOrHide(ctx)
+             } else {
+                 setExpanded(ctx, targetExpanded = false)
+@@ -528,7 +538,10 @@ object JarvisDynamicIslandOverlay {
+         }
+ 
+         mainHandler.post {
+-            if (visible && item.priority.rank < currentPriority.rank && currentState != IslandState.HIDDEN) {
++            if (visible && currentState != IslandState.HIDDEN &&
++                (item.priority.rank < currentPriority.rank ||
++                    (expanded && item.state == IslandState.INCOMING_NOTIFICATION &&
++                        currentState == IslandState.INCOMING_NOTIFICATION))) {
+                 if (itemQueue.size >= 8) itemQueue.removeFirst()
+                 itemQueue.addLast(item)
+                 return@post
+@@ -804,6 +817,7 @@ object JarvisDynamicIslandOverlay {
+             currentParams = params
+             wm.addView(root, params)
+             visible = true
++            applyOrganismVisualSpec(OrganismStateBus.current())
+ 
+             ensureScreenOffReceiver(overlayCtx.applicationContext)
+ 
+@@ -816,10 +830,9 @@ object JarvisDynamicIslandOverlay {
+             } else {
+                 val stiffness = if (expanded) 340f else 440f
+                 val damping = if (expanded) 0.70f else 0.82f
+-                container.alpha = 0.0f
++                container.alpha = 1f
+                 container.scaleX = if (expanded) 0.96f else 0.98f
+                 container.translationY = -dp(overlayCtx, 6).toFloat()
+-                launchSpring(container, DynamicAnimation.ALPHA, 1f, stiffness, damping)
+                 launchSpring(container, DynamicAnimation.SCALE_X, 1f, stiffness, damping)
+                 launchSpring(container, DynamicAnimation.TRANSLATION_Y, 0f, stiffness, damping)
+             }
+@@ -1005,17 +1018,15 @@ object JarvisDynamicIslandOverlay {
+             container.scaleX = 1f
+             container.translationY = 0f
+         } else if (targetExpanded) {
+-            container.alpha = 0.85f
++            container.alpha = 1f
+             container.scaleX = 0.96f
+             container.translationY = -dp(context, 4).toFloat()
+-            launchSpring(container, DynamicAnimation.ALPHA, 1f, stiffness = 340f, dampingRatio = 0.70f)
+             launchSpring(container, DynamicAnimation.SCALE_X, 1f, stiffness = 340f, dampingRatio = 0.70f)
+             launchSpring(container, DynamicAnimation.TRANSLATION_Y, 0f, stiffness = 340f, dampingRatio = 0.70f)
+         } else {
+-            container.alpha = 0.9f
++            container.alpha = 1f
+             container.scaleX = 1.02f
+             container.translationY = 0f
+-            launchSpring(container, DynamicAnimation.ALPHA, 1f, stiffness = 440f, dampingRatio = 0.82f)
+             launchSpring(container, DynamicAnimation.SCALE_X, 1f, stiffness = 440f, dampingRatio = 0.82f)
+             launchSpring(container, DynamicAnimation.TRANSLATION_Y, 0f, stiffness = 440f, dampingRatio = 0.82f)
+         }
+@@ -1113,7 +1124,7 @@ object JarvisDynamicIslandOverlay {
+                 c.setPadding(dp(context, 12), dp(context, 4), dp(context, 12), dp(context, 4))
+             }
+         }
+-        syncCp07Expression(context, OrganismStateBus.current())
++        applyOrganismVisualSpec(OrganismStateBus.current())
+     }
+ 
+     private fun computeCurrentGeometry(context: Context, isExpanded: Boolean): PillGeometry {
+@@ -1186,7 +1197,7 @@ object JarvisDynamicIslandOverlay {
+             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+             }
+-            OverlayCoordinator.applyStandardParams(this)
++            OverlayCoordinator.applyStandardParams(this, clampAlphaForTouchPassthrough = type != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+         }
+     }
+ 
+@@ -1326,10 +1337,12 @@ object JarvisDynamicIslandOverlay {
+         }
+         val spec = OrganismFrameGovernor.mapStateToVisualSpec(st, lowVoltageStartedMs, nowMs)
+ 
+-        (dotView?.background as? GradientDrawable)?.setColor(spec.accentColor)
++        val notification = currentState == IslandState.INCOMING_NOTIFICATION
++        val accent = if (notification) stateAccentColor(currentState) else spec.accentColor
++        (dotView?.background as? GradientDrawable)?.setColor(accent)
+ 
+         glyphTv?.let { g ->
+-            if (spec.quickGlyph.isNotBlank()) {
++            if (!notification && cp07CoreView == null && spec.quickGlyph.isNotBlank()) {
+                 g.text = spec.quickGlyph
+                 g.setTextColor(spec.accentColor)
+                 g.visibility = View.VISIBLE
+@@ -1340,6 +1353,7 @@ object JarvisDynamicIslandOverlay {
+ 
+         orbitBadgeTv?.let { o ->
+             val label = when {
++                notification -> ""
+                 spec.showOrbitArc && spec.orbitLabel.isNotBlank() -> "◉ ${spec.orbitLabel}"
+                 spec.badges.isNotEmpty() -> spec.badges.first().text
+                 else -> ""
+diff --git a/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt b/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt
+index 78b7fc8..b90b01f 100644
+--- a/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt
++++ b/app/src/main/java/com/jarvis/os/JarvisNotificationService.kt
+@@ -174,6 +174,7 @@ class JarvisNotificationService : NotificationListenerService() {
+          * Exact sbnKey RemoteInput reply with <12h freshness guarantee and zero Dual-WA ambiguity.
+          */
+         fun replyToSbn(sbnKey: String, messageText: String): ReplyResult {
++            if (EmergencyStopState.isStopped()) return ReplyResult(false, EmergencyStopState.BLOCKED)
+             val svc = activeInstance
+                 ?: return ReplyResult(false, "خدمة الإشعارات (NLS) غير متصلة حالياً.")
+             if (sbnKey.isBlank() || messageText.isBlank()) {
+@@ -193,6 +194,7 @@ class JarvisNotificationService : NotificationListenerService() {
+                 val bundle = Bundle()
+                 bundle.putCharSequence(target.remoteInput.resultKey, messageText)
+                 RemoteInput.addResultsToIntent(arrayOf(target.remoteInput), replyIntent, bundle)
++                if (EmergencyStopState.isStopped()) return ReplyResult(false, EmergencyStopState.BLOCKED)
+                 target.pendingIntent.send(svc, 0, replyIntent)
+                 ReplyResult(true, "تم تسليم طلب الرد إلى التطبيق؛ لا يوجد تأكيد وصول عبر RemoteInput (${if (isTwinHandle(target.userHandle)) "Twin" else "أساسي"})")
+             } catch (t: Throwable) {
+diff --git a/app/src/main/java/com/jarvis/os/VoiceLaunchPolicy.kt b/app/src/main/java/com/jarvis/os/VoiceLaunchPolicy.kt
+new file mode 100644
+index 0000000..250b7aa
+--- /dev/null
++++ b/app/src/main/java/com/jarvis/os/VoiceLaunchPolicy.kt
+@@ -0,0 +1,33 @@
++package com.jarvis.os
++
++import java.util.Locale
++
++/** Only exact, app-only commands from a voice model may launch automatically. */
++object VoiceLaunchPolicy {
++    private val apps = mapOf(
++        "واتساب" to listOf("com.whatsapp", "com.whatsapp.w4b"),
++        "واتساب اعمال" to listOf("com.whatsapp.w4b"),
++        "واتساب الاعمال" to listOf("com.whatsapp.w4b"),
++        "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
++        "whatsapp business" to listOf("com.whatsapp.w4b"),
++        "كروم" to listOf("com.android.chrome"),
++        "chrome" to listOf("com.android.chrome"),
++        "علي بابا" to listOf("com.alibaba.intl.android.apps.poseidon", "com.alibaba.wireless"),
++        "alibaba" to listOf("com.alibaba.intl.android.apps.poseidon", "com.alibaba.wireless"),
++        "يوتيوب" to listOf("com.google.android.youtube"),
++        "youtube" to listOf("com.google.android.youtube"),
++        "تيليجرام" to listOf("org.telegram.messenger"),
++        "telegram" to listOf("org.telegram.messenger")
++    )
++    fun packages(command: String, hasScreenContext: Boolean): List<String> {
++        if (hasScreenContext || command.any { it == '\n' || it == '\r' }) return emptyList()
++        val normalized = command.trim().lowercase(Locale.ROOT)
++            .replace(Regex("[\\u064B-\\u065F\\u0640]"), "")
++            .replace('أ','ا').replace('إ','ا').replace('آ','ا')
++            .replace(Regex("\\s+"), " ")
++        val prefix = listOf("افتح لي تطبيق ", "افتح تطبيق ", "افتح لي ", "افتح ", "open ")
++            .firstOrNull { normalized.startsWith(it) } ?: return emptyList()
++        val app = normalized.removePrefix(prefix).removePrefix("ال")
++        return apps[app].orEmpty()
++    }
++}
+diff --git a/app/src/test/java/com/jarvis/os/LivingInterfaceRepairTest.kt b/app/src/test/java/com/jarvis/os/LivingInterfaceRepairTest.kt
+new file mode 100644
+index 0000000..598c0ed
+--- /dev/null
++++ b/app/src/test/java/com/jarvis/os/LivingInterfaceRepairTest.kt
+@@ -0,0 +1,40 @@
++package com.jarvis.os
++
++import com.jarvis.os.ui.cp07.Cp07FpsTier
++import com.jarvis.os.ui.cp07.Cp07MorphGlyph
++import org.junit.Assert.*
++import org.junit.Test
++
++class LivingInterfaceRepairTest {
++    @Test fun voiceAppOnly() {
++        assertEquals(listOf("com.whatsapp", "com.whatsapp.w4b"), VoiceLaunchPolicy.packages("افتح الواتساب", false))
++        assertEquals(listOf("com.whatsapp.w4b"), VoiceLaunchPolicy.packages("افتح واتساب أعمال", false))
++        assertEquals(listOf("com.android.chrome"), VoiceLaunchPolicy.packages("OPEN Chrome", false))
++        for (s in listOf("افتح محادثة أحمد", "افتح واتساب وارسل رسالة", "اتصل بأحمد", "open chrome\n send message", "open unknown")) {
++            assertTrue(s, VoiceLaunchPolicy.packages(s, false).isEmpty())
++        }
++        assertTrue(VoiceLaunchPolicy.packages("open chrome", true).isEmpty())
++    }
++
++    @Test fun emergencyInvalidatesEarlierTicket() {
++        EmergencyStopState.resume()
++        val old = EmergencyStopState.ticket()
++        try {
++            assertTrue(EmergencyStopState.permits(old))
++            EmergencyStopState.stop()
++            assertFalse(EmergencyStopState.permits(old))
++            assertNull(AutomationSupervisor.tryAcquireHandle("TEST"))
++            EmergencyStopState.resume()
++            assertFalse(EmergencyStopState.permits(old))
++            assertTrue(EmergencyStopState.permits(EmergencyStopState.ticket()))
++        } finally { EmergencyStopState.resume() }
++    }
++
++    @Test fun hotNotificationRemainsNotificationWithoutMotion() {
++        val spec = DynamicIslandCp07Mapper.resolve(
++            IslandState.INCOMING_NOTIFICATION, OrganismStateBus.State(thermalWarning = true)
++        )
++        assertEquals(Cp07FpsTier.STATIC_SLEEP_0, spec.fpsTier)
++        assertEquals(Cp07MorphGlyph.NONE, spec.morphGlyph)
++    }
++}
+diff --git a/master/LIVING_RECONSTRUCTION/STATUS.md b/master/LIVING_RECONSTRUCTION/STATUS.md
+new file mode 100644
+index 0000000..883d796
+--- /dev/null
++++ b/master/LIVING_RECONSTRUCTION/STATUS.md
+@@ -0,0 +1,11 @@
++# Living Interface repair — first engineering slice
++Base: importobus/Jarvis-OS main 58e75adcc9d18fb07ef9cc273a893b567aa287d1.
++ZIP blob fdd6a497a7051451e4a6cd8418afcf259f8019c5 verified via git hash-object; unzip -t passed.
++References: approved CP07 HTML, approved Itel S25 prototype, CoreC7 UI handoff.
++Implemented:
++- exact bilingual allowlisted app launch from user-recorded Gemini audio; no automatic execution of arbitrary model commands, screen-context commands or sensitive actions; no claim of foreground verification.
++- notification-specific core expression, thermal zero-FPS preserved, unrelated badges hidden on notification; trusted accessibility overlay no untrusted alpha clamp; no fading text; queued notifications on same priority while expanded.
++- process-local emergency latch, explicit local resume, stale audio and approval tickets rejected; grammar, PolicyGate, supervisor, direct app launch, call, RemoteInput entry paths guarded. Hardware stop revokes AI consent and stops Live.
++- CP07 implementation/shaders and GeminiLiveClient unchanged; existing spring transforms retained.
++Evidence: original ZIP integrity PASS; git diff --cached --check PASS; protected files diff --exit-code PASS. Gradle wrapper attempted :app:testDebugUnitTest :app:assembleDebug, exit 1 before compilation (Network is unreachable fetching Gradle 9.6.0). Added 3 JUnit tests, not executed locally. CI must establish compilation.
++Limitations: emergency not persisted across process death; not every legacy direct effect is gated; race between checks and Android dispatch and in-flight work after resume require further engineering. Queue/device timing, APK UI, real focus verification, CP07 orbital/personality full design, click/scroll, settings, whole UI rework and all functional tests remain pending. Untrusted overlay alpha cap retained. No TTS changes. Do not merge or release until CI and device QA.
