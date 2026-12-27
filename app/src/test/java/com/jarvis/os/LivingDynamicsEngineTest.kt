@@ -4,6 +4,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LivingDynamicsEngineTest {
+    @Test fun parallelOrbitBoundsAndMassAreStable() {
+        val engine = LivingDynamicsEngine()
+        assertTrue(engine.launch(1f, 0f))
+        repeat(170) { engine.step(1f / 120f) }
+        assertEquals(LivingDynamicsEngine.Phase.ORBIT, engine.snapshot().phase)
+        assertTrue(engine.launchParallel(0f, 1f))
+        assertTrue(engine.launchParallel(-1f, 0f))
+        assertFalse(engine.launchParallel(0f, -1f))
+        repeat(50) {
+            val frame = engine.step(1f / 120f)
+            assertEquals(3, frame.children.size)
+            assertTrue(frame.massError < 0.0001f)
+            assertTrue(frame.children.all { it.x.isFinite() && it.y.isFinite() })
+        }
+        engine.returnHome()
+        repeat(250) { engine.step(1f / 120f) }
+        assertEquals(LivingDynamicsEngine.Phase.IDLE, engine.snapshot().phase)
+        assertEquals(1f, engine.snapshot().parentRadius, 0.0001f)
+    }
+
     @Test fun completeCycleReturnsToIdle() {
         val engine = LivingDynamicsEngine()
         assertTrue(engine.launch(1.8f, -0.6f))
