@@ -28,6 +28,7 @@ class LivingDynamicsEngine(
         var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f,
         var area: Float, var neck: Float = 1f, var detached: Boolean = false
     )
+    init { require(fixedDt.isFinite() && fixedDt > 0f && fixedDt <= 0.1f) }
     private val bodies = mutableListOf<Body>()
     private var phase = Phase.IDLE
     private var elapsed = 0f
@@ -67,7 +68,7 @@ class LivingDynamicsEngine(
     }
 
     fun returnHome() {
-        if (bodies.isNotEmpty() && phase != Phase.IDLE) {
+        if (bodies.isNotEmpty() && phase !in setOf(Phase.IDLE, Phase.RETURN, Phase.MERGE, Phase.SETTLE)) {
             phase = Phase.RETURN
             elapsed = 0f
         }
@@ -112,18 +113,19 @@ class LivingDynamicsEngine(
             Phase.IDLE -> 1f
         }
         val t = (elapsed / duration).coerceIn(0f, 1f)
+        val eased = t * t * (3f - 2f * t)
         when (phase) {
             Phase.ACCUMULATE -> { b.x = 0f; b.y = 0f; b.neck = 1f }
             Phase.PROTRUDE, Phase.STRETCH, Phase.NECK_THINNING -> {
                 val distance = when (phase) {
-                    Phase.PROTRUDE -> 0.45f * t
-                    Phase.STRETCH -> 0.45f + 0.55f * t
-                    else -> 1f + 0.18f * t
+                    Phase.PROTRUDE -> 0.45f * eased
+                    Phase.STRETCH -> 0.45f + 0.55f * eased
+                    else -> 1f + 0.18f * eased
                 }
                 val angle = atan2(targetY, targetX)
                 b.x = cos(angle) * distance
                 b.y = sin(angle) * distance
-                b.neck = if (phase == Phase.NECK_THINNING) (1f - t).coerceAtLeast(0.015f) else 1f
+                b.neck = if (phase == Phase.NECK_THINNING) (1f - eased).coerceAtLeast(0.015f) else 1f
             }
             Phase.PINCH_OFF -> {
                 b.detached = true
@@ -167,9 +169,9 @@ class LivingDynamicsEngine(
             Phase.RETURN -> bodies.forEach { spring(it, 0f, 0f, dt, 23f, 9.2f) }
             Phase.MERGE -> bodies.forEach {
                 spring(it, 0f, 0f, dt, 32f, 12f)
-                it.neck = t
+                it.neck = eased
                 it.detached = false
-                it.area = childArea * (1f - t)
+                it.area = childArea * (1f - eased)
             }
             Phase.SETTLE -> bodies.forEach { it.x *= 0.84f; it.y *= 0.84f }
             Phase.IDLE -> Unit
