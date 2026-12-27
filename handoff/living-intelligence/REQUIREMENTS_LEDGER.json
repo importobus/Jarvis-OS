@@ -6,7 +6,7 @@
       "acceptance": "source and reference manifest, protected files",
       "deps": [],
       "state": "implemented",
-      "evidence": "GitHub head 8347174; audited router, commerce, notification service, inbox, updater; CP07 shader and prototype inspected; visual parity unverified",
+      "evidence": "GitHub head 8347174; audited router, commerce, notification service, inbox, updater; CP07 shader and prototype inspected; visual parity unverified; original fragment, vertex and GeminiLiveClient byte-identical in commit 009c2adc.",
       "note": ""
     },
     "B": {
@@ -16,7 +16,7 @@
         "A"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "C": {
@@ -26,7 +26,7 @@
         "A"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "D": {
@@ -36,7 +36,7 @@
         "C"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "E": {
@@ -46,7 +46,7 @@
         "C"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "F": {
@@ -56,7 +56,7 @@
         "A"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.; EGL/Mesa real render: original equals additive without eyes, 272 changed pixels with eyes, alpha unchanged.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "G": {
@@ -66,8 +66,8 @@
         "F"
       ],
       "state": "implemented",
-      "evidence": "",
-      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending; social expression and touch gaze additive follow-up, new CI pending."
     },
     "H": {
       "requirement": "Dynamic island 16",
@@ -77,8 +77,8 @@
         "F"
       ],
       "state": "implemented",
-      "evidence": "",
-      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending; bounded notification queue and delayed privacy recheck additive follow-up."
     },
     "I": {
       "requirement": "Execution safety and privacy 21-22,25-26",
@@ -87,7 +87,7 @@
         "A"
       ],
       "state": "implemented",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
     },
     "J": {
@@ -104,7 +104,7 @@
         "I"
       ],
       "state": "pending",
-      "evidence": "",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
       "note": ""
     }
   },

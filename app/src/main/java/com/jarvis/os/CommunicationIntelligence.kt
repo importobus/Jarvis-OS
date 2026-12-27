@@ -16,7 +16,7 @@ object CommunicationIntelligence {
         DEFAULT("افتراضي", 0), PARTNER("الزوج / الزوجة", 35), FAMILY("العائلة", 30),
         FRIEND("صديق", 12), CUSTOMER("عميل", 15), SUPPLIER("مورد", 12), MUTED("صامت", -100)
     }
-    data class Decision(val kind: Kind, val score: Int, val urgent: Boolean, val reason: String) {
+    data class Decision(val kind: Kind, val score: Int, val urgent: Boolean, val reason: String, val relationship: Relationship = Relationship.DEFAULT) {
         val lead: Boolean get() = kind in setOf(Kind.PRICE, Kind.AVAILABILITY, Kind.SHIPPING, Kind.IMPORT, Kind.PURCHASE)
         val silent: Boolean get() = score < 25
         val legacyTag: String? get() = when(kind) {
@@ -25,6 +25,16 @@ object CommunicationIntelligence {
             Kind.IMPORT -> "B2B_IMPORTO"
             Kind.SHIPPING, Kind.PURCHASE -> "ORDER_SHIPPING"
             else -> null
+        }
+    }
+    fun presentation(d: Decision): com.jarvis.os.ui.cp07.Cp07SocialExpression {
+        return when {
+            d.kind == Kind.SECURITY -> com.jarvis.os.ui.cp07.Cp07SocialExpression.ATTENTIVE
+            d.urgent -> com.jarvis.os.ui.cp07.Cp07SocialExpression.URGENT
+            d.kind == Kind.COMPLAINT -> com.jarvis.os.ui.cp07.Cp07SocialExpression.CONCERNED
+            d.relationship in setOf(Relationship.PARTNER, Relationship.FAMILY, Relationship.FRIEND) -> com.jarvis.os.ui.cp07.Cp07SocialExpression.WARM
+            d.lead || d.relationship == Relationship.CUSTOMER || d.relationship == Relationship.SUPPLIER -> com.jarvis.os.ui.cp07.Cp07SocialExpression.ATTENTIVE
+            else -> com.jarvis.os.ui.cp07.Cp07SocialExpression.NEUTRAL
         }
     }
     private fun norm(s: String): String = Normalizer.normalize(s.take(4096), Normalizer.Form.NFKC)
@@ -69,6 +79,6 @@ object CommunicationIntelligence {
         // Ads cannot become buying requests through relationship or a product keyword.
         val score = if (relation == Relationship.MUTED) 0 else if(kind == Kind.ADVERTISEMENT) base
             else (base + relation.priority + if(urgent) 35 else 0).coerceIn(0,100)
-        return Decision(kind, score, urgent, if(corrected != null && !security) "user correction" else "local rules")
+        return Decision(kind, score, urgent, if(corrected != null && !security) "user correction" else "local rules", relation)
     }
 }

@@ -32,6 +32,7 @@ import com.jarvis.os.ui.cp07.Cp07FpsTier
 import com.jarvis.os.ui.cp07.Cp07LiquidCoreView
 import com.jarvis.os.ui.cp07.Cp07MorphGlyph
 import com.jarvis.os.ui.cp07.Cp07SystemState
+import com.jarvis.os.ui.cp07.Cp07SocialExpression
 import java.lang.ref.WeakReference
 import java.util.ArrayDeque
 import kotlin.math.abs
@@ -223,7 +224,9 @@ object JarvisDynamicIslandOverlay {
         val expandImmediately: Boolean = false,
         val progressPct: Int? = null,
         val customAccentColor: Int? = null,
-        val customActionLabel: String? = null
+        val customActionLabel: String? = null,
+        val socialExpression: Cp07SocialExpression = Cp07SocialExpression.NEUTRAL,
+        val createdAtMs: Long = android.os.SystemClock.elapsedRealtime()
     )
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -250,6 +253,8 @@ object JarvisDynamicIslandOverlay {
     @Volatile private var currentPendingIntent: PendingIntent? = null
     @Volatile private var currentTargetPackageName: String? = null
     @Volatile private var currentCustomAccentColor: Int? = null
+    @Volatile private var currentSocialExpression = Cp07SocialExpression.NEUTRAL
+    @Volatile private var currentCreatedAtMs = 0L
     @Volatile private var currentCustomActionLabel: String? = null
 
     @Volatile private var wmRef: WindowManager? = null
@@ -344,7 +349,8 @@ object JarvisDynamicIslandOverlay {
         actionLabel: String,
         autoHideMs: Long = 6000L,
         pendingIntent: PendingIntent? = null,
-        onAction: (() -> Unit)? = null
+        onAction: (() -> Unit)? = null,
+        socialExpression: Cp07SocialExpression = Cp07SocialExpression.NEUTRAL
     ) {
         val item = IslandItem(
             state = IslandState.INCOMING_NOTIFICATION,
@@ -357,7 +363,8 @@ object JarvisDynamicIslandOverlay {
             autoHideOnCollapse = true,
             expandImmediately = true,
             customAccentColor = accentColor,
-            customActionLabel = actionLabel
+            customActionLabel = actionLabel,
+            socialExpression = socialExpression
         )
         enqueueOrShow(context, item)
     }
@@ -522,6 +529,13 @@ object JarvisDynamicIslandOverlay {
 
     // --- Internal State & Queue ---
 
+    private fun mayPresent(context: Context, item: IslandItem): Boolean {
+        if (!JarvisFeatureFlags.ensureLoaded(context).dynamicIslandMaster || OverlayCoordinator.isHibernated() || CallStateObserver.isInCall()) return false
+        if (item.state != IslandState.INCOMING_NOTIFICATION) return true
+        if (android.os.SystemClock.elapsedRealtime() - item.createdAtMs > 60_000L) return false
+        return (context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isDeviceLocked == false
+    }
+
     private fun enqueueOrShow(context: Context, item: IslandItem) {
         val appCtx = context.applicationContext
         appContextRef = appCtx
@@ -533,7 +547,9 @@ object JarvisDynamicIslandOverlay {
         }
 
         mainHandler.post {
-            if (visible && item.priority.rank < currentPriority.rank && currentState != IslandState.HIDDEN) {
+            if (!mayPresent(appCtx,item)) return@post
+            if (visible && currentState != IslandState.HIDDEN && (item.priority.rank < currentPriority.rank ||
+                    (item.state == IslandState.INCOMING_NOTIFICATION && currentState == IslandState.INCOMING_NOTIFICATION))) {
                 if (itemQueue.size >= 8) itemQueue.removeFirst()
                 itemQueue.addLast(item)
                 return@post
@@ -554,7 +570,9 @@ object JarvisDynamicIslandOverlay {
                         expandImmediately = false,
                         progressPct = currentProgressPct,
                         customAccentColor = currentCustomAccentColor,
-                        customActionLabel = currentCustomActionLabel
+                        customActionLabel = currentCustomActionLabel,
+                        socialExpression = currentSocialExpression,
+                        createdAtMs = currentCreatedAtMs
                     )
                 )
             }
@@ -580,6 +598,8 @@ object JarvisDynamicIslandOverlay {
             currentAutoCollapseMs = item.autoCollapseMs
             currentAutoHideOnCollapse = item.autoHideOnCollapse
             currentCustomAccentColor = item.customAccentColor
+            currentSocialExpression = item.socialExpression
+            currentCreatedAtMs = item.createdAtMs
             currentCustomActionLabel = item.customActionLabel
 
             if (visible && !hostChanged && rootView != null && rootView?.isAttachedToWindow == true) {
@@ -606,6 +626,8 @@ object JarvisDynamicIslandOverlay {
             currentAutoCollapseMs = item.autoCollapseMs
             currentAutoHideOnCollapse = item.autoHideOnCollapse
             currentCustomAccentColor = item.customAccentColor
+            currentSocialExpression = item.socialExpression
+            currentCreatedAtMs = item.createdAtMs
             currentCustomActionLabel = item.customActionLabel
 
             val accent = item.customAccentColor ?: stateAccentColor(item.state)
@@ -987,12 +1009,14 @@ object JarvisDynamicIslandOverlay {
 
     private fun dismissCurrentOrHide(context: Context) {
         cancelAutoCollapse()
-        val next = itemQueue.pollFirst()
-        if (next != null) {
-            showItemOnMain(context, next)
-        } else {
-            hideInternal()
+        while (itemQueue.isNotEmpty()) {
+            val next = itemQueue.pollFirst() ?: break
+            if (mayPresent(context,next)) {
+                showItemOnMain(context,next)
+                return
+            }
         }
+        hideInternal()
     }
 
     private fun setExpanded(context: Context, targetExpanded: Boolean) {
@@ -1264,6 +1288,8 @@ object JarvisDynamicIslandOverlay {
         currentPendingIntent = null
         currentTargetPackageName = null
         currentCustomAccentColor = null
+        currentSocialExpression = Cp07SocialExpression.NEUTRAL
+        currentCreatedAtMs = 0L
         currentCustomActionLabel = null
 
         val core = cp07CoreView
@@ -1399,6 +1425,7 @@ object JarvisDynamicIslandOverlay {
             isReducedMotionOrPowerSave = !canUseCp07Core(context),
             renderFpsCap = renderFpsCap
         )
+        core.setSocialExpression(if(currentState == IslandState.INCOMING_NOTIFICATION) currentSocialExpression else Cp07SocialExpression.NEUTRAL)
         core.setSystemState(mapped.systemState)
         core.triggerGlyph(mapped.morphGlyph)
         core.setOrbNormalizedPosition(0f, mapped.orbNormY)

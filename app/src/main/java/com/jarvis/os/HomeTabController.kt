@@ -414,7 +414,8 @@ class HomeTabController(
             backdropScrim = cp07Scrim,
             onOrbPullUpToVoice = openVoiceHud,
             onPillMorphChanged = { isOrb -> animateOrbBoxShape(isOrb) },
-            onDragVelocity = { vx, vy -> coreView.setInertialVelocity(vx, vy) }
+            onDragVelocity = { vx, vy -> coreView.setInertialVelocity(vx, vy) },
+            onTouchGaze = { x,y -> coreView.setTouchGaze(x,y) }
         )
 
         cp07CoreView = coreView

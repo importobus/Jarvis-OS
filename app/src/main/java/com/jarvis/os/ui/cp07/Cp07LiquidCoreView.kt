@@ -80,6 +80,16 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         requestRender()
     }
 
+    fun setSocialExpression(value: Cp07SocialExpression) {
+        _coreRenderer?.setSocialExpression(value)
+        requestRender()
+    }
+
+    fun setTouchGaze(x: Float, y: Float) {
+        _coreRenderer?.setTouchGaze(x,y)
+        requestRender()
+    }
+
     fun setSystemState(state: Cp07SystemState) {
         _coreRenderer?.setSystemState(state)
         requestRender()

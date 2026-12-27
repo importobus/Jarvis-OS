@@ -66,4 +66,18 @@ class LivingCommunicationTest {
         pose=engine.step(Cp07SystemState.THINKING,Float.NaN,Float.NaN,0f,.016f,1f,1f,2f)
         assertEquals(0f,pose.visibility,0f);assertTrue(pose.height.isFinite())
     }
+    @Test fun socialExpressionAndGazeStayScoped() {
+        val warm=CommunicationIntelligence.presentation(CommunicationIntelligence.assess("وينك؟",relation=CommunicationIntelligence.Relationship.PARTNER))
+        val urgent=CommunicationIntelligence.presentation(CommunicationIntelligence.assess("اتصل بي ضروري"))
+        val customer=CommunicationIntelligence.presentation(CommunicationIntelligence.assess("كم السعر؟",relation=CommunicationIntelligence.Relationship.CUSTOMER))
+        assertEquals(com.jarvis.os.ui.cp07.Cp07SocialExpression.WARM,warm)
+        assertEquals(com.jarvis.os.ui.cp07.Cp07SocialExpression.URGENT,urgent)
+        assertEquals(com.jarvis.os.ui.cp07.Cp07SocialExpression.ATTENTIVE,customer)
+        val eyes=Cp07EyeMotion()
+        var pose=Cp07EyeMotion.Pose()
+        repeat(60){pose=eyes.step(Cp07SystemState.IDLE,0f,0f,0f,.016f,1f,0f,0f,warm,1f,-1f)}
+        assertTrue(pose.height < .9f);assertTrue(pose.x > .1f);assertTrue(pose.y < 0f)
+        repeat(60){pose=eyes.step(Cp07SystemState.IDLE,0f,0f,0f,.016f,1f,0f,0f)}
+        assertEquals(0f,pose.x,.01f);assertEquals(1f,pose.height,.01f)
+    }
 }

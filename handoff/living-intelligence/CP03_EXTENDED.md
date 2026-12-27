@@ -8,3 +8,12 @@ Baseline: 8347174d03a318d813c4c13e597629c5c2138315 (471/471 prior CI). Scope: se
 - I: preserve Gemini Live and existing emergency/voice runtime; new update and notification guard changes only. No advanced TTS work.
 - J: new JVM regression tests; CI triggered after commit. Device QA and signed upgrade mandatory remaining.
 Source references SHA-256: CP12 4753048dca60987fdb9ac3981084c75fb519a2786bda912c108312c1ce536122; CP08 2c09731d385f8950dbf925591efb3eb6df2044a911e7af2a09e0f514d512cfb3.
+
+## Evidence from first implementation (009c2adc20e9843e9b4fd8f2fa02369bb0b2b973)
+- CI run 52153513467: successful compile and debug build; signed release skipped (no manual signed run). Artifact 17992514415 inspected: 478 tests, zero failures/errors/skips; 7 new communication/update/eyes tests. ZIP SHA256 bb1c55f1d2ae3e78f322a71dcdb5402b3d64fe4b8c839507823b80b420be38bb. Debug APK SHA256 24a67724cbcb5cc679cca1471f05b23238028593c8936e266e73671b15a68103.
+- Local reproducible EGL/Mesa shader test (`python handoff/living-intelligence/check_shader.py`): original and additive shader compile/link/render, eyes off pixel-identical, eyes on changed 272 pixels, alpha identical. Not a physical Android GPU test.
+
+## Additive follow-up
+- Map relationship/category/urgency to scoped warm, attentive, concerned or urgent eye poses, never to permissions. Preserve/reapply the expression in the existing notification queue, reset on hide/preemption. Bounded direct touch gaze on home orb, release returns to neutral; fade eyes during full pill blend to avoid text overlap. Important family and partner messages react differently from customer messages.
+- Same-priority incoming notifications use the existing bounded queue instead of immediately replacing each other; delayed messages expire after 60s and are rechecked against lockscreen, hibernation, call and master policy before showing. Other notification content stays in the original notification app/inbox.
+- Existing rectangular Android island layout, orbital droplet physics, production signing/install, full 34-section acceptance and real-device Android motion remain open. This patch does not claim full visual parity.

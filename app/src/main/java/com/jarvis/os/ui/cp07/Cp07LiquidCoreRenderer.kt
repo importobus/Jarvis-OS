@@ -88,6 +88,10 @@ class Cp07LiquidCoreRenderer(
     private var uEyePose = -1
     private var uEyeStyle = -1
     private val personality = Cp07EyeMotion()
+    @Volatile private var socialExpression = Cp07SocialExpression.NEUTRAL
+    @Volatile private var touchGaze = Pair(0f,0f)
+    fun setSocialExpression(value: Cp07SocialExpression) { socialExpression = value }
+    fun setTouchGaze(x: Float, y: Float) { touchGaze = Pair(x,y) }
 
     fun setContextMode(mode: Cp07ContextMode) {
         synchronized(lock) {
@@ -343,9 +347,10 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uHaloMult, (state.haloMult * haloScale).coerceIn(0.25f, 1.25f))
         GLES30.glUniform1f(uGlyphFlip, mode.glyphFlip)
         GLES30.glUniform1f(uProg, activeProg.coerceIn(0f, 1f))
-        val eyes = personality.step(state, rms, inertialX, inertialY, dt, t, morphVal, activeMorphType)
+        val gaze = touchGaze
+        val eyes = personality.step(state, rms, inertialX, inertialY, dt, t, morphVal, activeMorphType, socialExpression, gaze.first, gaze.second)
         GLES30.glUniform4f(uEyePose, eyes.width, eyes.height, eyes.x, eyes.y)
-        GLES30.glUniform4f(uEyeStyle, eyes.leftTilt, eyes.rightTilt, eyes.asymmetry, eyes.visibility)
+        GLES30.glUniform4f(uEyeStyle, eyes.leftTilt, eyes.rightTilt, eyes.asymmetry, eyes.visibility * (1f-blend))
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)

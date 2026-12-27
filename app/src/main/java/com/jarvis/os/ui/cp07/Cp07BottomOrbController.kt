@@ -29,7 +29,8 @@ class Cp07BottomOrbController(
     private val backdropScrim: View? = null,
     private val onOrbPullUpToVoice: (() -> Unit)? = null,
     private val onPillMorphChanged: ((isOrb: Boolean) -> Unit)? = null,
-    private val onDragVelocity: ((vx: Float, vy: Float) -> Unit)? = null
+    private val onDragVelocity: ((vx: Float, vy: Float) -> Unit)? = null,
+    private val onTouchGaze: ((x: Float, y: Float) -> Unit)? = null
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val density = orbContainer.resources.displayMetrics.density
@@ -92,6 +93,7 @@ class Cp07BottomOrbController(
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     activePointerId = ev.getPointerId(0)
+                    onTouchGaze?.invoke(ev.x / v.width.coerceAtLeast(1) * 2f - 1f, 1f - ev.y / v.height.coerceAtLeast(1)*2f)
                     downRawX = ev.rawX
                     downRawY = ev.rawY
                     longPressTriggered = false
@@ -108,6 +110,7 @@ class Cp07BottomOrbController(
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    onTouchGaze?.invoke(ev.x / v.width.coerceAtLeast(1) * 2f - 1f, 1f - ev.y / v.height.coerceAtLeast(1)*2f)
                     velocityTracker?.let { vt ->
                         val copy = MotionEvent.obtain(ev)
                         copy.setLocation(ev.rawX, ev.rawY)
@@ -147,6 +150,7 @@ class Cp07BottomOrbController(
                     velocityTracker = null
                     activePointerId = MotionEvent.INVALID_POINTER_ID
                     onDragVelocity?.invoke(0f, 0f)
+                    onTouchGaze?.invoke(0f,0f)
                     if (pulledOrb && !isCoreOpen) {
                         pulledOrb = false
                         onPillMorphChanged?.invoke(false)
@@ -170,6 +174,7 @@ class Cp07BottomOrbController(
                     }
                     velocityTracker = null
                     onDragVelocity?.invoke(0f, 0f)
+                    onTouchGaze?.invoke(0f,0f)
                     if (longPressTriggered) {
                         activePointerId = MotionEvent.INVALID_POINTER_ID
                         if (pulledOrb && !isCoreOpen) {

@@ -333,7 +333,8 @@ object AppAwareIslandRouter {
             actionLabel = capsule.actionLabel,
             autoHideMs = capsule.autoHideMs,
             pendingIntent = pendingIntent,
-            onAction = onAction
+            onAction = onAction,
+            socialExpression = CommunicationIntelligence.presentation(decision)
         )
     }
 }
