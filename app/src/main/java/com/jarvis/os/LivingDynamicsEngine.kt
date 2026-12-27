@@ -26,7 +26,8 @@ class LivingDynamicsEngine(
     )
     private data class Body(
         var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f,
-        var area: Float, var neck: Float = 1f, var detached: Boolean = false
+        var area: Float, var neck: Float = 1f, var detached: Boolean = false,
+        var birth: Float = 1f, var heading: Float = 0f, var mergeArea: Float = 0f
     )
     init { require(fixedDt.isFinite() && fixedDt > 0f && fixedDt <= 0.1f) }
     private val bodies = mutableListOf<Body>()
@@ -59,10 +60,9 @@ class LivingDynamicsEngine(
             !x.isFinite() || !y.isFinite()) return false
         val index = bodies.size
         val angle = atan2(y, x) + index * 0.65f
-        val radius = 0.88f + index * 0.12f
         bodies += Body(
-            x = cos(angle) * radius, y = sin(angle) * radius,
-            area = childArea, neck = 0f, detached = true
+            x = 0f, y = 0f,
+            area = 0f, neck = 1f, detached = false, birth = 0f, heading = angle
         )
         return true
     }
@@ -139,7 +139,17 @@ class LivingDynamicsEngine(
                 val centerX = targetX * 0.42f
                 val centerY = targetY * 0.42f
                 bodies.forEachIndexed { index, body ->
-                    val angle = orbitElapsed * omega + index * (2f * PI.toFloat() / bodies.size)
+                    if (body.birth < 1f) {
+                        body.birth = (body.birth + dt / 0.65f).coerceAtMost(1f)
+                        val q = body.birth * body.birth * (3f - 2f * body.birth)
+                        body.area = childArea * q
+                        body.neck = 1f - q
+                        body.x = cos(body.heading) * 1.25f * q
+                        body.y = sin(body.heading) * 1.25f * q
+                        body.detached = body.birth >= 1f
+                        return@forEachIndexed
+                    }
+                    val angle = orbitElapsed * omega + index * (2f * PI.toFloat() / maxChildren)
                     val desiredX = centerX + (0.75f + index * 0.08f) * cos(angle)
                     val desiredY = centerY + (0.48f + index * 0.08f) * sin(angle)
                     spring(body, desiredX, desiredY, dt, 13f, 6.5f)
@@ -149,6 +159,7 @@ class LivingDynamicsEngine(
                     for (j in i + 1 until bodies.size) {
                         val a = bodies[i]
                         val b2 = bodies[j]
+                        if (!a.detached || !b2.detached) continue
                         val dx = b2.x - a.x
                         val dy = b2.y - a.y
                         val distance = sqrt(dx * dx + dy * dy)
@@ -171,7 +182,7 @@ class LivingDynamicsEngine(
                 spring(it, 0f, 0f, dt, 32f, 12f)
                 it.neck = eased
                 it.detached = false
-                it.area = childArea * (1f - eased)
+                it.area = it.mergeArea * (1f - eased)
             }
             Phase.SETTLE -> bodies.forEach { it.x *= 0.84f; it.y *= 0.84f }
             Phase.IDLE -> Unit
@@ -190,6 +201,7 @@ class LivingDynamicsEngine(
                 Phase.MERGE -> Phase.SETTLE
                 Phase.SETTLE -> Phase.IDLE
             }
+            if (phase == Phase.MERGE) bodies.forEach { it.mergeArea = it.area }
             if (phase == Phase.IDLE) bodies.clear()
         }
     }
