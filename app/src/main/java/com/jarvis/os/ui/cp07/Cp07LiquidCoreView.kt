@@ -67,6 +67,12 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         return launched
     }
 
+    fun launchParallelLivingChild(x: Float, y: Float): Boolean {
+        val launched = _coreRenderer?.launchParallelLivingChild(x, y) ?: false
+        if (launched) requestRender()
+        return launched
+    }
+
     fun recallLivingChild() {
         _coreRenderer?.recallLivingChild()
         requestRender()
