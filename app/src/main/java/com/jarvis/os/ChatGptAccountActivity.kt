@@ -4,9 +4,13 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import com.jarvis.os.ai.ChatGptModelCatalog
+import com.jarvis.os.ai.ChatGptResponsesClient
+import com.jarvis.os.ai.ChatGptTokenRefresh
 import com.jarvis.os.ai.ChatGptRevocation
 import com.jarvis.os.ai.ChatGptSecureStore
 import com.jarvis.os.ai.ChatGptSignInCoordinator
@@ -19,6 +23,8 @@ class ChatGptAccountActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var connect: Button
     private lateinit var disconnect: Button
+    private lateinit var test: Button
+    private lateinit var prompt: EditText
     private val coordinator by lazy { ChatGptSignInCoordinator(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +71,17 @@ class ChatGptAccountActivity : AppCompatActivity() {
         root.addView(status, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(connect, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(disconnect, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        prompt = EditText(this).apply {
+            hint = "Optional test prompt"
+            setSingleLine(false)
+            setText("Reply with a short greeting.")
+        }
+        test = Button(this).apply {
+            text = "Test ChatGPT connection (uses plan allowance)"
+            setOnClickListener { testConnection() }
+        }
+        root.addView(prompt, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(test, LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(root)
         render()
     }
@@ -78,6 +95,41 @@ class ChatGptAccountActivity : AppCompatActivity() {
         }
         connect.isEnabled = true
         disconnect.isEnabled = profile != null
+        test.isEnabled = profile?.canUsePlan == true
+    }
+
+    private fun testConnection() {
+        val input = prompt.text.toString().trim()
+        if (input.isBlank()) {
+            status.text = "Enter a test prompt first."
+            return
+        }
+        test.isEnabled = false
+        status.text = "Discovering available ChatGPT models…"
+        Thread {
+            val result = runCatching {
+                runBlocking {
+                    val store = ChatGptSecureStore(applicationContext)
+                    val profile = ChatGptTokenRefresh(store).validProfile()
+                        ?: error("Sign in again")
+                    check(profile.canUsePlan) { "Plan usage not granted" }
+                    val models = ChatGptModelCatalog().list(profile.accessToken, profile.scopes)
+                    val model = models.firstOrNull { it.id.startsWith("gpt-") }
+                        ?: error("No compatible model found")
+                    ChatGptResponsesClient().respond(
+                        profile.accessToken, profile.scopes, model.id, input
+                    )
+                }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                render()
+                status.text = result.fold(
+                    onSuccess = { "ChatGPT response:\n" + it.take(1500) },
+                    onFailure = { "Test failed. Check account permission and network." }
+                )
+            }
+        }.start()
     }
 
     private fun beginSignIn() {
