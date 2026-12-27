@@ -17,3 +17,6 @@ Source references SHA-256: CP12 4753048dca60987fdb9ac3981084c75fb519a2786bda912c
 - Map relationship/category/urgency to scoped warm, attentive, concerned or urgent eye poses, never to permissions. Preserve/reapply the expression in the existing notification queue, reset on hide/preemption. Bounded direct touch gaze on home orb, release returns to neutral; fade eyes during full pill blend to avoid text overlap. Important family and partner messages react differently from customer messages.
 - Same-priority incoming notifications use the existing bounded queue instead of immediately replacing each other; delayed messages expire after 60s and are rechecked against lockscreen, hibernation, call and master policy before showing. Other notification content stays in the original notification app/inbox.
 - Existing rectangular Android island layout, orbital droplet physics, production signing/install, full 34-section acceptance and real-device Android motion remain open. This patch does not claim full visual parity.
+
+## CI compatibility correction
+- Run 52154325154 failed during Kotlin compilation at ClipboardPulseObserver.kt:121 (trailing callback bound to newly appended social expression parameter). No APK/test artifact was produced. Restored trailing callback as the final argument, preserving all six existing call sites; next CI must verify.

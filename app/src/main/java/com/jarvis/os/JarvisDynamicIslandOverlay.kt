@@ -349,8 +349,8 @@ object JarvisDynamicIslandOverlay {
         actionLabel: String,
         autoHideMs: Long = 6000L,
         pendingIntent: PendingIntent? = null,
-        onAction: (() -> Unit)? = null,
-        socialExpression: Cp07SocialExpression = Cp07SocialExpression.NEUTRAL
+        socialExpression: Cp07SocialExpression = Cp07SocialExpression.NEUTRAL,
+        onAction: (() -> Unit)? = null
     ) {
         val item = IslandItem(
             state = IslandState.INCOMING_NOTIFICATION,
