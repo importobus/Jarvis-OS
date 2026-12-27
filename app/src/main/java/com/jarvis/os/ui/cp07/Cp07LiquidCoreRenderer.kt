@@ -339,27 +339,27 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uPRad, pRadScale)
         GLES30.glUniform2f(uPillSize, islandW, islandH)
         GLES30.glUniform1f(uPillBlend, blend)
-        GLES30.glUniform2f(uCPos, px, py)
-        GLES30.glUniform1f(uCRad, 0f)
-        GLES30.glUniform1f(uCAng, 0f)
-        GLES30.glUniform1f(uCStr, 0f)
+        val livingFrame = synchronized(lock) {
+            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+        }
+        val daughter = livingFrame.children.firstOrNull()
+        val daughterScale = pRadScale
+        GLES30.glUniform2f(uCPos,
+            px + (daughter?.x ?: 0f) * daughterScale,
+            py + (daughter?.y ?: 0f) * daughterScale)
+        GLES30.glUniform1f(uCRad, (daughter?.radius ?: 0f) * daughterScale)
+        GLES30.glUniform1f(uCAng, if (daughter == null) 0f else kotlin.math.atan2(daughter.vy, daughter.vx))
+        GLES30.glUniform1f(uCStr, 1f)
         GLES30.glUniform1f(uAxis, t * 0.42f)
         GLES30.glUniform3f(uHarm, harm.h1, harm.h2, harm.h3)
         GLES30.glUniform2f(uInertial, inertialX, inertialY)
         GLES30.glUniform3f(uRipple, ripple.amp, ripple.phase, t * 0.35f)
-        val living = synchronized(lock) {
-            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
-        }
-        val child = living.children.firstOrNull()
-        // The original CP07 fragment shader already implements neck and
-        // satellite SDF uniforms; use those instead of a second rendering layer.
-        val childScale = if (child != null) pRadScale else 0f
-        GLES30.glUniform1f(uNeck, child?.neck?.times(0.14f) ?: 0.001f)
-        GLES30.glUniform2f(uP1, px, py)
-        GLES30.glUniform2f(uP2,
-            px + (child?.x ?: 0f) * childScale,
-            py + (child?.y ?: 0f) * childScale)
-        GLES30.glUniform1f(uPR, (child?.radius ?: 0f) * childScale)
+        // u_pR is a subtraction/cutout radius in cp07_frag.glsl,
+        // not the daughter radius. Daughter geometry uses u_cPos/u_cRad.
+        GLES30.glUniform1f(uNeck, daughter?.neck?.times(0.14f) ?: 0.001f)
+        GLES30.glUniform2f(uP1, 0f, 0f)
+        GLES30.glUniform2f(uP2, 0f, 0f)
+        GLES30.glUniform1f(uPR, 0f)
         GLES30.glUniform2f(uSaddle, px, py)
         GLES30.glUniform2f(uNuc, nucX, nucY)
         GLES30.glUniform2f(uTarget, px, py)
