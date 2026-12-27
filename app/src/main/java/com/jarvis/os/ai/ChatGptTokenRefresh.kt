@@ -44,8 +44,11 @@ class ChatGptTokenRefresh(
                     val obj = JSONObject(response.body?.string() ?: throw IOException("Empty refresh response"))
                     val access = obj.optString("access_token").takeIf { it.isNotBlank() }
                         ?: throw IOException("Missing refreshed access token")
+                    // Never silently restore old permissions when the server omits
+                    // the refreshed scope claim: fail closed for plan inference.
                     val scopes = obj.optString("scope").takeIf { it.isNotBlank() }
-                        ?.split(' ')?.toSet() ?: existing.scopes
+                        ?.split(' ')?.filter { it.isNotBlank() }?.toSet()
+                        ?: emptySet()
                     val renewed = existing.copy(
                         accessToken = access,
                         refreshToken = obj.optString("refresh_token").takeIf { it.isNotBlank() } ?: refresh,
