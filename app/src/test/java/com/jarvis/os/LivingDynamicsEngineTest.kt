@@ -4,6 +4,26 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LivingDynamicsEngineTest {
+    @Test fun parallelBirthGrowsWithoutMassJumpAndCanRecallEarly() {
+        val engine = LivingDynamicsEngine()
+        assertTrue(engine.launch(1f, 0f))
+        repeat(170) { engine.step(1f / 120f) }
+        val before = engine.snapshot().parentRadius
+        assertTrue(engine.launchParallel(0f, 1f))
+        assertEquals(before, engine.snapshot().parentRadius, 0.0001f)
+        assertEquals(0f, engine.snapshot().children[1].radius, 0.0001f)
+        repeat(20) { engine.step(1f / 120f) }
+        val growing = engine.snapshot().children[1]
+        assertTrue(growing.radius > 0f && growing.radius < 0.3083f)
+        assertFalse(growing.detached)
+        engine.returnHome()
+        repeat(250) {
+            assertTrue(engine.step(1f / 120f).massError < 0.0001f)
+        }
+        assertEquals(LivingDynamicsEngine.Phase.IDLE, engine.snapshot().phase)
+        assertEquals(1f, engine.snapshot().parentRadius, 0.0001f)
+    }
+
     @Test fun repeatedRecallCannotPreventSettling() {
         val engine = LivingDynamicsEngine()
         assertTrue(engine.launch(1f, 0f))
