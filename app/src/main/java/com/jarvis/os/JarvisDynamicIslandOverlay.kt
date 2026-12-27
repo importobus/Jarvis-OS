@@ -264,6 +264,7 @@ object JarvisDynamicIslandOverlay {
     @Volatile private var subtitleTv: TextView? = null
     @Volatile private var dotView: View? = null
     @Volatile private var cp07CoreView: Cp07LiquidCoreView? = null
+    private var livingTaskVisualActive = false
     // Tracks the last painted island geometry, not the incoming event state.
     // Prevents spurious liquid click pulses during high-frequency progress/RMS updates.
     private var lastRenderedExpanded: Boolean? = null
@@ -1308,6 +1309,7 @@ object JarvisDynamicIslandOverlay {
 
         val core = cp07CoreView
         cp07CoreView = null
+        livingTaskVisualActive = false
         lastRenderedExpanded = null
         lastAudioRms = 0f
         try {
@@ -1446,6 +1448,20 @@ object JarvisDynamicIslandOverlay {
         core.setOrbNormalizedPosition(0f, mapped.orbNormY)
         core.setTaskProgress(mapped.progress)
         core.setAudioRms(lastAudioRms)
+        val blocked = EmergencyLatch.isStopped() || organism.screenOffHibernated ||
+            organism.callYieldActive || organism.thermalWarning ||
+            mapped.fpsTier == Cp07FpsTier.STATIC_SLEEP_0 || !canUseCp07Core(context)
+        val taskActive = organism.localTaskActive || currentState == IslandState.ACTIVE_TASK ||
+            currentState == IslandState.CAMPAIGN_PROGRESS
+        if (blocked) {
+            core.stopLivingDynamics()
+            livingTaskVisualActive = false
+        } else if (taskActive && !livingTaskVisualActive) {
+            livingTaskVisualActive = core.launchLivingChild(1.25f, -0.42f)
+        } else if (!taskActive && livingTaskVisualActive) {
+            core.recallLivingChild()
+            livingTaskVisualActive = false
+        }
         core.updatePowerTier(mapped.fpsTier)
     }
 
