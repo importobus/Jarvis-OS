@@ -18,14 +18,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Extract exact verified source and validate digest
         run: |
           echo "cbd32b32c32a3db61bdd90f22cc418af06622ebe499093849985e760157ada57  jarvis-r21-living-interface.zip" | sha256sum -c -
           unzip -tq jarvis-r21-living-interface.zip
           unzip -q jarvis-r21-living-interface.zip -d _build_src
       - name: Install SDK
-        run: sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0'
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install 'platforms;android-36' 'build-tools;36.0.0'
       - name: Compile and test
         working-directory: _build_src
         run: |
