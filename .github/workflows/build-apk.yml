@@ -72,8 +72,12 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          CERT_OUT=$("$APKSIGNER" verify --print-certs _build_src/app/build/outputs/apk/release/app-release.apk)
+          CERT_OUT=$("$APKSIGNER" verify --verbose --print-certs _build_src/app/build/outputs/apk/release/app-release.apk)
           echo "$CERT_OUT"
+          if [ -z "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::EXPECTED_CERT_SHA256 must be configured to prevent signing key drift."
+            exit 1
+          fi
           ACTUAL_SHA256=$(echo "$CERT_OUT" | grep -m1 "certificate SHA-256 digest:" | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
           echo "Actual SHA-256: $ACTUAL_SHA256"
           if [ -n "$EXPECTED_CERT_SHA256" ]; then
@@ -84,6 +88,14 @@ jobs:
             fi
             echo "Certificate SHA-256 verified OK."
           fi
+
+      - name: Validate APK package and capture integrity evidence
+        run: |
+          APK=_build_src/app/build/outputs/apk/release/app-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
+          unzip -t "$APK" | tail -n 1
+          sha256sum "$APK"
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
