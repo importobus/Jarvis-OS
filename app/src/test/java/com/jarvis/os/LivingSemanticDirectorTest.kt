@@ -4,6 +4,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LivingSemanticDirectorTest {
+    @Test fun parallelTaskTransitionAddsOneOrbitalBody() {
+        val director = LivingSemanticDirector()
+        director.accept(LivingSemanticDirector.Intent.EXECUTING)
+        repeat(170) { director.tick(1f / 120f) }
+        assertEquals(1, director.tick(0f).frame.children.size)
+        director.accept(LivingSemanticDirector.Intent.PARALLEL_TASKS, -1f, 0.5f)
+        assertEquals(2, director.tick(0f).frame.children.size)
+        director.accept(LivingSemanticDirector.Intent.COMPLETED)
+        assertEquals(LivingDynamicsEngine.Phase.RETURN, director.tick(0f).frame.phase)
+    }
+
     @Test fun executionDrivesOrganismAndCompletionReturnsIt() {
         val director = LivingSemanticDirector()
         director.accept(LivingSemanticDirector.Intent.EXECUTING)
