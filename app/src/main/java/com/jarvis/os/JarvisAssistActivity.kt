@@ -34,6 +34,7 @@ import com.jarvis.os.ui.cp07.Cp07ContextMode
 import com.jarvis.os.ui.cp07.Cp07FpsTier
 import com.jarvis.os.ui.cp07.Cp07LiquidCoreView
 import com.jarvis.os.ui.cp07.Cp07SystemState
+import com.jarvis.os.ui.cp07.Cp07SocialExpression
 import java.io.File
 import java.util.concurrent.Executors
 
@@ -409,6 +410,12 @@ class JarvisAssistActivity : AppCompatActivity() {
             AiVoiceOrbView.OrbState.IDLE -> Cp07SystemState.IDLE
         }
         core.coreRendererOrNull()?.setSystemState(cpState)
+        core.setSocialExpression(when (state) {
+            AiVoiceOrbView.OrbState.LISTENING -> Cp07SocialExpression.ATTENTIVE
+            AiVoiceOrbView.OrbState.THINKING -> Cp07SocialExpression.ATTENTIVE
+            AiVoiceOrbView.OrbState.LIVE, AiVoiceOrbView.OrbState.SPEAKING -> Cp07SocialExpression.WARM
+            AiVoiceOrbView.OrbState.IDLE -> Cp07SocialExpression.NEUTRAL
+        })
         // Visual response to real voice events; the living organism never
         // initiates a task or bypasses the existing approval flow.
         if (state != previousLivingVoiceState) {
