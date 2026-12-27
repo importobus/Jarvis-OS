@@ -1,6 +1,7 @@
 package com.jarvis.os.ui.cp07
 
 import android.content.Context
+import com.jarvis.os.LivingDynamicsEngine
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import androidx.annotation.RawRes
@@ -22,6 +23,23 @@ class Cp07LiquidCoreRenderer(
 ) : GLSurfaceView.Renderer {
 
     private val lock = Any()
+    private val livingDynamics = LivingDynamicsEngine()
+    @Volatile private var livingActive = false
+
+    /** User-directed detached organism; all simulation runs on GL frame thread. */
+    fun launchLivingChild(x: Float, y: Float): Boolean = synchronized(lock) {
+        val launched = livingDynamics.launch(x, y)
+        if (launched) livingActive = true
+        launched
+    }
+
+    fun recallLivingChild() = synchronized(lock) { livingDynamics.returnHome() }
+
+    fun stopLivingDynamics() = synchronized(lock) {
+        livingDynamics.emergencyStop()
+        livingActive = false
+    }
+
 
     // Mutable simulation state updated from UI/Bus thread and consumed on GL thread
     private var contextMode = Cp07ContextMode.IN_APP
@@ -329,11 +347,20 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform3f(uHarm, harm.h1, harm.h2, harm.h3)
         GLES30.glUniform2f(uInertial, inertialX, inertialY)
         GLES30.glUniform3f(uRipple, ripple.amp, ripple.phase, t * 0.35f)
-        GLES30.glUniform1f(uNeck, 0.001f)
-        GLES30.glUniform2f(uP1, 0f, 0f)
-        GLES30.glUniform2f(uP2, 0f, 0f)
-        GLES30.glUniform1f(uPR, 0f)
-        GLES30.glUniform2f(uSaddle, 0f, 0f)
+        val living = synchronized(lock) {
+            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+        }
+        val child = living.children.firstOrNull()
+        // The original CP07 fragment shader already implements neck and
+        // satellite SDF uniforms; use those instead of a second rendering layer.
+        val childScale = if (child != null) pRadScale else 0f
+        GLES30.glUniform1f(uNeck, child?.neck?.times(0.14f) ?: 0.001f)
+        GLES30.glUniform2f(uP1, px, py)
+        GLES30.glUniform2f(uP2,
+            px + (child?.x ?: 0f) * childScale,
+            py + (child?.y ?: 0f) * childScale)
+        GLES30.glUniform1f(uPR, (child?.radius ?: 0f) * childScale)
+        GLES30.glUniform2f(uSaddle, px, py)
         GLES30.glUniform2f(uNuc, nucX, nucY)
         GLES30.glUniform2f(uTarget, px, py)
         GLES30.glUniform1f(uTargetPres, 0f)
