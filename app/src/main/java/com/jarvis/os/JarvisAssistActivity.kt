@@ -385,6 +385,28 @@ class JarvisAssistActivity : AppCompatActivity() {
             cp07VoiceCore?.visibility = View.VISIBLE
             orbAssist?.visibility = View.GONE
             cp07VoiceCore?.initialize(R.raw.cp07_vert, R.raw.cp07_frag)
+            // Optional long-press vector: visual-only launch/parallel satellite.
+            // Existing microphone, transcript and approval controls are untouched.
+            cp07VoiceCore?.apply {
+                isClickable = true
+                isLongClickable = true
+                var touchX = 1.1f
+                var touchY = -0.35f
+                setOnTouchListener { view, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        val radius = (kotlin.math.min(view.width, view.height) * 0.5f).coerceAtLeast(1f)
+                        touchX = ((event.x - view.width * 0.5f) / radius * 2f).coerceIn(-3f, 3f)
+                        touchY = ((view.height * 0.5f - event.y) / radius * 2f).coerceIn(-3f, 3f)
+                    }
+                    false
+                }
+                setOnLongClickListener {
+                    if (!launchLivingChild(touchX, touchY)) {
+                        launchParallelLivingChild(touchX, touchY)
+                    }
+                    true
+                }
+            }
             // IN_APP sets pillBlend = 0f and centers hero orb at (0f, 0f)
             cp07VoiceCore?.coreRendererOrNull()?.apply {
                 setContextMode(Cp07ContextMode.IN_APP)
