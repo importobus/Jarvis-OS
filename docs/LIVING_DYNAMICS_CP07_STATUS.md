@@ -45,3 +45,10 @@ Build, unit tests, device GPU tests, emergency-stop wiring, no regression in Gem
 3. Refine shader neck thinning and multi-body merging; validate orbital collision separation on device.
 4. Upgrade shader with smooth neck constriction and child separation without cutout artifacts.
 5. Integrate power governor, reduced-motion and emergency stop.
+
+## Verification and hardening checkpoint (2026-12-28)
+- Renderer now automatically stops fixed-step simulation when the organism reaches IDLE.
+- Semantic director accepts repeated parallel task-start events through bounded `onParallelTaskStarted`; approval and emergency states reject new satellites.
+- New JVM regression test covers three-body capacity, approval, emergency stop and task-event repetition.
+- Android GitHub Actions workflow runs `:app:testDebugUnitTest :app:assembleDebug` on branch push. Earlier run 52177442505 was cancelled by subsequent pushes (concurrency policy); consult the newest run for authoritative status.
+- Device-level GLES compilation, FPS, touch accessibility, voice/Gemini Live behavior and actual APK installation are **not verified** here.
