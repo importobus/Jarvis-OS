@@ -23,3 +23,6 @@ Source references SHA-256: CP12 4753048dca60987fdb9ac3981084c75fb519a2786bda912c
 
 ## Communication edge-case hardening
 - Distinguish customer discount questions from marketing; redact security titles/bodies across WhatsApp Business, personal, Instagram, generic messages and SMS; preserve explicit OTP copy. Use length-prefixed SHA-256 for dedup (legacy Int retained only as presentation identifier). Added three targeted regression tests. This does not identify all bank/financial content or provide a calibrated classifier.
+
+## Latest CI verification
+Run [52155279136](https://github.com/importobus/Jarvis-OS/actions/runs/52155279136) verified 3228ffc: 482/482 tests, debug APK built. See [CI_EVIDENCE.md](CI_EVIDENCE.md) for inspected artifact and checksums. Release job skipped; no device proof.
