@@ -13,6 +13,8 @@
       uniform float u_cRad;
       uniform float u_cAng;
       uniform float u_cStr;
+      uniform vec4 u_child2; // xy position, z radius, w smooth-union neck
+      uniform vec4 u_child3;
       uniform float u_axis;
       uniform vec3  u_harm;
       uniform vec2  u_inertial;
@@ -171,6 +173,14 @@
         }
 
         float d = smin(dP, dC, max(0.001, u_neck));
+        if (u_child2.z > 0.002) {
+          float d2 = length(p - u_child2.xy) - u_child2.z;
+          d = smin(d, d2, max(0.001, u_child2.w));
+        }
+        if (u_child3.z > 0.002) {
+          float d3 = length(p - u_child3.xy) - u_child3.z;
+          d = smin(d, d3, max(0.001, u_child3.w));
+        }
 
         if (u_pR > 0.002) {
           d = smax(d, -(length(p - u_p1) - u_pR), 0.028);
