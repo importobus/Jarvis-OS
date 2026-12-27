@@ -142,6 +142,27 @@ class LivingDynamicsEngine(
                     val desiredY = centerY + (0.48f + index * 0.08f) * sin(angle)
                     spring(body, desiredX, desiredY, dt, 13f, 6.5f)
                 }
+                // Bounded pairwise separation; no allocations or unbounded solver.
+                for (i in 0 until bodies.size) {
+                    for (j in i + 1 until bodies.size) {
+                        val a = bodies[i]
+                        val b2 = bodies[j]
+                        val dx = b2.x - a.x
+                        val dy = b2.y - a.y
+                        val distance = sqrt(dx * dx + dy * dy)
+                        val minimum = sqrt(a.area / PI.toFloat()) +
+                            sqrt(b2.area / PI.toFloat()) + 0.04f
+                        if (distance < minimum) {
+                            val nx = if (distance > 0.0001f) dx / distance else 1f
+                            val ny = if (distance > 0.0001f) dy / distance else 0f
+                            val correction = (minimum - distance) * 0.5f
+                            a.x -= nx * correction
+                            a.y -= ny * correction
+                            b2.x += nx * correction
+                            b2.y += ny * correction
+                        }
+                    }
+                }
             }
             Phase.RETURN -> bodies.forEach { spring(it, 0f, 0f, dt, 23f, 9.2f) }
             Phase.MERGE -> bodies.forEach {
