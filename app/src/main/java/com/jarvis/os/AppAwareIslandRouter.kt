@@ -113,7 +113,12 @@ object AppAwareIslandRouter {
     fun extractOtpCode(title: String, text: String): String? {
         val combined = normalizeDigits("$title $text")
         val lower = combined.lowercase()
-        if (otpContextKeywords.none { lower.contains(it) }) return null
+        // Bank and transaction names alone are not verification instructions:
+        // otherwise a 4–8 digit invoice/order number is falsely exposed as a copyable OTP.
+        val verificationCues = listOf("كود", "رمز", "تحقق", "التحقق", "تفعيل",
+            "كلمة مرور لمرة واحدة", "otp", "verification", "verify", "passcode",
+            "security code", "auth code", "one-time", "one time")
+        if (verificationCues.none { lower.contains(it) }) return null
         return otpCodeRegex.find(combined)?.groupValues?.getOrNull(1)
     }
 
