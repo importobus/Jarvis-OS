@@ -54,7 +54,7 @@ object CommunicationIntelligence {
         val want = match(t, """(?:^|\s)(ابغي|ابغا|ابغى|اريد|نريد|احتاج|نحتاج|اود|ودي|i want|we want|i need|we need|would like)(?:\s|$)""")
         val kind = when {
             security -> Kind.SECURITY
-            corrected != null -> corrected
+            corrected != null -> corrected // User-approved correction overrides heuristic ads; never overrides security.
             ad -> Kind.ADVERTISEMENT
             group -> Kind.GROUP
             match(t, """وصلت.*(مشكله|تالف|ناقص)|معطوب|ضمان|شكوي|\b(defective|refund|complaint|broken)\b""") -> Kind.COMPLAINT
