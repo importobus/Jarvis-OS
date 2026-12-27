@@ -68,10 +68,27 @@ class SystemTabController(
         loadInitialConfig()
         wirePermissionsAndServices()
         wireAiAndVoiceConfig()
+        wireChatGptAccount()
         wireFeatureFlags()
         wireBackupAndUpdate()
         wireDevDrawer()
         applyPressFeedback()
+    }
+
+
+    private fun wireChatGptAccount() {
+        val activity = host.activity
+        val container = root.getChildAt(0) as? ViewGroup ?: return
+        val button = Button(activity).apply {
+            text = "Continue with ChatGPT · ربط حساب ChatGPT"
+            contentDescription = "Open optional ChatGPT account connection"
+            setOnClickListener {
+                activity.startActivity(Intent(activity, ChatGptAccountActivity::class.java))
+            }
+        }
+        container.addView(button, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
     }
 
     private fun applyPressFeedback() {
