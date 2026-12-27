@@ -264,6 +264,9 @@ object JarvisDynamicIslandOverlay {
     @Volatile private var subtitleTv: TextView? = null
     @Volatile private var dotView: View? = null
     @Volatile private var cp07CoreView: Cp07LiquidCoreView? = null
+    // Tracks the last painted island geometry, not the incoming event state.
+    // Prevents spurious liquid click pulses during high-frequency progress/RMS updates.
+    private var lastRenderedExpanded: Boolean? = null
     @Volatile private var lastAudioRms: Float = 0f
     @Volatile private var glyphTv: TextView? = null
     @Volatile private var orbitBadgeTv: TextView? = null
@@ -1139,7 +1142,10 @@ object JarvisDynamicIslandOverlay {
             // expansion reveals the orb. The CP07 renderer interpolates both
             // states with its existing damped spring, without a second renderer.
             core.setPillBlendTarget(if (expanded) 0f else 1f)
-            core.triggerClickPulse()
+            if (lastRenderedExpanded != null && lastRenderedExpanded != expanded) {
+                core.triggerClickPulse()
+            }
+            lastRenderedExpanded = expanded
         }
 
         contentContainer?.let { c ->
@@ -1302,6 +1308,7 @@ object JarvisDynamicIslandOverlay {
 
         val core = cp07CoreView
         cp07CoreView = null
+        lastRenderedExpanded = null
         lastAudioRms = 0f
         try {
             core?.onPause()
