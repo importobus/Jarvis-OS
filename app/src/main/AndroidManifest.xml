@@ -73,6 +73,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.JarvisOS">
 
+        <activity android:name=".ChatGptAccountActivity" android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
