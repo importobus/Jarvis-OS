@@ -143,6 +143,19 @@
         return dBody;
       }
 
+      // Tapered bridge exists only while the simulation supplies a positive neck.
+      float livingBridge(vec2 p, vec2 child, float radius, float neck) {
+        if (neck <= 0.002 || radius <= 0.002) return 10.0;
+        vec2 axis = child - u_pPos;
+        float len = length(axis);
+        if (len < 0.001) return 10.0;
+        vec2 dir = axis / len;
+        vec2 start = u_pPos + dir * min(u_pRad * 0.78, len * 0.5);
+        vec2 end = child - dir * min(radius * 0.35, len * 0.15);
+        float width = min(radius * 0.55, neck * 0.48);
+        return sdSeg(p, start, end) - width;
+      }
+
       float mapSDF(vec2 p) {
         // Parent with harmonic modes + directional inertial lag + localized ripple
         vec2 qp = p - (u_pPos + u_inertial * 0.35);
@@ -173,13 +186,16 @@
         }
 
         float d = smin(dP, dC, max(0.001, u_neck));
+        if (u_neck > 0.002 && isCur < 0.5) d = smin(d, livingBridge(p, u_cPos, u_cRad, u_neck), 0.012);
         if (u_child2.z > 0.002) {
           float d2 = length(p - u_child2.xy) - u_child2.z;
           d = smin(d, d2, max(0.001, u_child2.w));
+          if (u_child2.w > 0.002) d = smin(d, livingBridge(p, u_child2.xy, u_child2.z, u_child2.w), 0.012);
         }
         if (u_child3.z > 0.002) {
           float d3 = length(p - u_child3.xy) - u_child3.z;
           d = smin(d, d3, max(0.001, u_child3.w));
+          if (u_child3.w > 0.002) d = smin(d, livingBridge(p, u_child3.xy, u_child3.z, u_child3.w), 0.012);
         }
 
         if (u_pR > 0.002) {
