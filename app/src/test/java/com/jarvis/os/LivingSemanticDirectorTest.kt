@@ -15,6 +15,24 @@ class LivingSemanticDirectorTest {
         assertEquals(LivingDynamicsEngine.Phase.RETURN, director.tick(0f).frame.phase)
     }
 
+    @Test fun repeatedParallelTaskEventsRespectCapacityAndApproval() {
+        val director = LivingSemanticDirector()
+        assertFalse(director.onParallelTaskStarted())
+        director.accept(LivingSemanticDirector.Intent.EXECUTING)
+        assertFalse(director.onParallelTaskStarted())
+        repeat(170) { director.tick(1f / 120f) }
+        assertTrue(director.onParallelTaskStarted(0f, 1f))
+        assertTrue(director.onParallelTaskStarted(-1f, 0f))
+        assertFalse(director.onParallelTaskStarted(0f, -1f))
+        assertEquals(3, director.tick(0f).frame.children.size)
+        director.accept(LivingSemanticDirector.Intent.APPROVAL)
+        assertFalse(director.onParallelTaskStarted())
+        assertTrue(director.tick(0f).requiresApproval)
+        director.accept(LivingSemanticDirector.Intent.EMERGENCY_STOP)
+        assertFalse(director.onParallelTaskStarted())
+        assertTrue(director.tick(0f).frame.children.isEmpty())
+    }
+
     @Test fun executionDrivesOrganismAndCompletionReturnsIt() {
         val director = LivingSemanticDirector()
         director.accept(LivingSemanticDirector.Intent.EXECUTING)
