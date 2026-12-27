@@ -95,16 +95,33 @@ jobs:
           fi
 
       - name: Validate APK package and capture integrity evidence
+        env:
+          PREVIOUS_VERSION_CODE: ${{ vars.PREVIOUS_VERSION_CODE }}
         run: |
+          set -euo pipefail
           APK=_build_src/app/build/outputs/apk/release/app-release.apk
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
-          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
-          unzip -t "$APK" | tail -n 1
-          sha256sum "$APK"
+          ZIPALIGN="$(dirname "$AAPT")/zipalign"
+          mkdir -p release-evidence
+          "$AAPT" dump badging "$APK" > release-evidence/badging.txt
+          cat release-evidence/badging.txt
+          grep -q "^package: name='com.jarvis.os'" release-evidence/badging.txt
+          VERSION=$(grep '^package:' release-evidence/badging.txt | grep -o "versionCode='[0-9]*'" | cut -d"'" -f2)
+          [[ "$VERSION" =~ ^[0-9]+$ ]]
+          if [ -n "$PREVIOUS_VERSION_CODE" ]; then
+            [[ "$PREVIOUS_VERSION_CODE" =~ ^[0-9]+$ ]]
+            (( VERSION > PREVIOUS_VERSION_CODE ))
+          else
+            echo "::warning::Previous version code not configured; upgrade continuity not verified."
+          fi
+          "$ZIPALIGN" -c -v 4 "$APK" > release-evidence/zipalign.txt
+          unzip -t "$APK" > release-evidence/zip-test.txt
+          cp "$APK" "release-evidence/jarvis-${VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.apk"
+          (cd release-evidence && sha256sum *.apk > SHA256SUMS.txt)
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-v2.9.0-corec7-release-apk
-          path: _build_src/app/build/outputs/apk/release/app-release.apk
+          name: jarvis-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-evidence/
           if-no-files-found: error
