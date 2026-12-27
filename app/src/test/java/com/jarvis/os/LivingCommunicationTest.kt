@@ -107,4 +107,11 @@ class LivingCommunicationTest {
         assertNotNull(AppAwareIslandRouter.evaluateNotification(pkg,"Client","BB",9001L,false))
         assertNull(AppAwareIslandRouter.evaluateNotification(pkg,"Client","Aa",9002L,false))
     }
+    @Test fun otpRequiresVerificationCueNotJustBankName() {
+        assertNull(AppAwareIslandRouter.extractOtpCode("Bank statement", "Invoice 20261227 paid"))
+        assertNull(AppAwareIslandRouter.extractOtpCode("البنك", "رقم الفاتورة 123456"))
+        assertEquals("123456", AppAwareIslandRouter.extractOtpCode("Verification code", "123456"))
+        assertEquals("123456", AppAwareIslandRouter.extractOtpCode("رمز التحقق", "١٢٣٤٥٦"))
+    }
+
 }
