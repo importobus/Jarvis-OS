@@ -37,7 +37,7 @@
       ],
       "state": "implemented",
       "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
-      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending; discount-question vs marketing, security preview across channels, dedup collision tests added; new CI pending."
     },
     "E": {
       "requirement": "Relations and communication center 06,18",
@@ -104,7 +104,7 @@
         "I"
       ],
       "state": "pending",
-      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.",
+      "evidence": "; first CI 52153513467: 478/478 tests, debug APK; full acceptance not asserted.; 52154325154 compile failed (callback final parameter); corrected signature in 712d03f; later CI pending.",
       "note": ""
     }
   },

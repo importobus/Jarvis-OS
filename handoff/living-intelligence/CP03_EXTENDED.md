@@ -20,3 +20,6 @@ Source references SHA-256: CP12 4753048dca60987fdb9ac3981084c75fb519a2786bda912c
 
 ## CI compatibility correction
 - Run 52154325154 failed during Kotlin compilation at ClipboardPulseObserver.kt:121 (trailing callback bound to newly appended social expression parameter). No APK/test artifact was produced. Restored trailing callback as the final argument, preserving all six existing call sites; next CI must verify.
+
+## Communication edge-case hardening
+- Distinguish customer discount questions from marketing; redact security titles/bodies across WhatsApp Business, personal, Instagram, generic messages and SMS; preserve explicit OTP copy. Use length-prefixed SHA-256 for dedup (legacy Int retained only as presentation identifier). Added three targeted regression tests. This does not identify all bank/financial content or provide a calibrated classifier.

@@ -45,9 +45,12 @@ object CommunicationIntelligence {
     fun assess(text: String, group: Boolean = false, relation: Relationship = Relationship.DEFAULT, corrected: Kind? = null): Decision {
         val t = norm(text)
         val security = match(t, """\b(otp|verification code|security code|passcode|one.time password)\b|رمز (التحقق|تحقق|الدخول|التفعيل)|كود (التحقق|الدخول|التفعيل)""")
-        val ad = match(t, """عرض خاص|عرض حصري|خصم\s*\d|لفتره محدوده|اطلب الان|تسوق الان|لا تفوت|اعلان ممول|عروضنا|تخفيضات|\b(sale ends|limited time|shop now|buy now|unsubscribe|special offer|discount|promo code)\b""")
+        val question = t.contains('?') || t.contains('؟') || match(t, """(?:^|\s)(كم|بكم|هل|وين|متي|عندكم|ممكن|how much|can you|do you|is there|what is|could you|can i|is it)(?:\s|$)""")
+        // A customer's question about a discount is not an advertisement.
+        val promotion = match(t, """عرض خاص|عرض حصري|لفتره محدوده|اطلب الان|تسوق الان|لا تفوت|اعلان ممول|عروضنا|\b(sale ends|limited time|shop now|buy now|unsubscribe|special offer|promo code)\b""")
+        val discount = match(t, """خصم\s*\d|تخفيضات|\bdiscount\b""")
+        val ad = promotion || (discount && !question)
         val urgent = !ad && match(t, """ضروري|عاجل|طوارئ|اتصل بي حالا|\b(urgent|emergency|asap)\b""")
-        val question = t.contains('?') || t.contains('؟') || match(t, """(?:^|\s)(كم|بكم|هل|وين|متي|عندكم|ممكن|how much|can you|do you|is there|what is)(?:\s|$)""")
         val want = match(t, """(?:^|\s)(ابغي|ابغا|ابغى|اريد|نريد|احتاج|نحتاج|اود|ودي|i want|we want|i need|we need|would like)(?:\s|$)""")
         val kind = when {
             security -> Kind.SECURITY
@@ -60,7 +63,7 @@ object CommunicationIntelligence {
             match(t, """فاتوره|حواله|تم الدفع|تم التحويل|\b(invoice|payment received|bank transfer)\b""") -> Kind.PAYMENT
             match(t, """(?:^|\s)(اكد الطلبيه|اكد الطلب|اريد شراء|نريد شراء|احجز لي|اريد احجز|place an order|confirm the order|i want to buy)(?:\s|$)""") -> Kind.PURCHASE
             want && match(t, """استيراد|من الصين|جمله|حاويه|\b(import|wholesale|cargo)\b""") -> Kind.IMPORT
-            question && match(t, """بكم|سعر|تكلفه|قيمه|\b(price|cost|how much)\b""") -> Kind.PRICE
+            question && match(t, """بكم|سعر|تكلفه|قيمه|خصم|تخفيض|\b(price|cost|how much|discount)\b""") -> Kind.PRICE
             question && match(t, """توصيل|شحن|\b(delivery|shipping)\b""") -> Kind.SHIPPING
             question && match(t, """متوفر|موجود|توفر|\b(available|in stock|availability)\b""") -> Kind.AVAILABILITY
             match(t, """^(السلام عليكم|وعليكم السلام|صباح الخير|مساء الخير|شكرا|يعطيكم العافيه|الله يعطيكم العافيه|thanks|thank you|good morning)([ !.!،,]*)$""") -> Kind.GREETING

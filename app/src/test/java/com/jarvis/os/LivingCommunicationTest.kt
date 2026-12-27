@@ -80,4 +80,31 @@ class LivingCommunicationTest {
         repeat(60){pose=eyes.step(Cp07SystemState.IDLE,0f,0f,0f,.016f,1f,0f,0f)}
         assertEquals(0f,pose.x,.01f);assertEquals(1f,pose.height,.01f)
     }
+    @Test fun discountQuestionsAreNotMarketing() {
+        listOf("هل يوجد خصم 20 بالمئة؟", "ممكن خصم؟", "Can I get a discount?", "Do you offer a discount?").forEach {
+            assertEquals(it,CommunicationIntelligence.Kind.PRICE,CommunicationIntelligence.assess(it).kind)
+        }
+        listOf("خصم 20% على منتجاتنا", "Limited time discount!", "Special offer: discount 20%").forEach {
+            assertEquals(it,CommunicationIntelligence.Kind.ADVERTISEMENT,CommunicationIntelligence.assess(it).kind)
+        }
+    }
+    @Test fun securityPreviewNeverIncludesCodeEvenInTitle() {
+        AppAwareIslandRouter.clearDedupCacheForTesting()
+        val channels=listOf(AppAwareIslandRouter.PKG_WA_BUSINESS,AppAwareIslandRouter.PKG_WA_PERSONAL,
+            AppAwareIslandRouter.PKG_INSTAGRAM,"org.telegram.messenger","com.google.android.apps.messaging")
+        channels.forEachIndexed { i,pkg ->
+            val item=AppAwareIslandRouter.evaluateNotification(pkg,"Verification code 123456","Your OTP is 123456",7000L+i,false,allowGeneric=true)
+            assertNotNull(pkg,item)
+            assertFalse(pkg,(item!!.title+" "+item.subtitle).contains("123456"))
+            assertFalse(item.isBuyingLead)
+        }
+    }
+    @Test fun javaHashCollisionDoesNotSuppressDistinctMessages() {
+        AppAwareIslandRouter.clearDedupCacheForTesting()
+        assertEquals("Aa".hashCode(),"BB".hashCode())
+        val pkg=AppAwareIslandRouter.PKG_WA_BUSINESS
+        assertNotNull(AppAwareIslandRouter.evaluateNotification(pkg,"Client","Aa",9000L,false))
+        assertNotNull(AppAwareIslandRouter.evaluateNotification(pkg,"Client","BB",9001L,false))
+        assertNull(AppAwareIslandRouter.evaluateNotification(pkg,"Client","Aa",9002L,false))
+    }
 }

@@ -55,7 +55,7 @@ object AppAwareIslandRouter {
         val dedupHash: Int = 0
     )
 
-    private val recentHashes = ConcurrentHashMap<Int, Long>()
+    private val recentHashes = ConcurrentHashMap<String, Long>()
 
     private val igNoiseKeywords = listOf(
         "أعجب بـ", "أعجب ب", "أعجبت ب", "إعجاب", "اعجاب",
@@ -147,8 +147,17 @@ object AppAwareIslandRouter {
         if (cleanTitle.isEmpty() && cleanText.isEmpty()) return null
 
         if (decision.silent) return null
-        val dedupHash = "$accountScope|$packageName|$cleanTitle|$cleanText".hashCode()
-        val prevMs = recentHashes[dedupHash]
+        val sensitive = decision.kind == CommunicationIntelligence.Kind.SECURITY ||
+            CommunicationIntelligence.assess("$cleanTitle $cleanText").kind == CommunicationIntelligence.Kind.SECURITY
+        val visibleTitle = if (sensitive) "رسالة حساسة" else cleanTitle
+        val visibleText = if (sensitive) "محتوى مخفي — افتح التطبيق" else cleanText
+        // Length-prefix fields to avoid delimiter ambiguity; don't retain message content in the cache.
+        val canonical = listOf(accountScope, packageName, cleanTitle, cleanText)
+            .joinToString("") { "${it.length}:$it" }
+        val dedupKey = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val dedupHash = dedupKey.hashCode() // legacy presentation identifier only
+        val prevMs = recentHashes[dedupKey]
         if (prevMs != null && kotlin.math.abs(nowMs - prevMs) < DEDUP_WINDOW_MS) {
             return null
         }
@@ -157,7 +166,7 @@ object AppAwareIslandRouter {
             // 1. WhatsApp Business
             packageName == PKG_WA_BUSINESS -> {
                 if (!isMessageStyleOrCategory) return null
-                val isLead = decision.lead && !group
+                val isLead = decision.lead && !group && !sensitive
                 val brand = if (isLead) detectLeadBrand(cleanText) else null
                 val leadBadge = when {
                     brand == DealBrand.IMPORTO -> "عميل محتمل • IMPORTO"
@@ -168,8 +177,8 @@ object AppAwareIslandRouter {
                 RoutedCapsule(
                     channel = Channel.WHATSAPP_BUSINESS,
                     accentColor = COLOR_WA_EMERALD,
-                    title = if (isLead) "🟢 $leadBadge: $cleanTitle" else "واتساب أعمال: $cleanTitle",
-                    subtitle = if(decision.kind == CommunicationIntelligence.Kind.SECURITY) "رسالة حساسة — افتح التطبيق" else cleanText,
+                    title = if (isLead) "🟢 $leadBadge: $visibleTitle" else "واتساب أعمال: $visibleTitle",
+                    subtitle = visibleText,
                     badgeLabel = leadBadge,
                     actionLabel = if (isLead && brand != null) "حفظ صفقة" else "فتح المحادثة",
                     isBuyingLead = isLead,
@@ -183,7 +192,7 @@ object AppAwareIslandRouter {
             packageName == PKG_WA_PERSONAL -> {
                 if(!isMessageStyleOrCategory) null
                 else RoutedCapsule(Channel.WHATSAPP_PERSONAL,COLOR_WA_EMERALD,
-                    "واتساب: $cleanTitle","رسالة جديدة",decision.kind.label,"فتح المحادثة",
+                    "واتساب: $visibleTitle","رسالة جديدة",decision.kind.label,"فتح المحادثة",
                     autoHideMs=if(decision.score >= 80) 12_000L else DEFAULT_AUTO_HIDE_MS,dedupHash=dedupHash)
             }
             // 2. Instagram (DMs ONLY — strictly ignore likes/follows/comments/reels)
@@ -194,8 +203,8 @@ object AppAwareIslandRouter {
                     RoutedCapsule(
                         channel = Channel.INSTAGRAM_DM,
                         accentColor = COLOR_IG_MAGENTA,
-                        title = "رسالة إنستقرام: $cleanTitle",
-                        subtitle = cleanText,
+                        title = "رسالة إنستقرام: $visibleTitle",
+                        subtitle = visibleText,
                         badgeLabel = "خاص IG",
                         actionLabel = "فتح الخاص",
                         autoHideMs = DEFAULT_AUTO_HIDE_MS,
@@ -213,7 +222,7 @@ object AppAwareIslandRouter {
                         channel = Channel.OTP_SMS,
                         accentColor = COLOR_OTP_AMBER,
                         title = "🔐 رمز تحقق",
-                        subtitle = cleanTitle.ifBlank { "رسالة تحقق بنكية" },
+                        subtitle = "رسالة تحقق — الرمز مخفي",
                         badgeLabel = "OTP • 8ث",
                         actionLabel = "نسخ الكود",
                         extractedOtp = otp,
@@ -222,8 +231,8 @@ object AppAwareIslandRouter {
                     )
                 } else if (allowGeneric && isMessageStyleOrCategory) {
                     RoutedCapsule(Channel.GENERIC_MESSAGE, 0xFF819AB2.toInt(),
-                        cleanTitle.ifBlank { "رسالة جديدة" },
-                        if(decision.kind == CommunicationIntelligence.Kind.SECURITY) "رسالة حساسة" else cleanText,
+                        visibleTitle.ifBlank { "رسالة جديدة" },
+                        visibleText,
                         decision.kind.label, "فتح", autoHideMs = if(decision.score >= 80) 12_000L else DEFAULT_AUTO_HIDE_MS,
                         dedupHash = dedupHash)
                 } else {
@@ -238,7 +247,7 @@ object AppAwareIslandRouter {
                 recentHashes.entries.removeIf { it.value < cutoff }
             }
             if(recentHashes.size>=256) recentHashes.entries.minByOrNull{it.value}?.let{recentHashes.remove(it.key)}
-            recentHashes[dedupHash] = nowMs
+            recentHashes[dedupKey] = nowMs
         }
         return capsule
     }
