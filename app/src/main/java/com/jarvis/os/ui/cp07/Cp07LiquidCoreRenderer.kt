@@ -23,7 +23,9 @@ class Cp07LiquidCoreRenderer(
 ) : GLSurfaceView.Renderer {
 
     private val lock = Any()
-    private val livingDynamics = LivingDynamicsEngine()
+    private val livingDynamics = LivingDynamicsEngine(
+        reducedMotion = !android.animation.ValueAnimator.areAnimatorsEnabled()
+    )
     @Volatile private var livingActive = false
 
     /** User-directed detached organism; all simulation runs on GL frame thread. */
