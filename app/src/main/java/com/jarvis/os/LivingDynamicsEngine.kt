@@ -37,6 +37,7 @@ class LivingDynamicsEngine(
     private var orbitElapsed = 0f
     private val totalArea = PI.toFloat()
     private val childArea = totalArea * 0.095f
+    private val maxChildren = 3
 
     fun launch(x: Float, y: Float): Boolean {
         if (phase != Phase.IDLE || !x.isFinite() || !y.isFinite()) return false
@@ -48,6 +49,20 @@ class LivingDynamicsEngine(
         elapsed = 0f
         carry = 0f
         orbitElapsed = 0f
+        return true
+    }
+
+    /** Launch an additional task body without resetting existing orbital work. */
+    fun launchParallel(x: Float, y: Float): Boolean {
+        if (phase != Phase.ORBIT || bodies.size >= maxChildren ||
+            !x.isFinite() || !y.isFinite()) return false
+        val index = bodies.size
+        val angle = atan2(y, x) + index * 0.65f
+        val radius = 0.88f + index * 0.12f
+        bodies += Body(
+            x = cos(angle) * radius, y = sin(angle) * radius,
+            area = childArea, neck = 0f, detached = true
+        )
         return true
     }
 
@@ -121,18 +136,21 @@ class LivingDynamicsEngine(
                 val omega = 1.45f
                 val centerX = targetX * 0.42f
                 val centerY = targetY * 0.42f
-                val desiredX = centerX + 0.75f * cos(orbitElapsed * omega)
-                val desiredY = centerY + 0.48f * sin(orbitElapsed * omega)
-                spring(b, desiredX, desiredY, dt, 13f, 6.5f)
+                bodies.forEachIndexed { index, body ->
+                    val angle = orbitElapsed * omega + index * (2f * PI.toFloat() / bodies.size)
+                    val desiredX = centerX + (0.75f + index * 0.08f) * cos(angle)
+                    val desiredY = centerY + (0.48f + index * 0.08f) * sin(angle)
+                    spring(body, desiredX, desiredY, dt, 13f, 6.5f)
+                }
             }
-            Phase.RETURN -> spring(b, 0f, 0f, dt, 23f, 9.2f)
-            Phase.MERGE -> {
-                spring(b, 0f, 0f, dt, 32f, 12f)
-                b.neck = t
-                b.detached = false
-                b.area = childArea * (1f - t)
+            Phase.RETURN -> bodies.forEach { spring(it, 0f, 0f, dt, 23f, 9.2f) }
+            Phase.MERGE -> bodies.forEach {
+                spring(it, 0f, 0f, dt, 32f, 12f)
+                it.neck = t
+                it.detached = false
+                it.area = childArea * (1f - t)
             }
-            Phase.SETTLE -> { b.x *= 0.84f; b.y *= 0.84f }
+            Phase.SETTLE -> bodies.forEach { it.x *= 0.84f; it.y *= 0.84f }
             Phase.IDLE -> Unit
         }
         if (elapsed >= duration) {
