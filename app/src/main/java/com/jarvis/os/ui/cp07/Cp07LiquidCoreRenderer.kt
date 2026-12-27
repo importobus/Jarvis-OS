@@ -341,7 +341,9 @@ class Cp07LiquidCoreRenderer(
         val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
 
         val livingFrame = synchronized(lock) {
-            if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+            val frame = if (livingActive) livingDynamics.step(dt) else livingDynamics.snapshot()
+            if (frame.phase == LivingDynamicsEngine.Phase.IDLE) livingActive = false
+            frame
         }
         val daughter = livingFrame.children.firstOrNull()
         val daughterScale = pRadScale
