@@ -366,7 +366,8 @@ class JarvisNotificationService : NotificationListenerService() {
                     title = title,
                     text = text,
                     pendingIntent = n.contentIntent,
-                    isMessageStyleOrCategory = isMsgStyle
+                    isMessageStyleOrCategory = isMsgStyle,
+                    accountScope = userStr, group = isGroupNotif
                 )
             }
 
@@ -384,6 +385,8 @@ class JarvisNotificationService : NotificationListenerService() {
                 val sbnKeyCopy = sbn.key
                 dbWriteExecutor.execute {
                     runCatching {
+                        val communication = CommunicationIntelligence.assess(text)
+                        if (communication.kind == CommunicationIntelligence.Kind.ADVERTISEMENT || communication.kind == CommunicationIntelligence.Kind.SECURITY) return@runCatching
                         SupplierStockRelayEngine.cacheSupplierSbnKey(appCtx, title, sbnKeyCopy)
                         val consumedBySupplier = SupplierStockRelayEngine.handlePotentialSupplierReply(
                             context = appCtx,
@@ -466,9 +469,9 @@ class JarvisNotificationService : NotificationListenerService() {
             "org.telegram.messenger", "org.telegram.messenger.web",
             "com.google.android.apps.messaging", "com.instagram.android"
         )
-        if (pkg !in supportedPkgs) return 0
-
         val n = sbn.notification ?: return 0
+        if (pkg !in supportedPkgs && (!CommunicationPreferences.genericEnabled(context) ||
+                n.category != Notification.CATEGORY_MESSAGE)) return 0
         val extras = n.extras ?: return 0
         val userStr = sbn.user?.toString() ?: "UserHandle{0}"
         val db = JarvisDb.getInstance(context)

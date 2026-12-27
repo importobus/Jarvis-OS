@@ -71,6 +71,7 @@ data class FeatureFlagsSnapshot(
             AppAwareIslandRouter.Channel.WHATSAPP_PERSONAL -> capsuleWaPersonal
             AppAwareIslandRouter.Channel.INSTAGRAM_DM -> capsuleInstagramDm
             AppAwareIslandRouter.Channel.OTP_SMS -> capsuleBankOtp
+            AppAwareIslandRouter.Channel.GENERIC_MESSAGE -> false
         }
     }
 

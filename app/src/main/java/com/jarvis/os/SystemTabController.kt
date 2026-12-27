@@ -242,7 +242,28 @@ class SystemTabController(
     private fun wireBackupAndUpdate() {
         val act = host.activity
         root.findViewById<Button?>(R.id.btnCheckUpdate)?.setOnClickListener {
-            UpdateChecker.checkLatestRelease(act)
+            val pm=act.packageManager
+            val info=pm.getPackageInfo(act.packageName,if(android.os.Build.VERSION.SDK_INT>=28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES)
+            val code=if(android.os.Build.VERSION.SDK_INT>=28) info.longVersionCode else info.versionCode.toLong()
+            val signer=GitHubSelfDeployer.extractSignerSha256(info).joinToString("\n")
+            androidx.appcompat.app.AlertDialog.Builder(act).setTitle("التحديث والجاهزية")
+                .setMessage("الإصدار: ${info.versionName} ($code)\nCommit: ${BuildConfig.SOURCE_COMMIT}\nالتوقيع: $signer\nالإشعارات: ${if(JarvisState.nlsLiveConnected) "متصلة" else "غير متصلة"}\nإمكانية الوصول: ${if(JarvisState.a11yLiveConnected) "متصلة" else "غير متصلة"}")
+                .setPositiveButton("تنزيل تحديث الفرع الموقّع") { _,_ ->
+                    host.toast("جارٍ فحص إصدار GitHub الموقّع…")
+                    deployExecutor.execute {
+                        val res=GitHubSelfDeployer.downloadLatestSignedBranch(act.applicationContext)
+                        host.runUiSafe {
+                            if(res.ok && res.apkFile!=null) {
+                                androidx.appcompat.app.AlertDialog.Builder(act).setTitle("تحديث متوافق")
+                                    .setMessage(res.message).setPositiveButton("تثبيت") { _,_ ->
+                                        if(!act.packageManager.canRequestPackageInstalls()) host.setPendingUpdateApk(res.apkFile)
+                                        host.toast(GitHubSelfDeployer.launchApkInstaller(act,res.apkFile))
+                                    }.setNegativeButton("إلغاء",null).show()
+                            } else host.toast(res.message)
+                        }
+                    }
+                }.setNeutralButton("الإصدارات العامة") { _,_ -> UpdateChecker.checkLatestRelease(act) }
+                .setNegativeButton("إغلاق",null).show()
         }
 
         root.findViewById<Button?>(R.id.btnExportBackup)?.setOnClickListener { view ->

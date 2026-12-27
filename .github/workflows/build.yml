@@ -25,6 +25,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Source version identity
+        shell: bash
+        run: |
+          code=$(( $(git show -s --format=%ct HEAD) - 1577836800 + 1000000 ))
+          test "$code" -gt 1000000 && test "$code" -lt 2100000000
+          echo "JARVIS_VERSION_CODE=$code" >> "$GITHUB_ENV"
       - name: Install Android SDK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' 
@@ -53,6 +59,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Source version identity
+        shell: bash
+        run: |
+          code=$(( $(git show -s --format=%ct HEAD) - 1577836800 + 1000000 ))
+          test "$code" -gt 1000000 && test "$code" -lt 2100000000
+          echo "JARVIS_VERSION_CODE=$code" >> "$GITHUB_ENV"
       - name: Install Android SDK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' 
@@ -74,9 +86,22 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify fixed release certificate
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+        run: |
+          test -n "$EXPECTED_CERT_SHA256" || { echo "::error::Set EXPECTED_CERT_SHA256 to the original installed release certificate fingerprint"; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk > cert.txt
+          actual=$(grep -m1 'certificate SHA-256 digest:' cert.txt | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          test -n "$actual" && test "$actual" = "$expected"
+          sha256sum app/build/outputs/apk/release/app-release.apk > apk-sha256.txt
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-signed-release
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            apk-sha256.txt
+            cert.txt
           if-no-files-found: error

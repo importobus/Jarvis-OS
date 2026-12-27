@@ -33,26 +33,9 @@ object WaCommerceController {
     enum class Brand { Y_SHOP, IMPORTO }
     private enum class SubTab { CUSTOMERS, OFFERS, RETENTION, CAMPAIGNS }
 
-    private val B2B_KEYWORDS = listOf("شحن", "الصين", "جمله", "كرتون", "استيراد", "موثوق", "حاويه", "تخليص", "wholesale", "import", "shipping", "cargo")
-    private val ORDER_SHIPPING_KEYWORDS = listOf("توصيل", "صنعاء", "عنوان", "ارسال", "طلب", "احجز", "deliver", "shipping", "order", "address")
-    private val AVAILABILITY_KEYWORDS = listOf("متوفر", "موجود", "حجم", "كميه", "مقاس", "لون", "available", "stock", "size")
-    private val PRICE_KEYWORDS = listOf("بكم", "السعر", "سعر", "كم سعره", "قيمة", "قيمه", "تكلفه", "price", "cost", "how much")
-
-    /**
-     * Pure-JVM buying intent classifier returning:
-     * "B2B_IMPORTO", "ORDER_SHIPPING", "AVAILABILITY", "PRICE_ASK", or null.
-     */
-    fun scoreBuyingIntent(text: String): String? {
-        if (text.isBlank()) return null
-        val norm = TextNorm.key(text).lowercase(Locale.ROOT)
-        return when {
-            B2B_KEYWORDS.any { norm.contains(it) } -> "B2B_IMPORTO"
-            ORDER_SHIPPING_KEYWORDS.any { norm.contains(it) } -> "ORDER_SHIPPING"
-            AVAILABILITY_KEYWORDS.any { norm.contains(it) } -> "AVAILABILITY"
-            PRICE_KEYWORDS.any { norm.contains(it) } -> "PRICE_ASK"
-            else -> null
-        }
-    }
+    /** Shared local semantic engine; product/brand words alone are never leads. */
+    fun scoreBuyingIntent(text: String): String? =
+        CommunicationIntelligence.assess(text).legacyTag
 
     fun attach(activity: MainActivity, rootTab: View, db: JarvisDb) {
         if (rootTab.tag == ATTACH_TAG) return

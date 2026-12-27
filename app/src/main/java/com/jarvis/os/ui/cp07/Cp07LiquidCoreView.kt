@@ -126,7 +126,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     fun initialize(@RawRes vertShaderRes: Int, @RawRes fragShaderRes: Int) {
         if (rendererInitialized) return
-        _coreRenderer = Cp07LiquidCoreRenderer(context.applicationContext, vertShaderRes, fragShaderRes)
+        val livingShader = if (fragShaderRes == com.jarvis.os.R.raw.cp07_frag) com.jarvis.os.R.raw.cp07_living_frag else fragShaderRes
+        _coreRenderer = Cp07LiquidCoreRenderer(context.applicationContext, vertShaderRes, livingShader)
         val thread = HandlerThread("JarvisCp07GL").apply {
             isDaemon = true
             start()

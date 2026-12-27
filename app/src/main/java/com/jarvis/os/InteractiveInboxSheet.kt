@@ -36,6 +36,7 @@ object InteractiveInboxSheet {
 
         var activeFilter = InboxFilter.ALL
         var selectedMessage: InboxMessage? = null
+        var selectedKind: CommunicationIntelligence.Kind? = null
 
         ObsidianBottomSheet.show(
             activity = activity,
@@ -57,6 +58,17 @@ object InteractiveInboxSheet {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
             sheet.contentContainer.addView(filterRow)
+            val typeFilter = android.widget.Spinner(activity)
+            val kinds = arrayOf<CommunicationIntelligence.Kind?>(null, *CommunicationIntelligence.Kind.entries.toTypedArray())
+            typeFilter.adapter = android.widget.ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item,
+                kinds.map { it?.label ?: "جميع أنواع الرسائل" })
+            sheet.contentContainer.addView(typeFilter)
+            val genericToggle = android.widget.Switch(activity).apply {
+                text = "إشعارات الرسائل من التطبيقات الأخرى"
+                isChecked = CommunicationPreferences.genericEnabled(activity)
+                setOnCheckedChangeListener { _, checked -> CommunicationPreferences.setGenericEnabled(activity,checked) }
+            }
+            sheet.contentContainer.addView(genericToggle)
             sheet.contentContainer.addView(listHost)
 
             // Sticky Bottom Reply Dock in sheet.footerContainer
@@ -140,16 +152,18 @@ object InteractiveInboxSheet {
 
             fun render() {
                 styleFilters()
+                val filterSnapshot = activeFilter
+                val kindSnapshot = selectedKind
                 JarvisExecutors.uiDb.execute {
                     val allItems = db.getUnhandledInbox(null, limit = 60)
-                    val filtered = when (activeFilter) {
+                    val filtered = when (filterSnapshot) {
                         InboxFilter.ALL -> allItems
                         InboxFilter.PRIMARY -> allItems.filter { !JarvisNotificationService.isTwinHandle(it.userHandle) }
                         InboxFilter.TWIN -> allItems.filter { JarvisNotificationService.isTwinHandle(it.userHandle) }
-                        InboxFilter.BUYING_INTENT -> allItems.filter { WaCommerceController.scoreBuyingIntent(it.text) != null }
-                    }
+                        InboxFilter.BUYING_INTENT -> allItems.filter { CommunicationPreferences.assess(activity,it.packageName,it.userHandle,it.senderRaw,it.text).lead }
+                    }.filter { kindSnapshot == null || CommunicationPreferences.assess(activity,it.packageName,it.userHandle,it.senderRaw,it.text).kind == kindSnapshot }
                     activity.runOnUiThread {
-                        if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                        if (activity.isFinishing || activity.isDestroyed || filterSnapshot != activeFilter || kindSnapshot != selectedKind) return@runOnUiThread
                         listHost.removeAllViews()
                         if (filtered.isEmpty()) {
                             listHost.addView(
@@ -170,7 +184,7 @@ object InteractiveInboxSheet {
                             val canReply = JarvisNotificationService.hasActiveReplyTarget(m.senderRaw, m.userHandle)
                             val isTwin = JarvisNotificationService.isTwinHandle(m.userHandle)
                             val profile = if (isTwin) "Twin" else "أساسي"
-                            val intentTag = WaCommerceController.scoreBuyingIntent(m.text)
+                            val decision = CommunicationPreferences.assess(activity,m.packageName,m.userHandle,m.senderRaw,m.text)
                             val isSelected = selectedMessage?.id == m.id
 
                             val card = ObsidianSheetFactory.card(
@@ -201,20 +215,12 @@ object InteractiveInboxSheet {
                                     fillHex = if (isTwin) ObsidianSheetFactory.TINT_WARNING else ObsidianSheetFactory.TINT_SUCCESS
                                 )
                             )
-                            if (intentTag != null) {
-                                metaRow.addView(View(activity).apply {
-                                    layoutParams = LinearLayout.LayoutParams(d(4), 1)
-                                })
-                                metaRow.addView(
-                                    ObsidianSheetFactory.pill(
-                                        activity,
-                                        "نية شراء",
-                                        textColorHex = ObsidianSheetFactory.ACCENT_PRIMARY,
-                                        fillHex = ObsidianSheetFactory.TINT_ACCENT
-                                    )
-                                )
-                            }
                             card.addView(metaRow)
+                            card.addView(TextView(activity).apply {
+                                text = "${decision.kind.label} • أهمية ${decision.score}/100"
+                                setTextColor(Color.parseColor(ObsidianSheetFactory.INK_SECONDARY))
+                                textSize = 12f
+                            })
 
                             card.addView(TextView(activity).apply {
                                 text = m.text
@@ -267,6 +273,29 @@ object InteractiveInboxSheet {
                             btnRow.addView(btnDone)
                             btnRow.addView(btnSelectReply)
                             card.addView(btnRow)
+                            card.addView(ObsidianSheetFactory.secondaryButton(activity,"العلاقة / تصحيح التصنيف") {
+                                androidx.appcompat.app.AlertDialog.Builder(activity).setTitle(m.senderRaw)
+                                    .setItems(arrayOf("أولوية المرسل (داخل هذا الحساب)", "تصحيح تصنيف هذه الرسالة", "إلغاء التصحيح")) { _, option ->
+                                        when(option) {
+                                            0 -> {
+                                                val roles = CommunicationIntelligence.Relationship.entries
+                                                androidx.appcompat.app.AlertDialog.Builder(activity)
+                                                    .setTitle("قاعدة عرض بالاسم داخل الحساب — ليست توثيق هوية")
+                                                    .setItems(roles.map { it.label }.toTypedArray()) { _, role ->
+                                                        CommunicationPreferences.setRelationship(activity,m.packageName,m.userHandle,m.senderRaw,roles[role]); render()
+                                                    }.show()
+                                            }
+                                            1 -> {
+                                                val types = CommunicationIntelligence.Kind.entries.filter { it != CommunicationIntelligence.Kind.SECURITY }
+                                                androidx.appcompat.app.AlertDialog.Builder(activity).setTitle("تصحيح محلي للرسالة المطابقة")
+                                                    .setItems(types.map { it.label }.toTypedArray()) { _, type ->
+                                                        CommunicationPreferences.correct(activity,m.packageName,m.userHandle,m.senderRaw,m.text,types[type]); render()
+                                                    }.show()
+                                            }
+                                            else -> { CommunicationPreferences.correct(activity,m.packageName,m.userHandle,m.senderRaw,m.text,null); render() }
+                                        }
+                                    }.show()
+                            })
                             listHost.addView(card)
                         }
                     }
@@ -334,6 +363,12 @@ object InteractiveInboxSheet {
                 filterRow.addView(pill)
             }
 
+            typeFilter.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    selectedKind = kinds[position]; render()
+                }
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
             render()
         }
     }

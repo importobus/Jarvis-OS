@@ -37,7 +37,8 @@ object AppAwareIslandRouter {
         WHATSAPP_BUSINESS,
         WHATSAPP_PERSONAL,
         INSTAGRAM_DM,
-        OTP_SMS
+        OTP_SMS,
+        GENERIC_MESSAGE
     }
 
     data class RoutedCapsule(
@@ -134,14 +135,19 @@ object AppAwareIslandRouter {
         text: String,
         nowMs: Long = MonotonicTtlClock.nowMs(),
         isInCall: Boolean = CallStateObserver.isInCall(),
-        isMessageStyleOrCategory: Boolean = true
+        isMessageStyleOrCategory: Boolean = true,
+        accountScope: String = "",
+        group: Boolean = false,
+        decision: CommunicationIntelligence.Decision = CommunicationIntelligence.assess(text, group),
+        allowGeneric: Boolean = false
     ): RoutedCapsule? {
         if (isInCall) return null
         val cleanTitle = title.trim()
         val cleanText = text.trim()
         if (cleanTitle.isEmpty() && cleanText.isEmpty()) return null
 
-        val dedupHash = "$packageName|$cleanTitle|$cleanText".hashCode()
+        if (decision.silent) return null
+        val dedupHash = "$accountScope|$packageName|$cleanTitle|$cleanText".hashCode()
         val prevMs = recentHashes[dedupHash]
         if (prevMs != null && kotlin.math.abs(nowMs - prevMs) < DEDUP_WINDOW_MS) {
             return null
@@ -150,25 +156,25 @@ object AppAwareIslandRouter {
         val capsule: RoutedCapsule? = when {
             // 1. WhatsApp Business
             packageName == PKG_WA_BUSINESS -> {
-                val intentTag = WaCommerceController.scoreBuyingIntent(cleanText)
-                val brand = detectLeadBrand(cleanText)
-                val isLead = intentTag != null || brand != null
+                if (!isMessageStyleOrCategory) return null
+                val isLead = decision.lead && !group
+                val brand = if (isLead) detectLeadBrand(cleanText) else null
                 val leadBadge = when {
                     brand == DealBrand.IMPORTO -> "عميل محتمل • IMPORTO"
                     brand == DealBrand.Y_SHOP -> "عميل محتمل • Y-SHOP"
                     isLead -> "عميل محتمل"
-                    else -> "واتساب أعمال"
+                    else -> decision.kind.label
                 }
                 RoutedCapsule(
                     channel = Channel.WHATSAPP_BUSINESS,
                     accentColor = COLOR_WA_EMERALD,
                     title = if (isLead) "🟢 $leadBadge: $cleanTitle" else "واتساب أعمال: $cleanTitle",
-                    subtitle = cleanText,
+                    subtitle = if(decision.kind == CommunicationIntelligence.Kind.SECURITY) "رسالة حساسة — افتح التطبيق" else cleanText,
                     badgeLabel = leadBadge,
-                    actionLabel = if (isLead) "حفظ صفقة" else "فتح المحادثة",
+                    actionLabel = if (isLead && brand != null) "حفظ صفقة" else "فتح المحادثة",
                     isBuyingLead = isLead,
-                    detectedBrand = brand ?: if (isLead) DealBrand.Y_SHOP else null,
-                    autoHideMs = DEFAULT_AUTO_HIDE_MS,
+                    detectedBrand = brand,
+                    autoHideMs = if(decision.score >= 80) 12_000L else DEFAULT_AUTO_HIDE_MS,
                     dedupHash = dedupHash
                 )
             }
@@ -177,7 +183,8 @@ object AppAwareIslandRouter {
             packageName == PKG_WA_PERSONAL -> {
                 if(!isMessageStyleOrCategory) null
                 else RoutedCapsule(Channel.WHATSAPP_PERSONAL,COLOR_WA_EMERALD,
-                    "واتساب: $cleanTitle","رسالة جديدة","واتساب","فتح المحادثة",dedupHash=dedupHash)
+                    "واتساب: $cleanTitle","رسالة جديدة",decision.kind.label,"فتح المحادثة",
+                    autoHideMs=if(decision.score >= 80) 12_000L else DEFAULT_AUTO_HIDE_MS,dedupHash=dedupHash)
             }
             // 2. Instagram (DMs ONLY — strictly ignore likes/follows/comments/reels)
             packageName == PKG_INSTAGRAM -> {
@@ -205,7 +212,7 @@ object AppAwareIslandRouter {
                     RoutedCapsule(
                         channel = Channel.OTP_SMS,
                         accentColor = COLOR_OTP_AMBER,
-                        title = "🔐 رمز تحقق: $otp",
+                        title = "🔐 رمز تحقق",
                         subtitle = cleanTitle.ifBlank { "رسالة تحقق بنكية" },
                         badgeLabel = "OTP • 8ث",
                         actionLabel = "نسخ الكود",
@@ -213,6 +220,12 @@ object AppAwareIslandRouter {
                         autoHideMs = OTP_AUTO_HIDE_MS,
                         dedupHash = dedupHash
                     )
+                } else if (allowGeneric && isMessageStyleOrCategory) {
+                    RoutedCapsule(Channel.GENERIC_MESSAGE, 0xFF819AB2.toInt(),
+                        cleanTitle.ifBlank { "رسالة جديدة" },
+                        if(decision.kind == CommunicationIntelligence.Kind.SECURITY) "رسالة حساسة" else cleanText,
+                        decision.kind.label, "فتح", autoHideMs = if(decision.score >= 80) 12_000L else DEFAULT_AUTO_HIDE_MS,
+                        dedupHash = dedupHash)
                 } else {
                     null
                 }
@@ -236,11 +249,15 @@ object AppAwareIslandRouter {
         title: String,
         text: String,
         pendingIntent: PendingIntent? = null,
-        isMessageStyleOrCategory: Boolean = true
+        isMessageStyleOrCategory: Boolean = true,
+        accountScope: String = "",
+        group: Boolean = false
     ) {
         val appCtx = context.applicationContext
         val flags = JarvisFeatureFlags.ensureLoaded(appCtx)
         if (!flags.dynamicIslandMaster) return
+        if ((appCtx.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isDeviceLocked != false) return
+        val decision = CommunicationPreferences.assess(appCtx,packageName,accountScope,title,text,group)
         if (packageName == PKG_WA_BUSINESS && !flags.capsuleWaBusinessLeads) return
         if (packageName == PKG_INSTAGRAM && !flags.capsuleInstagramDm) return
         if(packageName==PKG_WA_PERSONAL && (!flags.capsuleWaPersonal ||
@@ -249,23 +266,15 @@ object AppAwareIslandRouter {
             packageName = packageName,
             title = title,
             text = text,
-            isMessageStyleOrCategory = isMessageStyleOrCategory
+            isMessageStyleOrCategory = isMessageStyleOrCategory,
+            accountScope = accountScope, group = group, decision = decision,
+            allowGeneric = CommunicationPreferences.genericEnabled(appCtx)
         ) ?: return
-        if (!flags.isChannelEnabled(capsule.channel)) return
+        if (capsule.channel != Channel.GENERIC_MESSAGE && !flags.isChannelEnabled(capsule.channel)) return
         if (!DrivingModePolicy.shouldShowIslandCapsule(DrivingModeController.currentProfile(), capsule.channel)) return
 
-        OrganismStateBus.update {
-            it.copy(
-                emotion = if (capsule.channel == Channel.OTP_SMS) {
-                    OrganismStateBus.Emotion.SURPRISED
-                } else {
-                    OrganismStateBus.Emotion.HAPPY
-                },
-                statusText = capsule.badgeLabel,
-                reminderActive = capsule.isBuyingLead
-            )
-        }
-
+        // Event-owned presentation: do not mutate persistent organism reminder/emotion state.
+        // The overlay retains its own accent and TTL; notification removal cannot reset an unrelated task.
         val onAction: () -> Unit = when (capsule.channel) {
             Channel.OTP_SMS -> {
                 {
@@ -274,14 +283,14 @@ object AppAwareIslandRouter {
                         ClipboardPulseObserver.markInternalCopy(code)
                         val cm = appCtx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                         cm?.setPrimaryClip(ClipData.newPlainText("JARVIS OTP", code))
-                        Toast.makeText(appCtx, "تم نسخ رمز التحقق $code ✅", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(appCtx, "تم نسخ رمز التحقق", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
 
             Channel.WHATSAPP_BUSINESS -> {
                 {
-                    if (capsule.isBuyingLead) {
+                    if (capsule.isBuyingLead && capsule.detectedBrand != null) {
                         JarvisExecutors.uiDb.execute {
                             runCatching {
                                 val db = JarvisDb.getInstance(appCtx)
@@ -289,7 +298,7 @@ object AppAwareIslandRouter {
                                 ShadowDealLedger.upsertDeal(
                                     jarvisDb = db,
                                     deal = ShadowDeal(
-                                        brand = capsule.detectedBrand ?: DealBrand.Y_SHOP,
+                                        brand = capsule.detectedBrand,
                                         counterparty = title.ifBlank { "عميل واتساب" },
                                         itemSummary = text.take(120),
                                         amountYer = 0L,
@@ -311,7 +320,7 @@ object AppAwareIslandRouter {
 
             Channel.WHATSAPP_PERSONAL -> { { runCatching { pendingIntent?.send() }; Unit } }
 
-            Channel.INSTAGRAM_DM -> {
+            Channel.INSTAGRAM_DM, Channel.GENERIC_MESSAGE -> {
                 { runCatching { pendingIntent?.send() } }
             }
         }

@@ -1,0 +1,116 @@
+{
+  "goal": "Living Intelligence CP03 A-J, sections 01-34; preserve existing code and main",
+  "tasks": {
+    "A": {
+      "requirement": "Baseline audit and scope 01-03,27,30-34",
+      "acceptance": "source and reference manifest, protected files",
+      "deps": [],
+      "state": "implemented",
+      "evidence": "GitHub head 8347174; audited router, commerce, notification service, inbox, updater; CP07 shader and prototype inspected; visual parity unverified",
+      "note": ""
+    },
+    "B": {
+      "requirement": "Update and setup 23-24",
+      "acceptance": "local signed APK upgrade verifier, release channel, readiness, migration device proof",
+      "deps": [
+        "A"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "C": {
+      "requirement": "Unified events and lifecycle 04,09",
+      "acceptance": "integrated notification adapter and account-aware identity, dedup, privacy",
+      "deps": [
+        "A"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "D": {
+      "requirement": "Semantics and contextual priority 05,07-08,19-20",
+      "acceptance": "positive and negative Arabic/English tests, independent dataset 500",
+      "deps": [
+        "C"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "E": {
+      "requirement": "Relations and communication center 06,18",
+      "acceptance": "persistent scoped rules, UI, correction, verified identity",
+      "deps": [
+        "C"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "F": {
+      "requirement": "C7 restoration 10-11,13",
+      "acceptance": "original CP07 visual reference, organic eyes and physical separation device parity",
+      "deps": [
+        "A"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "G": {
+      "requirement": "Behavior director 12,14-15,17",
+      "acceptance": "event-owned behavior, organic menu, eye and audio interaction",
+      "deps": [
+        "F"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "H": {
+      "requirement": "Dynamic island 16",
+      "acceptance": "external UI lifecycle, multiple events and device QA",
+      "deps": [
+        "C",
+        "F"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "I": {
+      "requirement": "Execution safety and privacy 21-22,25-26",
+      "acceptance": "no regressions, emergency and verified voice execution",
+      "deps": [
+        "A"
+      ],
+      "state": "implemented",
+      "evidence": "",
+      "note": "Partial scope only; see CP03_EXTENDED.md; device and complete acceptance pending"
+    },
+    "J": {
+      "requirement": "CI and acceptance 28-29,31-34",
+      "acceptance": "unit tests, build, device, signed upgrade",
+      "deps": [
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I"
+      ],
+      "state": "pending",
+      "evidence": "",
+      "note": ""
+    }
+  },
+  "protected": {
+    "/workspace/scratch/1e34f9b447e6/cp03-import/app/src/main/java/com/jarvis/os/GeminiLiveClient.kt": "2b9322843e9be2bccb32a56f593a493509638878b16f06c5460a476346b73303",
+    "/workspace/scratch/1e34f9b447e6/cp03-import/app/src/main/res/raw/cp07_frag.glsl": "199923a234019183a0a5a34deb7db16d74ae905c32377580953d593aa78ba6f4",
+    "/workspace/scratch/1e34f9b447e6/cp03-import/app/src/main/res/raw/cp07_vert.glsl": "600955a65c7585901e4cfd2501f7d2af3955a56e2fabaac53420e22761343aee"
+  }
+}

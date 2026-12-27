@@ -85,6 +85,9 @@ class Cp07LiquidCoreRenderer(
     private var uHaloMult = -1
     private var uGlyphFlip = -1
     private var uProg = -1
+    private var uEyePose = -1
+    private var uEyeStyle = -1
+    private val personality = Cp07EyeMotion()
 
     fun setContextMode(mode: Cp07ContextMode) {
         synchronized(lock) {
@@ -340,6 +343,9 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uHaloMult, (state.haloMult * haloScale).coerceIn(0.25f, 1.25f))
         GLES30.glUniform1f(uGlyphFlip, mode.glyphFlip)
         GLES30.glUniform1f(uProg, activeProg.coerceIn(0f, 1f))
+        val eyes = personality.step(state, rms, inertialX, inertialY, dt, t, morphVal, activeMorphType)
+        GLES30.glUniform4f(uEyePose, eyes.width, eyes.height, eyes.x, eyes.y)
+        GLES30.glUniform4f(uEyeStyle, eyes.leftTilt, eyes.rightTilt, eyes.asymmetry, eyes.visibility)
 
         GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         GLES30.glBindVertexArray(0)
@@ -425,6 +431,8 @@ class Cp07LiquidCoreRenderer(
         uHaloMult = GLES30.glGetUniformLocation(prog, "u_haloMult")
         uGlyphFlip = GLES30.glGetUniformLocation(prog, "u_glyphFlip")
         uProg = GLES30.glGetUniformLocation(prog, "u_prog")
+        uEyePose = GLES30.glGetUniformLocation(prog, "u_eyePose")
+        uEyeStyle = GLES30.glGetUniformLocation(prog, "u_eyeStyle")
     }
 
     private fun compileShader(type: Int, src: String): Int {

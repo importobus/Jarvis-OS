@@ -162,6 +162,9 @@ object GitHubSelfDeployer {
         val token = SecureVault.getGithubToken(context)
             ?: return SelfDeployResult(false, "أضف مفتاح GitHub (Fine-Grained PAT) أولاً في تبويب النظام.")
         val repo = SecureVault.getGithubRepo(context)
+        if (repo.equals("importobus/Jarvis-OS", ignoreCase = true)) {
+            return SelfDeployResult(false, "هذا المستودع انتقل إلى المصدر المفكوك. استخدم تنزيل إصدار الفرع الموقّع؛ رفع ZIP القديم لن يبني المصدر الحالي.")
+        }
         val zipName = resolveDisplayName(context, zipUri)
 
         onProgress("1/5 جاري فحص ملف $zipName محلياً (Pre-Flight)...")
@@ -354,52 +357,93 @@ object GitHubSelfDeployer {
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun verifyApkBeforeInstall(context: Context, apkFile: File): Pair<Boolean, String> {
+    /** Read-only download from the explicit development branch. Never uploads or modifies main. */
+    fun downloadLatestSignedBranch(context: Context): SelfDeployResult {
+        val token = SecureVault.getGithubToken(context)
+            ?: return SelfDeployResult(false, "يلزم رمز GitHub شخصي بصلاحية قراءة Actions للمستودع الخاص. لا يتم تضمين الرمز داخل APK.")
+        val repo = SecureVault.getGithubRepo(context)
+        if (!repo.equals("importobus/Jarvis-OS",ignoreCase=true))
+            return SelfDeployResult(false,"حدد مستودع importobus/Jarvis-OS في إعدادات GitHub أولاً.")
         return try {
-            val pm = context.packageManager
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                PackageManager.GET_SIGNING_CERTIFICATES
-            } else {
-                PackageManager.GET_SIGNATURES
+            val encodedBranch = java.net.URLEncoder.encode("reengineering/living-interface","UTF-8")
+            val (rc,body) = ghJsonRequest("GET","$API_BASE/repos/$repo/actions/workflows/build.yml/runs?branch=$encodedBranch&status=success&event=workflow_dispatch&per_page=15",token)
+            if(rc !in 200..299) return SelfDeployResult(false,"تعذر قراءة إصدارات الفرع: HTTP $rc")
+            val runs=JSONObject(body).optJSONArray("workflow_runs") ?: JSONArray()
+            var url=""
+            for(i in 0 until runs.length()) {
+                val run=runs.optJSONObject(i) ?: continue
+                if(run.optString("head_branch")!="reengineering/living-interface") continue
+                val id=run.optLong("id",0L)
+                if(id<=0L) continue
+                val (ac,ab)=ghJsonRequest("GET","$API_BASE/repos/$repo/actions/runs/$id/artifacts",token)
+                if(ac !in 200..299) continue
+                val arts=JSONObject(ab).optJSONArray("artifacts") ?: continue
+                for(j in 0 until arts.length()) {
+                    val artifact=arts.optJSONObject(j) ?: continue
+                    if(artifact.optString("name")=="jarvis-signed-release" && !artifact.optBoolean("expired",true)) {
+                        url=artifact.optString("archive_download_url");break
+                    }
+                }
+                if(url.isNotBlank()) break
             }
-            val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags)
-                ?: return false to "ملف الـ APK المحمّل تالف ولا يمكن قراءة بياناته."
-            if (archiveInfo.packageName != context.packageName) {
-                return false to "رفض أمني: حزمة الـ APK (${archiveInfo.packageName}) لا تطابق ${context.packageName}."
-            }
-            val installedInfo = pm.getPackageInfo(context.packageName, flags)
-            val newCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) archiveInfo.longVersionCode else archiveInfo.versionCode.toLong()
-            val curCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) installedInfo.longVersionCode else installedInfo.versionCode.toLong()
-            if (newCode < curCode) {
-                return false to "رفض أمني: إصدار الـ APK ($newCode) أقدم من الإصدار المثبّت حالياً ($curCode)."
-            }
+            if(!url.startsWith("$API_BASE/repos/$repo/actions/artifacts/"))
+                return SelfDeployResult(false,"لا يوجد Release موقّع ناجح للفرع. شغّل GitHub Actions بخيار build_signed_release أولاً.")
+            val bytes=downloadArtifactBytes(url,token) ?: return SelfDeployResult(false,"فشل تنزيل حزمة التحديث.")
+            val dir=File(context.cacheDir,"updates").apply { mkdirs() }
+            val file=File.createTempFile("signed-update-",".apk",dir)
+            try {
+                ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+                    var found=false
+                    while(true) {
+                        val e=zip.nextEntry ?: break
+                        if(!e.isDirectory && e.name.substringAfterLast('/')=="app-release.apk" && !e.name.contains("..")) {
+                            check(!found) { "multiple APKs" }
+                            file.outputStream().use { copyBounded(zip,it) };found=true
+                            break
+                        }
+                    }
+                    check(found) { "release APK missing" }
+                }
+                val result=verifyApkBeforeInstall(context,file)
+                if(!result.first) { file.delete(); SelfDeployResult(false,result.second) }
+                else SelfDeployResult(true,result.second,file)
+            } catch(t:Throwable) { file.delete(); SelfDeployResult(false,"حزمة التحديث غير صالحة: ${t.javaClass.simpleName}") }
+        } catch(t:Throwable) { SelfDeployResult(false,"فشل فحص التحديث: ${t.javaClass.simpleName}") }
+    }
 
-            val newSig = extractSignerSha256(archiveInfo)
-            val curSig = extractSignerSha256(installedInfo)
-            if (newSig == null || curSig == null || newSig != curSig) {
-                return false to "رفض أمني: تعذّر التحقق من تطابق شهادة توقيع الـ APK مع التطبيق المثبّت."
-            }
-            true to "الإصدار الجديد: ${archiveInfo.versionName} (code=$newCode) • التوقيع مطابق ✅"
-        } catch (t: Throwable) {
-            false to "فشل التحقق من الـ APK: ${t.message}"
-        }
+    private const val MAX_APK_BYTES = 128L * 1024 * 1024
+    private fun copyBounded(input: java.io.InputStream, output: java.io.OutputStream) {
+        val buf=ByteArray(32768);var total=0L
+        while(true) { val n=input.read(buf); if(n<0) break; total+=n; check(total<=MAX_APK_BYTES){"artifact too large"};output.write(buf,0,n) }
     }
 
     @Suppress("DEPRECATION")
-    private fun extractSignerSha256(info: android.content.pm.PackageInfo): String? {
-        val sigBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            (info.signingInfo?.apkContentsSigners?.firstOrNull()
-                ?: info.signingInfo?.signingCertificateHistory?.firstOrNull())?.toByteArray()
-        } else {
-            info.signatures?.firstOrNull()?.toByteArray()
-        }
-        if (sigBytes == null) return null
-        val digest = MessageDigest.getInstance("SHA-256").digest(sigBytes)
-        return digest.joinToString("") { "%02x".format(it) }
+    internal fun verifyApkBeforeInstall(context: Context, apkFile: File): Pair<Boolean, String> {
+        return try {
+            val pm=context.packageManager
+            val flags=if(Build.VERSION.SDK_INT>=28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val candidate=pm.getPackageArchiveInfo(apkFile.absolutePath,flags)
+                ?: return false to "APK تالف أو غير قابل للقراءة"
+            val installed=pm.getPackageInfo(context.packageName,flags)
+            fun code(info:android.content.pm.PackageInfo)=if(Build.VERSION.SDK_INT>=28) info.longVersionCode else info.versionCode.toLong()
+            val error=UpdateCompatibility.validate(context.packageName,candidate.packageName,code(installed),code(candidate),
+                extractSignerSha256(installed),extractSignerSha256(candidate))
+            if(error!=null) false to error
+            else true to "تحديث متوافق: ${candidate.versionName} • code=${code(candidate)} • التوقيع مطابق"
+        } catch(t:Throwable) { false to "فشل فحص الحزمة: ${t.javaClass.simpleName}" }
+    }
+
+    @Suppress("DEPRECATION")
+    internal fun extractSignerSha256(info: android.content.pm.PackageInfo): Set<String> {
+        val signatures=if(Build.VERSION.SDK_INT>=28) info.signingInfo?.apkContentsSigners else info.signatures
+        return signatures.orEmpty().map { sig ->
+            MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     fun launchApkInstaller(activity: Activity, apkFile: File): String {
+        val verified=verifyApkBeforeInstall(activity,apkFile)
+        if(!verified.first) return verified.second
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !activity.packageManager.canRequestPackageInstalls()) {
             try {
                 val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
@@ -470,11 +514,11 @@ object GitHubSelfDeployer {
                 readTimeout = 60_000
             }
             val code2 = conn2.responseCode
-            val bytes = if (code2 in 200..299) conn2.inputStream.use { it.readBytes() } else null
+            val bytes = if (code2 in 200..299) conn2.inputStream.use { input -> ByteArrayOutputStream().apply { copyBounded(input,this) }.toByteArray() } else null
             conn2.disconnect()
             return bytes
         }
-        val bytes = if (code1 in 200..299) conn1.inputStream.use { it.readBytes() } else null
+        val bytes = if (code1 in 200..299) conn1.inputStream.use { input -> ByteArrayOutputStream().apply { copyBounded(input,this) }.toByteArray() } else null
         conn1.disconnect()
         return bytes
     }

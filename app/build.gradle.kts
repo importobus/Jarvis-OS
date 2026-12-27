@@ -4,6 +4,8 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+val sourceVersionCode = System.getenv("JARVIS_VERSION_CODE")?.toIntOrNull() ?: (ciRunNumber + 900)
+val sourceCommit = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[a-fA-F0-9]{40}")) } ?: "local"
 val keystoreFilePath = System.getenv("JARVIS_KEYSTORE_PATH")
 val keystorePass = System.getenv("KEYSTORE_PASS")
 val keyAliasEnv = System.getenv("KEY_ALIAS")
@@ -21,12 +23,14 @@ android {
         applicationId = "com.jarvis.os"
         minSdk = 26
         targetSdk = 34
-        versionCode = ciRunNumber + 900
+        versionCode = sourceVersionCode
         versionName = "2.9.0.$ciRunNumber"
+        buildConfigField("String", "SOURCE_COMMIT", "\"$sourceCommit\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     signingConfigs {
