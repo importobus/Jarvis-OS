@@ -336,7 +336,7 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uTime, t)
         GLES30.glUniform1f(uMat, Cp07UniformMath.normalizedMaterialFactor(state))
         GLES30.glUniform2f(uPPos, px, py)
-        GLES30.glUniform1f(uPRad, pRadScale)
+        GLES30.glUniform1f(uPRad, pRadScale * livingFrame.parentRadius)
         GLES30.glUniform2f(uPillSize, islandW, islandH)
         GLES30.glUniform1f(uPillBlend, blend)
         val livingFrame = synchronized(lock) {
