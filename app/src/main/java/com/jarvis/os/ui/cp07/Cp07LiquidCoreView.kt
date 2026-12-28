@@ -85,17 +85,56 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         return offered
     }
 
+    private var transitionAnimator: android.animation.ValueAnimator? = null
+    private fun cancelScreenTransition() {
+        transitionAnimator?.cancel()
+        transitionAnimator = null
+        translationX = 0f
+        translationY = 0f
+        scaleX = 1f
+        scaleY = 1f
+    }
+
+    /** Animate the existing texture, never substitute a different material. Parent clipping may limit travel. */
+    private fun startScreenTransition(source: CoreScreenAnchor, destination: CoreScreenAnchor, epoch: Long) {
+        cancelScreenTransition()
+        val path = Cp08TransitionPath(source, destination, epoch = epoch)
+        val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 420L
+            interpolator = android.view.animation.LinearInterpolator()
+            addUpdateListener { animation ->
+                val frame = path.sample(animation.currentPlayTime,
+                    isAttachedToWindow && !paused && continuityAllowed() &&
+                        currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0,
+                    SharedCoreContinuity.safetyEpoch())
+                if (frame == null || frame.finished) {
+                    cancelScreenTransition()
+                } else {
+                    translationX = frame.anchor.centerX - destination.centerX
+                    translationY = frame.anchor.centerY - destination.centerY
+                    scaleX = (frame.anchor.width / destination.width).coerceIn(.1f, 8f)
+                    scaleY = (frame.anchor.height / destination.height).coerceIn(.1f, 8f)
+                }
+            }
+        }
+        transitionAnimator = animator
+        animator.start()
+    }
+
     fun claimContinuity(surface: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
         val epoch = SharedCoreContinuity.safetyEpoch()
         val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(), epoch) ?: return false
-        val offset = state.screenAnchor?.let { source -> screenAnchor()?.offsetFrom(source) }
+        val destination = screenAnchor()
+        val source = state.screenAnchor
+        val offset = if (source != null && destination != null) Pair(0f,0f) else null
         val restored = renderer.importContinuity(state, offset)
         if (!restored || !continuityAllowed() || epoch != SharedCoreContinuity.safetyEpoch()) {
             renderer.stopLivingDynamics()
             SharedCoreContinuity.engine.deactivate(surface)
             return false
         }
+        if (source != null && destination != null) startScreenTransition(source, destination, epoch)
         syncRuntimeTask()
         requestRender()
         return true
@@ -287,6 +326,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun onPause() {
+        runOnUiThread { cancelScreenTransition() }
         continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
         framePacer.reset()
         paused = true
@@ -298,6 +338,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val wasSleeping = (currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0)
         currentFpsTier = tier
         if (tier == Cp07FpsTier.STATIC_SLEEP_0) {
+            runOnUiThread { cancelScreenTransition() }
             _coreRenderer?.stopLivingDynamics()
             if (!continuityAllowed()) SharedCoreContinuity.engine.clear("safety sleep")
             runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
@@ -312,6 +353,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun release() {
+        runOnUiThread { cancelScreenTransition() }
         continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
         _coreRenderer?.stopLivingDynamics()
         paused = true
@@ -345,6 +387,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        runOnUiThread { cancelScreenTransition() }
         attached = false
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         super.onDetachedFromWindow()
