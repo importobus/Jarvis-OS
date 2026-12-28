@@ -306,7 +306,7 @@ object JarvisDynamicIslandOverlay {
 
     fun debugStatus(context: Context): String {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        val flags = JarvisFeatureFlags.load(context)
+        val flags = JarvisFeatureFlags.ensureLoaded(context)
         return listOf(
             "State: $currentState / visible=$visible",
             "Renderer: " + if (!visible) "not mounted" else if (cp07CoreView != null) "CP07 mounted (GPU output unverified)" else "Fallback",
@@ -1441,9 +1441,8 @@ object JarvisDynamicIslandOverlay {
 
     private fun canUseCp07Core(context: Context): Boolean {
         if (JarvisMotion.isReducedMotion(context)) return false
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-        if (pm?.isPowerSaveMode == true) return false
-        return true
+        val flags = JarvisFeatureFlags.ensureLoaded(context)
+        return !flags.zeroGpuModeOverride && flags.cp07CoreMode != Cp07CoreMode.STATIC_VECTOR
     }
 
     private fun syncCp07Expression(
@@ -1458,7 +1457,7 @@ object JarvisDynamicIslandOverlay {
             progressPct = currentProgressPct,
             audioRms = lastAudioRms,
             isReducedMotionOrPowerSave = !canUseCp07Core(context),
-            renderFpsCap = renderFpsCap
+            renderFpsCap = if ((context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true) minOf(renderFpsCap, 24) else renderFpsCap
         )
         core.setSocialExpression(if(currentState == IslandState.INCOMING_NOTIFICATION) currentSocialExpression else Cp07SocialExpression.NEUTRAL)
         core.setSystemState(mapped.systemState)
