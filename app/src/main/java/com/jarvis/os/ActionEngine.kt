@@ -252,11 +252,14 @@ object ActionEngine {
         acquireWithSkydiveHandoff(owner) != null
 
     private fun acquireWithSkydiveHandoff(owner: String): AutomationSupervisor.LeaseHandle? {
+        if (EmergencyLatch.isStopped()) return null
         if (AutomationSupervisor.currentOwner() == "SKYDIVE" &&
             (SkydiveEngine.state == SkydiveEngine.State.WAITING_USER || SkydiveEngine.state == SkydiveEngine.State.IDLE)
         ) {
+            val previousToken = AutomationSupervisor.currentToken() ?: return null
+            if (AutomationSupervisor.currentOwner() != "SKYDIVE") return null
             SkydiveEngine.stopSession(null, "تم تسليم التحكم لمهمة $owner.")
-            AutomationSupervisor.release("SKYDIVE")
+            AutomationSupervisor.release("SKYDIVE", previousToken)
         }
         return AutomationSupervisor.tryAcquireHandle(owner)
     }
