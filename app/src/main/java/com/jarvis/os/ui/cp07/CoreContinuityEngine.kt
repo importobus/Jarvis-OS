@@ -47,6 +47,7 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
     private data class Transfer(val from: CoreSurface, val to: CoreSurface,
         val snapshot: CoreContinuitySnapshot, val created: Long, val epoch: Long, val token: Any)
     private var pending: Transfer? = null
+    private var spatialPending: Transfer? = null
     private var owner: CoreSurface? = null
     private var ownerToken: Any? = null
     private var ownerEpoch = 0L
@@ -59,6 +60,9 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
             pending = null
             result = "expired or revoked"
         }
+        spatialPending?.let {
+            if (it.epoch != epoch || nowMs()-it.created !in 0L..ttlMs) spatialPending = null
+        }
         if (owner != null && ownerEpoch != epoch) {
             owner = null; ownerToken = null
             result = "owner revoked"
@@ -68,6 +72,16 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
     @Synchronized fun offer(from: CoreSurface, to: CoreSurface, state: CoreContinuitySnapshot,
                             allowed: Boolean, epoch: Long, token: Any = from): Boolean {
         revokeStale(epoch)
+        if (state.spatialOnly) {
+            if (!allowed) {
+                if (spatialPending?.token === token) spatialPending = null
+                return false
+            }
+            // Spatial cues can neither release nor reserve runtime ownership.
+            spatialPending = Transfer(from,to,state,nowMs(),epoch,token)
+            sequence++
+            return true
+        }
         if (!allowed) {
             if (ownerToken === token || pending?.token === token) clear("blocked")
             return false
@@ -75,6 +89,7 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
         if (owner != null && (owner != from || ownerToken !== token)) return false
         if (pending != null && pending?.token !== token) return false
         owner = null; ownerToken = null
+        spatialPending = null // explicit runtime handoff supersedes old cosmetic cues
         pending = Transfer(from,to,state,nowMs(),epoch,token)
         sequence++
         result = "offered"
@@ -82,13 +97,17 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
     }
 
     @Synchronized fun take(to: CoreSurface, allowed: Boolean, epoch: Long,
-                           token: Any = to): CoreContinuitySnapshot? {
+                           token: Any = to, allowRuntime: Boolean = true): CoreContinuitySnapshot? {
         revokeStale(epoch)
-        val t = pending ?: return null
-        // A classic/offscreen/unrelated window cannot invalidate another window's transfer.
-        if (t.to != to) return null
+        val t = pending?.takeIf { allowRuntime && it.to == to }
+        if (t == null) {
+            val spatial = spatialPending?.takeIf { it.to == to } ?: return null
+            spatialPending = null
+            return spatial.snapshot.takeIf { allowed }
+        }
         if (!allowed) { clear("blocked"); return null }
         pending = null
+        if (spatialPending?.to == to) spatialPending = null
         owner = to; ownerToken = token; ownerEpoch = epoch
         result = "claimed"
         return t.snapshot
@@ -96,13 +115,13 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
 
     @Synchronized fun hasPending(epoch: Long? = null): Boolean {
         if (epoch != null) revokeStale(epoch)
-        val t = pending ?: return false
-        if (nowMs()-t.created !in 0L..ttlMs) { pending = null; result = "expired"; return false }
-        return true
+        pending?.let { if (nowMs()-it.created !in 0L..ttlMs) { pending = null; result = "expired" } }
+        spatialPending?.let { if (nowMs()-it.created !in 0L..ttlMs) spatialPending = null }
+        return pending != null || spatialPending != null
     }
 
-    @Synchronized fun hasPendingFor(surface: CoreSurface, epoch: Long): Boolean =
-        hasPending(epoch) && pending?.to == surface
+    @Synchronized fun hasPendingFor(surface: CoreSurface, epoch: Long, allowRuntime: Boolean = true): Boolean =
+        hasPending(epoch) && ((allowRuntime && pending?.to == surface) || spatialPending?.to == surface)
 
     @Synchronized fun activate(surface: CoreSurface, epoch: Long = 0L, token: Any = surface): Boolean {
         revokeStale(epoch)
@@ -116,12 +135,12 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
     }
 
     @Synchronized fun clear(reason: String) {
-        pending = null; owner = null; ownerToken = null; result = reason
+        pending = null; spatialPending = null; owner = null; ownerToken = null; result = reason
     }
 
     @Synchronized fun status(): String {
         val t = pending
-        return "Continuity #$sequence: $result, owner=${owner ?: "-"}" + if(t == null) "" else
+        return "Continuity #$sequence: $result, owner=${owner ?: "-"}, spatial=${spatialPending?.to ?: "-"}" + if(t == null) "" else
             " ${t.from} → ${t.to}, bodies=${t.snapshot.dynamics.bodies.size}, age=${nowMs()-t.created}ms"
     }
 }

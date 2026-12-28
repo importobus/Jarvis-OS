@@ -1,0 +1,11 @@
+{
+  "branch": "reengineering/living-interface",
+  "base_head": "af107da72b62070b9b89f649b67b8821d42966d9",
+  "last_verified_commit": "af107da72b62070b9b89f649b67b8821d42966d9",
+  "verified_scope": "baseline Android build CI only",
+  "active_ci": [
+    52277433929
+  ],
+  "next_exact_action": "Resolve current checkpoint commit CI, then inspect exact island geometry and notification source; continue CP10/CP11 independent tasks",
+  "approval_gate": "Irreversible main app design only; island design locked"
+}

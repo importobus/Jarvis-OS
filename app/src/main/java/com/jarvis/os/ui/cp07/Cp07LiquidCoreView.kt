@@ -77,10 +77,11 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         if (runtimeBindingEnabled == enabled) return
         runtimeBindingEnabled = enabled
         if (!enabled) {
+            _coreRenderer?.resumeIfFrozen()
             _coreRenderer?.syncRuntimeTask(null)
+            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
             if (!participatesInContinuity()) {
                 unregisterForContinuity()
-                continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
             }
         } else registerForContinuity()
     }
@@ -133,20 +134,21 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         renderer.syncRuntimeTask(st.localTaskId.takeIf { st.localTaskActive })
     }
 
-    fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
+    fun offerContinuity(from: CoreSurface, to: CoreSurface, spatialOnly: Boolean = false): Boolean {
         val renderer = _coreRenderer ?: return false
         if (!continuityAllowed() || !participatesInContinuity() || continuityRole != from || paused || !isAttachedToWindow) return false
         val epoch = SharedCoreContinuity.safetyEpoch()
         val bridgeFrame = Cp08TravelOverlay.frameFor(this)
         val travel = bridgeFrame ?: localTravelFrame
-        val snapshot = renderer.exportContinuity().copy(
+        val spatial = spatialOnly || !runtimeBindingEnabled
+        val snapshot = (if (spatial) renderer.sampleContinuity() else renderer.exportContinuity()).copy(
             screenAnchor = bridgeFrame?.anchor ?: baseScreenAnchor(),
             travelVelocityX = travel?.velocityX, travelVelocityY = travel?.velocityY,
-            spatialOnly = !runtimeBindingEnabled)
+            spatialOnly = spatial)
         val offered = continuityAllowed() && epoch == SharedCoreContinuity.safetyEpoch() &&
             SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch, continuityToken)
-        if (!offered) renderer.resumeContinuity()
-        else { cancelScreenTransition("handoff"); notifyDestination(to) }
+        if (!offered && !spatial) renderer.resumeContinuity()
+        if (offered) { if (!spatial || !runtimeBindingEnabled) cancelScreenTransition("handoff"); notifyDestination(to) }
         return offered
     }
 
@@ -203,9 +205,9 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val renderer = _coreRenderer ?: return false
         val engine = SharedCoreContinuity.engine
         val epoch = SharedCoreContinuity.safetyEpoch()
-        if (!participatesInContinuity() || continuityRole != surface || !engine.hasPendingFor(surface, epoch)) { clearDeferredClaim(); return false }
+        if (!participatesInContinuity() || continuityRole != surface || !engine.hasPendingFor(surface, epoch, runtimeBindingEnabled)) { clearDeferredClaim(); return false }
         if (!continuityAllowed()) {
-            engine.take(surface, false, epoch, continuityToken)
+            engine.take(surface, false, epoch, continuityToken, runtimeBindingEnabled)
             clearDeferredClaim()
             return false
         }
@@ -220,7 +222,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
             return false
         }
         clearDeferredClaim()
-        val state = engine.take(surface, true, epoch, continuityToken) ?: return false
+        val state = engine.take(surface, true, epoch, continuityToken, runtimeBindingEnabled) ?: return false
         cancelScreenTransition("reclaim")
         val destination = baseScreenAnchor()
         val source = state.screenAnchor
@@ -233,8 +235,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
                 true
             }
         if (!restored || !canTravel(epoch)) {
-            renderer.stopLivingDynamics()
-            engine.deactivate(surface, continuityToken)
+            if (!state.spatialOnly) {
+                renderer.stopLivingDynamics()
+                engine.deactivate(surface, continuityToken)
+            }
             return false
         }
         if (source != null && destination != null && source != destination) {

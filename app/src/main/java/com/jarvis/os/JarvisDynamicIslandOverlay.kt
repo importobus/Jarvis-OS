@@ -352,7 +352,8 @@ object JarvisDynamicIslandOverlay {
         if (!continuity.hasPending() && visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(
                 IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS, IslandState.INCOMING_NOTIFICATION) &&
             cp07CoreView?.continuityAllowed() == true &&
-            source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND)) {
+            source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND,
+                spatialOnly = currentState == IslandState.INCOMING_NOTIFICATION)) {
             claimLiveContinuityOnMain()
         }
     }

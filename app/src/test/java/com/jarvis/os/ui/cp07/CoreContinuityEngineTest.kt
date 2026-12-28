@@ -190,4 +190,45 @@ class CoreContinuityEngineTest {
         assertNull(e.take(CoreSurface.HOME, true, 8L))
         assertFalse(e.hasPending(8L))
     }
+    @Test fun passiveRoundTripDoesNotStealActiveOwnerOrBlockVoice() {
+        val e = CoreContinuityEngine({ 100L })
+        val home = Any()
+        val island = Any()
+        val voice = Any()
+        val full = snapshot(LivingDynamicsEngine())
+        val visual = full.copy(spatialOnly = true)
+        assertTrue(e.activate(CoreSurface.HOME, 7L, home))
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.ISLAND, visual, true, 7L, home))
+        assertTrue(e.activate(CoreSurface.HOME, 7L, home))
+        assertEquals(visual, e.take(CoreSurface.ISLAND, true, 7L, island, allowRuntime = false))
+        assertFalse(e.activate(CoreSurface.ISLAND, 7L, island))
+        assertTrue(e.offer(CoreSurface.ISLAND, CoreSurface.HOME, visual, true, 7L, island))
+        assertTrue(e.activate(CoreSurface.HOME, 7L, home))
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.VOICE, full, true, 7L, home))
+        assertNull(e.take(CoreSurface.HOME, true, 7L, home))
+        assertEquals(full, e.take(CoreSurface.VOICE, true, 7L, voice))
+    }
+
+    @Test fun passiveDestinationCannotConsumeOrClearRuntimeTransfer() {
+        val e = CoreContinuityEngine({ 100L })
+        val full = snapshot(LivingDynamicsEngine())
+        val visual = full.copy(spatialOnly = true)
+        assertTrue(e.offer(CoreSurface.VOICE, CoreSurface.ISLAND, full, true, 7L))
+        assertFalse(e.hasPendingFor(CoreSurface.ISLAND, 7L, allowRuntime = false))
+        assertNull(e.take(CoreSurface.ISLAND, false, 7L, allowRuntime = false))
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.ISLAND, visual, true, 7L))
+        assertEquals(visual, e.take(CoreSurface.ISLAND, true, 7L, allowRuntime = false))
+        assertTrue(e.hasPendingFor(CoreSurface.ISLAND, 7L))
+        assertEquals(full, e.take(CoreSurface.ISLAND, true, 7L))
+    }
+
+    @Test fun spatialCueAloneCannotReserveRuntimeOwner() {
+        val e = CoreContinuityEngine({ 100L })
+        val visual = snapshot(LivingDynamicsEngine()).copy(spatialOnly = true)
+        assertTrue(e.offer(CoreSurface.ISLAND, CoreSurface.HOME, visual, true, 7L))
+        assertTrue(e.activate(CoreSurface.VOICE, 7L))
+        assertEquals(visual, e.take(CoreSurface.HOME, true, 7L))
+        assertTrue(e.activate(CoreSurface.VOICE, 7L))
+        assertFalse(e.activate(CoreSurface.HOME, 7L))
+    }
 }

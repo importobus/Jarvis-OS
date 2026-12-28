@@ -1,0 +1,101 @@
+[
+  {
+    "id": "CP09-A",
+    "dependencies": [],
+    "acceptance": "Regression tests for ownership, emergency, stale state",
+    "requirement": "Runtime and passive continuity isolation",
+    "status": "IMPLEMENTED",
+    "evidence": "Spatial lane and 3 JVM tests; CI pending"
+  },
+  {
+    "id": "CP09-B",
+    "dependencies": [],
+    "acceptance": "Reference parity + original renderer across windows",
+    "requirement": "Approved island geometry and renderer",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP09-C",
+    "dependencies": [
+      "CP09-A",
+      "CP09-B"
+    ],
+    "acceptance": "Instrumentation and physical device evidence",
+    "requirement": "Real notification paths, reversals, cleanup",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP10-A",
+    "dependencies": [],
+    "acceptance": "Every capability maps to actual backend",
+    "requirement": "Feature binding inventory including 136 contract",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP10-B",
+    "dependencies": [],
+    "acceptance": "Interactive previews, accessibility and recommended direction",
+    "requirement": "Three code-based directions and approval",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP10-C",
+    "dependencies": [
+      "CP10-A",
+      "CP10-B"
+    ],
+    "acceptance": "Verified bindings, approved direction",
+    "requirement": "Reusable navigation, design tokens, screens",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP11-A",
+    "dependencies": [],
+    "acceptance": "Measured execution with safety",
+    "requirement": "Action engine, benchmark phonedive",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP11-B",
+    "dependencies": [],
+    "acceptance": "Real vertical slice",
+    "requirement": "Communications and relationship intelligence",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP11-C",
+    "dependencies": [],
+    "acceptance": "Shared runtime and tests",
+    "requirement": "Tool forge, local intelligence, memory, workflows",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "CP11-D",
+    "dependencies": [],
+    "acceptance": "Authorized real integration",
+    "requirement": "Alibaba, ERP and proactive functions",
+    "status": "PENDING",
+    "evidence": ""
+  },
+  {
+    "id": "REL",
+    "dependencies": [
+      "CP09-A",
+      "CP09-B",
+      "CP09-C",
+      "CP10-C"
+    ],
+    "acceptance": "Version, cert, SHA256, CI links; device checks separately",
+    "requirement": "Unit, regression, emulator, signed APK",
+    "status": "PENDING",
+    "evidence": ""
+  }
+]
