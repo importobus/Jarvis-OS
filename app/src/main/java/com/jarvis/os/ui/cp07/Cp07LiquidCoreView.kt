@@ -96,9 +96,11 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     /** Animate the existing texture, never substitute a different material. Parent clipping may limit travel. */
-    private fun startScreenTransition(source: CoreScreenAnchor, destination: CoreScreenAnchor, epoch: Long) {
+    private fun startScreenTransition(source: CoreScreenAnchor, destination: CoreScreenAnchor, epoch: Long, inertiaX: Float, inertiaY: Float) {
         cancelScreenTransition()
-        val path = Cp08TransitionPath(source, destination, epoch = epoch)
+        val path = Cp08TransitionPath(source, destination,
+            inertiaX * source.width / .00018f / 1000f,
+            -inertiaY * source.height / .00018f / 1000f, epoch = epoch)
         val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 420L
             interpolator = android.view.animation.LinearInterpolator()
@@ -118,6 +120,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
             }
         }
         transitionAnimator = animator
+        translationX = source.centerX - destination.centerX
+        translationY = source.centerY - destination.centerY
+        scaleX = (source.width / destination.width).coerceIn(.1f, 8f)
+        scaleY = (source.height / destination.height).coerceIn(.1f, 8f)
         animator.start()
     }
 
@@ -134,7 +140,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
             SharedCoreContinuity.engine.deactivate(surface)
             return false
         }
-        if (source != null && destination != null) startScreenTransition(source, destination, epoch)
+        if (source != null && destination != null) startScreenTransition(source, destination, epoch, state.inertiaX, state.inertiaY)
         syncRuntimeTask()
         requestRender()
         return true
