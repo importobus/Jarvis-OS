@@ -38,7 +38,7 @@ jobs:
       - name: Verify and compile
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Upload debug and test evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,6 +46,7 @@ jobs:
           name: jarvis-debug-and-junit
           path: |
             app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
             app/build/test-results/testDebugUnitTest/**/*.xml
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: warn
