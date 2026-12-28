@@ -481,8 +481,8 @@ object ActionEngine {
                 db.logAudit("USER", "INDEX_WA_GROUPS", accountProfile, "READ", "EXECUTE", "added=$addedTotal,total=$finalCount")
                 lastStatusMessage = "انتهى سحب قروبات $label ✅ (جديدة: $addedTotal • الإجمالي: $finalCount)"
             } catch (t: Throwable) {
-                JarvisDb.getInstance(svc).logCrash("IndexGroups", "${t.javaClass.simpleName}: ${t.message}")
                 lastStatusMessage = "توقف سحب القروبات: ${t.message}"
+                runCatching { JarvisDb.getInstance(svc).logCrash("IndexGroups", "${t.javaClass.simpleName}: ${t.message}") }
             } finally {
                 val finalMsg = lastStatusMessage
                 try { TouchShieldOverlay.hide(svc) } finally {
@@ -655,9 +655,11 @@ object ActionEngine {
                     }
                 }
             } catch (t: Throwable) {
-                db.logCrash("StatusCampaign", "${t.javaClass.simpleName}: ${t.message}")
-                db.updateCampaignStatus(campaign.id, "PAUSED")
                 lastStatusMessage = "توقفت الحملة مؤقتاً: ${t.message}"
+                runCatching { db.logCrash("StatusCampaign", "${t.javaClass.simpleName}: ${t.message}") }
+                runCatching { db.updateCampaignStatus(campaign.id, "PAUSED") }.onFailure {
+                    lastStatusMessage = "توقفت الحملة وتعذر حفظ حالة الإيقاف: ${it.javaClass.simpleName}"
+                }
             } finally {
                 try { TouchShieldOverlay.hide(svc) } finally {
                     currentMode = Mode.IDLE
