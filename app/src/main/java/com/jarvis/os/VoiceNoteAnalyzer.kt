@@ -164,7 +164,8 @@ object VoiceNoteAnalyzer {
             return CommandResponse(guidance)
         }
 
-        val sorted = candidates.sortedByDescending { it.lastModifiedMs }
+        val sorted = candidates.distinctBy { it.file?.let { f -> runCatching { f.canonicalPath }.getOrDefault(f.absolutePath) } ?: it.uri.toString() }
+            .sortedByDescending { it.lastModifiedMs }
         val chosen = if (!spec.senderFilter.isNullOrBlank()) {
             val matched = matchBySenderNotification(context, sorted, spec.senderFilter)
             if (matched != null) {
@@ -211,13 +212,13 @@ object VoiceNoteAnalyzer {
                 "3) حدد المطلوب من المستخدم إن وجد."
             val res = GeminiClient.analyzeAudio(context, bytes, mime, prompt)
             runCatching { JarvisDb.getInstance(context).logAudit("USER", "ANALYZE_VOICE_AUTO", item.sourceLabel, "READ", "EXECUTE", "${item.name} (${bytes.size}B)") }
-            val labelIdx = spec.offset + idx + 1
+            val labelIdx = spec.offset.coerceAtLeast(0).toLong() + idx + 1
             val header = "🎙️ تسجيل #$labelIdx [${item.sourceLabel} | $timeTag$senderTag]:"
             outputs.add("$header\n${res.message}")
         }
 
         val finalMsg = outputs.joinToString("\n\n")
-        GeminiClient.recordExternalTurn("تحليل تسجيل صوتي (الترتيب #${spec.offset + 1})", finalMsg)
+        GeminiClient.recordExternalTurn("تحليل تسجيل صوتي (الترتيب #${spec.offset.coerceAtLeast(0).toLong() + 1})", finalMsg)
         return CommandResponse(finalMsg)
     }
 
@@ -268,7 +269,7 @@ object VoiceNoteAnalyzer {
                     if (!name.equals("Sent", ignoreCase = true)) {
                         subFolders.add(docId to lastMod)
                     }
-                } else if (isAudioNameOrMime(name, mime) && size > 100L) {
+                } else if (isAudioNameOrMime(name, mime) && (size < 0L || size > 100L)) {
                     val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                     out.add(CandidateAudio(name, lastMod, size, "Twin (SAF)", uri = docUri))
                 }
@@ -276,7 +277,7 @@ object VoiceNoteAnalyzer {
 
             for ((folderId, _) in subFolders.sortedByDescending { it.second }.take(3)) {
                 querySafChildren(context, treeUri, folderId) { docId, name, mime, lastMod, size ->
-                    if (mime != DocumentsContract.Document.MIME_TYPE_DIR && isAudioNameOrMime(name, mime) && size > 100L) {
+                    if (mime != DocumentsContract.Document.MIME_TYPE_DIR && isAudioNameOrMime(name, mime) && (size < 0L || size > 100L)) {
                         val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
                         out.add(CandidateAudio(name, lastMod, size, "Twin (SAF)", uri = docUri))
                     }
@@ -307,7 +308,7 @@ object VoiceNoteAnalyzer {
                 val name = c.getString(1).orEmpty()
                 val mime = c.getString(2).orEmpty()
                 val mod = if (!c.isNull(3)) c.getLong(3) else 0L
-                val size = if (!c.isNull(4)) c.getLong(4) else 0L
+                val size = if (!c.isNull(4)) c.getLong(4) else -1L
                 onRow(id, name, mime, mod, size)
             }
         }
