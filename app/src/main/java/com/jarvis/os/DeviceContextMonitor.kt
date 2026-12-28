@@ -329,6 +329,8 @@ object DeviceContextMonitor {
     @Volatile private var pendingOfflineRunnable: Runnable? = null
     @Volatile private var pendingForegroundRunnable: Runnable? = null
 
+    internal fun activeReferenceCount(): Int = refCount.get()
+
     fun currentSnapshot(): DeviceContextSnapshot = snapshotRef.get()
     fun currentPolicy(): DeviceContextPolicy = policyRef.get()
 
