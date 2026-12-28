@@ -14,7 +14,8 @@ data class CoreContinuitySnapshot(
     val blendVelocity: Float = 0f, val morphVelocity: Float = 0f,
     val tintVelocity: Float = 0f, val pulseVelocity: Float = 0f,
     val screenAnchor: CoreScreenAnchor? = null,
-    val travelVelocityX: Float? = null, val travelVelocityY: Float? = null
+    val travelVelocityX: Float? = null, val travelVelocityY: Float? = null,
+    val spatialOnly: Boolean = false
 )
 
 /** Pixel anchors stay in memory; map into destination coordinates without moving its window. */
