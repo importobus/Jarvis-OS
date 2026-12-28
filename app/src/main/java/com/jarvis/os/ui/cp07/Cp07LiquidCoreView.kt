@@ -35,7 +35,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
     private fun registerForContinuity() {
         val role = continuityRole ?: return
-        if (runtimeBindingEnabled && isAttachedToWindow && !paused) mounted[role] = java.lang.ref.WeakReference(this)
+        if (participatesInContinuity() && isAttachedToWindow && !paused) mounted[role] = java.lang.ref.WeakReference(this)
     }
     private fun unregisterForContinuity() {
         val role = continuityRole ?: return
@@ -43,7 +43,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
     private fun notifyDestination(role: CoreSurface) {
         mainHandler.post {
-            mounted[role]?.get()?.takeIf { it.runtimeBindingEnabled && !it.paused && it.isAttachedToWindow }
+            mounted[role]?.get()?.takeIf { it.participatesInContinuity() && !it.paused && it.isAttachedToWindow }
                 ?.claimContinuity(role)
         }
     }
@@ -58,14 +58,30 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         isAttachedToWindow && isShown && !paused && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0 &&
             continuityAllowed() && SharedCoreContinuity.safetyEpoch() == epoch
     private var runtimeBindingEnabled = true
+    // Visual-only surfaces may opt in independently; task ownership remains disabled.
+    private var visualContinuityEnabled = false
+    private fun participatesInContinuity() = runtimeBindingEnabled || visualContinuityEnabled
+
+    fun bindVisualContinuity(enabled: Boolean) {
+        visualContinuityEnabled = enabled
+        if (participatesInContinuity()) registerForContinuity()
+        else {
+            unregisterForContinuity()
+            clearDeferredClaim()
+            cancelScreenTransition("visual continuity disabled")
+            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
+        }
+    }
 
     fun bindRuntimeTasks(enabled: Boolean) {
         if (runtimeBindingEnabled == enabled) return
         runtimeBindingEnabled = enabled
         if (!enabled) {
-            unregisterForContinuity()
             _coreRenderer?.syncRuntimeTask(null)
-            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
+            if (!participatesInContinuity()) {
+                unregisterForContinuity()
+                continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
+            }
         } else registerForContinuity()
     }
     private var _coreRenderer: Cp07LiquidCoreRenderer? = null
@@ -119,7 +135,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
-        if (!continuityAllowed() || !runtimeBindingEnabled || continuityRole != from || paused || !isAttachedToWindow) return false
+        if (!continuityAllowed() || !participatesInContinuity() || continuityRole != from || paused || !isAttachedToWindow) return false
         val epoch = SharedCoreContinuity.safetyEpoch()
         val bridgeFrame = Cp08TravelOverlay.frameFor(this)
         val travel = bridgeFrame ?: localTravelFrame
@@ -186,7 +202,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val renderer = _coreRenderer ?: return false
         val engine = SharedCoreContinuity.engine
         val epoch = SharedCoreContinuity.safetyEpoch()
-        if (!runtimeBindingEnabled || continuityRole != surface || !engine.hasPendingFor(surface, epoch)) { clearDeferredClaim(); return false }
+        if (!participatesInContinuity() || continuityRole != surface || !engine.hasPendingFor(surface, epoch)) { clearDeferredClaim(); return false }
         if (!continuityAllowed()) {
             engine.take(surface, false, epoch, continuityToken)
             clearDeferredClaim()
