@@ -31,16 +31,16 @@
     "dependencies": [],
     "acceptance": "Every capability maps to actual backend",
     "requirement": "Feature binding inventory including 136 contract",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "32 source-backed HubCatalog routes plus direct control groups in docs/cp10; authoritative 136 contract not located"
   },
   {
     "id": "CP10-B",
     "dependencies": [],
     "acceptance": "Interactive previews, accessibility and recommended direction",
     "requirement": "Three code-based directions and approval",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IMPLEMENTED",
+    "evidence": "Three interactive HTML layouts; Node DOM fixture passed; browser binary unavailable; user approval pending"
   },
   {
     "id": "CP10-C",
@@ -74,8 +74,8 @@
     "dependencies": [],
     "acceptance": "Shared runtime and tests",
     "requirement": "Tool forge, local intelligence, memory, workflows",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "Shared V3TaskContract queued-run permit integrated into existing runtime; test added; tool forge/workflows remain"
   },
   {
     "id": "CP11-D",

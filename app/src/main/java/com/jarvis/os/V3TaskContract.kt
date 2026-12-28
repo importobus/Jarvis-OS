@@ -21,6 +21,11 @@ internal object V3TaskContract {
     fun canExecute(mode: Mode, externalWrite: Boolean, approved: Boolean): Boolean =
         mode != Mode.ASK && mode != Mode.TEACH && (!externalWrite || approved)
 
+    /** A queued run may not start under a revoked emergency epoch or a replacement lease. */
+    fun executionPermit(validatedEpoch: Long, currentEpoch: Long, stopped: Boolean,
+                        leaseToken: Long, activeToken: Long?): Boolean =
+        !stopped && validatedEpoch == currentEpoch && activeToken == leaseToken
+
     fun mapLocalState(state: LocalRunState): State = when (state) {
         LocalRunState.CREATED -> State.CREATED
         LocalRunState.WAITING_APPROVAL -> State.WAITING_APPROVAL

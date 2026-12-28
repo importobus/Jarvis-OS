@@ -1,0 +1,290 @@
+[
+  {
+    "id": 1,
+    "ar": "الرئيسية",
+    "en": "Home",
+    "domain": "jarvis",
+    "binding": "host.selectTab(0)",
+    "source": "UnifiedHub.kt:route(1)",
+    "kind": "route"
+  },
+  {
+    "id": 2,
+    "ar": "كتابة الأمر",
+    "en": "Command composer",
+    "domain": "jarvis",
+    "binding": "focusDraft()",
+    "source": "UnifiedHub.kt:route(2)",
+    "kind": "route"
+  },
+  {
+    "id": 3,
+    "ar": "المساعد العائم",
+    "en": "Assist overlay",
+    "domain": "jarvis",
+    "binding": "JarvisAssistActivity",
+    "source": "UnifiedHub.kt:route(3)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 4,
+    "ar": "الكور والجزيرة",
+    "en": "Dynamic island",
+    "domain": "system",
+    "binding": "setting() / System tab",
+    "source": "UnifiedHub.kt:route(4)",
+    "kind": "route"
+  },
+  {
+    "id": 5,
+    "ar": "سياق الشاشة",
+    "en": "Context peek",
+    "domain": "jarvis",
+    "binding": "ActionEngine.getForegroundContext / getFreshExternalSnapshot / selectExactFocusedText",
+    "source": "UnifiedHub.kt:route(5)",
+    "kind": "route"
+  },
+  {
+    "id": 6,
+    "ar": "مركز المهام",
+    "en": "Task center",
+    "domain": "activity",
+    "binding": "UnifiedTaskCenterSheet / runner / history",
+    "source": "UnifiedHub.kt:route(6)",
+    "kind": "route"
+  },
+  {
+    "id": 7,
+    "ar": "تفاصيل التنفيذ",
+    "en": "Task detail",
+    "domain": "activity",
+    "binding": "history() / UnifiedTaskRuntime",
+    "source": "UnifiedHub.kt:route(7)",
+    "kind": "route"
+  },
+  {
+    "id": 8,
+    "ar": "مساحة العمل",
+    "en": "Floating workspace",
+    "domain": "workspace",
+    "binding": "SessionWorkspace.open",
+    "source": "UnifiedHub.kt:route(8)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 9,
+    "ar": "المراجع المتوازية",
+    "en": "Split workspace",
+    "domain": "workspace",
+    "binding": "SessionWorkspace.open",
+    "source": "UnifiedHub.kt:route(9)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 10,
+    "ar": "متصفح البحث",
+    "en": "Research browser",
+    "domain": "workspace",
+    "binding": "ResearchBrowserSheet",
+    "source": "UnifiedHub.kt:route(10)",
+    "kind": "route"
+  },
+  {
+    "id": 11,
+    "ar": "لوحة البحث",
+    "en": "Research board",
+    "domain": "workspace",
+    "binding": "SessionWorkspace.open",
+    "source": "UnifiedHub.kt:route(11)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 12,
+    "ar": "فحص النتائج",
+    "en": "Result inspector",
+    "domain": "workspace",
+    "binding": "runner(LocalTool.COMPARE)",
+    "source": "UnifiedHub.kt:route(12)",
+    "kind": "route"
+  },
+  {
+    "id": 13,
+    "ar": "استوديو المهارات",
+    "en": "Skill studio",
+    "domain": "workspace",
+    "binding": "skills()",
+    "source": "UnifiedHub.kt:route(13)",
+    "kind": "route"
+  },
+  {
+    "id": 14,
+    "ar": "التعليم",
+    "en": "Teach mode",
+    "domain": "workspace",
+    "binding": "focusDraft (teach command)",
+    "source": "UnifiedHub.kt:route(14)",
+    "kind": "route"
+  },
+  {
+    "id": 15,
+    "ar": "المعايرة",
+    "en": "Calibration center",
+    "domain": "workspace",
+    "binding": "AppCalibrationStore / AppPageMapEngine",
+    "source": "UnifiedHub.kt:route(15)",
+    "kind": "route"
+  },
+  {
+    "id": 16,
+    "ar": "ذكاء التطبيقات",
+    "en": "App intelligence",
+    "domain": "workspace",
+    "binding": "ActionEngine / AppPageMapEngine",
+    "source": "UnifiedHub.kt:route(16)",
+    "kind": "route"
+  },
+  {
+    "id": 17,
+    "ar": "الأتمتة",
+    "en": "Automation studio",
+    "domain": "activity",
+    "binding": "UnifiedRecipePanels / UnifiedTaskCenterSheet / ActionEngine.stopAll",
+    "source": "UnifiedHub.kt:route(17)",
+    "kind": "route"
+  },
+  {
+    "id": 18,
+    "ar": "الذاكرة",
+    "en": "Memory center",
+    "domain": "workspace",
+    "binding": "LocalTool.SEARCH / SAVE / MemoryReviewSheet",
+    "source": "UnifiedHub.kt:route(18)",
+    "kind": "route"
+  },
+  {
+    "id": 19,
+    "ar": "خزنة المعرفة",
+    "en": "Knowledge vault",
+    "domain": "workspace",
+    "binding": "EntityVaultHubSheet",
+    "source": "UnifiedHub.kt:route(19)",
+    "kind": "route"
+  },
+  {
+    "id": 20,
+    "ar": "البحث الشامل",
+    "en": "Universal search",
+    "domain": "workspace",
+    "binding": "UnifiedLocalSearchSheet",
+    "source": "UnifiedHub.kt:route(20)",
+    "kind": "route"
+  },
+  {
+    "id": 21,
+    "ar": "الوارد",
+    "en": "Unified inbox",
+    "domain": "people",
+    "binding": "InteractiveInboxSheet",
+    "source": "UnifiedHub.kt:route(21)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 22,
+    "ar": "كتابة الرد",
+    "en": "Reply composer",
+    "domain": "people",
+    "binding": "InteractiveInboxSheet",
+    "source": "UnifiedHub.kt:route(22)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 23,
+    "ar": "الصوت وLive",
+    "en": "Voice workspace",
+    "domain": "jarvis",
+    "binding": "JarvisAssistActivity",
+    "source": "UnifiedHub.kt:route(23)",
+    "kind": "shared destination"
+  },
+  {
+    "id": 24,
+    "ar": "المتابعات",
+    "en": "Follow-up center",
+    "domain": "activity",
+    "binding": "UnifiedRecipePanels.reminders",
+    "source": "UnifiedHub.kt:route(24)",
+    "kind": "route"
+  },
+  {
+    "id": 25,
+    "ar": "قواعد التواصل",
+    "en": "Communication rules",
+    "domain": "people",
+    "binding": "AutoReplyRulesSheet",
+    "source": "UnifiedHub.kt:route(25)",
+    "kind": "route"
+  },
+  {
+    "id": 26,
+    "ar": "البدء",
+    "en": "Onboarding",
+    "domain": "system",
+    "binding": "OnboardingDialog",
+    "source": "UnifiedHub.kt:route(26)",
+    "kind": "route"
+  },
+  {
+    "id": 27,
+    "ar": "الصلاحيات",
+    "en": "Permissions center",
+    "domain": "system",
+    "binding": "setting(btnOpenA11y)",
+    "source": "UnifiedHub.kt:route(27)",
+    "kind": "route"
+  },
+  {
+    "id": 28,
+    "ar": "الخصوصية",
+    "en": "Privacy center",
+    "domain": "system",
+    "binding": "PrivacyTrustDialog",
+    "source": "UnifiedHub.kt:route(28)",
+    "kind": "route"
+  },
+  {
+    "id": 29,
+    "ar": "الذكاء والصوت",
+    "en": "AI and voice settings",
+    "domain": "system",
+    "binding": "OfflineEmergencyLlmEngine / LocalTool.QWEN / Gemini settings / VoicePackManagerDialog",
+    "source": "UnifiedHub.kt:route(29)",
+    "kind": "route"
+  },
+  {
+    "id": 30,
+    "ar": "صحة النظام",
+    "en": "System health",
+    "domain": "system",
+    "binding": "SystemHealthGuard / AmbientDeviceRuleRuntime",
+    "source": "UnifiedHub.kt:route(30)",
+    "kind": "route"
+  },
+  {
+    "id": 31,
+    "ar": "النسخ والاستعادة",
+    "en": "Backup and recovery",
+    "domain": "system",
+    "binding": "setting(etBackupPass)",
+    "source": "UnifiedHub.kt:route(31)",
+    "kind": "route"
+  },
+  {
+    "id": 32,
+    "ar": "مختبر المطور",
+    "en": "Developer lab",
+    "domain": "system",
+    "binding": "setting(accDevDrawerHeader)",
+    "source": "UnifiedHub.kt:route(32)",
+    "kind": "route"
+  }
+]

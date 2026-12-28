@@ -65,7 +65,11 @@ internal object UnifiedTaskRuntime {
     @Synchronized fun submit(c:Context,tool:LocalTool,a:String,b:String="",approved:Boolean=false,done:(LocalRun,LocalResult)->Unit):LocalRun? {
         val mode = if(tool.writes) V3TaskContract.Mode.ACT else V3TaskContract.Mode.ASSIST
         if(workerActive || !LocalToolPolicy.valid(tool,a,b) || !V3TaskContract.canExecute(mode,tool.writes,approved))return null
+        val validatedEpoch = EmergencyLatch.visualEpoch()
         val lease = AutomationSupervisor.tryAcquireHandle("UNIFIED_TASK") ?: return null
+        fun permit() = V3TaskContract.executionPermit(validatedEpoch, EmergencyLatch.visualEpoch(),
+            EmergencyLatch.isStopped(), lease.token, AutomationSupervisor.currentToken())
+        if(!permit()){ AutomationSupervisor.release(lease); return null }
         val app=c.applicationContext
         val r=machine.create(tool)?:run { AutomationSupervisor.release(lease); return null }
         if(!machine.start(r.id,approved)){ AutomationSupervisor.release(lease); return null }
@@ -85,7 +89,10 @@ internal object UnifiedTaskRuntime {
                     machine.current()?.let{it.id==r.id && it.state==LocalRunState.EXECUTING}==true
                 }
                 if(!proceed)return@work
-                val result=runCatching { execute(app,tool,a,b) }.getOrElse { LocalResult(false,"تعذر التنفيذ / Operation failed") }
+                // Recheck at worker start, including stop→resume between submission and execution.
+                // A revoked queued operation must never dispatch its tool (especially writes).
+                val result=if(!permit()) LocalResult(false,"أُلغي تصريح التنفيذ / Execution authorization revoked")
+                    else runCatching { execute(app,tool,a,b) }.getOrElse { LocalResult(false,"تعذر التنفيذ / Operation failed") }
                 var persistedTerminal = true
                 val finished=synchronized(this) {
                     machine.finish(r.id,V3TaskContract.terminal(V3TaskContract.outcomeFor(result.ok,Thread.currentThread().isInterrupted))==V3TaskContract.State.COMPLETED)?.also{
