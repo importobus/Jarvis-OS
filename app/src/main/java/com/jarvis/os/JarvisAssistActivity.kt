@@ -379,7 +379,7 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     private fun initVoiceOrbSurface() {
-        val gpuAllowed = !JarvisMotion.isReducedMotion(this) && !isPowerSaveMode()
+        val gpuAllowed = !JarvisMotion.isReducedMotion(this)
         useGpuCore = gpuAllowed && cp07VoiceCore != null
         if (useGpuCore) {
             cp07VoiceCore?.visibility = View.VISIBLE
@@ -454,7 +454,7 @@ class JarvisAssistActivity : AppCompatActivity() {
             previousLivingVoiceState = state
         }
         core.updatePowerTier(
-            if (state == AiVoiceOrbView.OrbState.IDLE) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
+            if (state == AiVoiceOrbView.OrbState.IDLE || isPowerSaveMode()) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
         )
     }
 
