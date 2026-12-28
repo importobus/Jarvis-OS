@@ -133,22 +133,29 @@ object VoiceNoteAnalyzer {
     fun analyzeLatestVoiceNotes(context: Context, spec: VoiceCommandSpec): CommandResponse {
         val candidates = ArrayList<CandidateAudio>()
 
-        if (hasAllFilesAccess()) {
-            candidates.addAll(scanLocalWhatsAppVoiceDirs())
+        val localAccess = hasAllFilesAccess()
+        var localScanFailed = false
+        if (localAccess) {
+            runCatching { scanLocalWhatsAppVoiceDirs() }
+                .onSuccess { candidates.addAll(it) }
+                .onFailure { localScanFailed = true }
         }
 
         val twinTree = getTwinTreeUri(context)
-        if (twinTree != null) {
+        val twinReadable = twinTree != null && runCatching {
+            context.contentResolver.persistedUriPermissions.any { it.uri == twinTree && it.isReadPermission }
+        }.getOrDefault(false)
+        if (twinTree != null && twinReadable) {
             candidates.addAll(scanSafTreeAudio(context, twinTree))
         }
 
         if (candidates.isEmpty()) {
             val guidance = buildString {
                 append("لم أجد ملفات تسجيلات صوتية متاحة للقراءة التلقائية.\n")
-                if (!hasAllFilesAccess()) {
+                if (!localAccess || localScanFailed) {
                     append("• للواتساب الأساسي والعادي: اضغط «📂 إذن الملفات (أساسي)» في تبويب الواتساب.\n")
                 }
-                if (twinTree == null) {
+                if (!twinReadable) {
                     append("• لواتساب المنسوخ (Twin): جرّب «🔗 ربط مجلد Twin»، أو اضغط مطوّلاً على التسجيل في واتساب ← مشاركة ← JARVIS OS (بديل عند تعذر الوصول للمجلد).")
                 } else {
                     append("• تأكد أن التنزيل التلقائي للصوتيات مفعّل في واتساب، أو شارك التسجيل مباشرة إلى JARVIS OS.")
@@ -169,7 +176,7 @@ object VoiceNoteAnalyzer {
                 )
             }
         } else {
-            sorted.drop(spec.offset).take(spec.count)
+            sorted.drop(spec.offset.coerceAtLeast(0)).take(spec.count.coerceIn(1, 3))
         }
 
         if (chosen.isEmpty()) {
