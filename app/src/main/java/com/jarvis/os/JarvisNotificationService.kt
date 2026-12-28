@@ -86,7 +86,6 @@ class JarvisNotificationService : NotificationListenerService() {
         fun getLatestNotificationSnapshot(): LatestNotif? {
             val snap = latestNotif ?: return null
             if (System.currentTimeMillis() - snap.timestampMs > LATEST_NOTIF_TTL_MS) {
-                latestNotif = null
                 return null
             }
             return snap
