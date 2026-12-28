@@ -14,6 +14,16 @@ class Cp08TransitionPath(
         require(source.isValid() && destination.isValid())
         require(velocityX.isFinite() && velocityY.isFinite())
     }
+    // Precompute immutable trajectory coefficients; sampling runs on every animation tick.
+    private val seconds = durationMs / 1000f
+    private val deltaX = destination.centerX - source.centerX
+    private val deltaY = destination.centerY - source.centerY
+    private val limit = kotlin.math.hypot(deltaX, deltaY) * .25f
+    private val magnitude = kotlin.math.hypot(velocityX.toDouble(), velocityY.toDouble()) * seconds
+    private val factor = if (magnitude > limit && magnitude > 0.0) limit / magnitude else 1.0
+    private val dx = (velocityX.toDouble() * seconds * factor).toFloat()
+    private val dy = (velocityY.toDouble() * seconds * factor).toFloat()
+
     data class Frame(val anchor: CoreScreenAnchor, val finished: Boolean,
                      val velocityX: Float = 0f, val velocityY: Float = 0f)
     fun sample(elapsedMs: Long, allowed: Boolean, currentEpoch: Long): Frame? {
@@ -22,13 +32,6 @@ class Cp08TransitionPath(
         val q = t*t*(3f-2f*t)
         val carry = t*(1f-t)*(1f-t)
         fun lerp(a: Float,b: Float) = a+(b-a)*q
-        val distance = kotlin.math.hypot(destination.centerX-source.centerX, destination.centerY-source.centerY)
-        val limit = distance * .25f
-        val seconds = durationMs / 1000f
-        val magnitude = kotlin.math.hypot(velocityX.toDouble(), velocityY.toDouble()) * seconds
-        val factor = if (magnitude > limit && magnitude > 0.0) limit / magnitude else 1.0
-        val dx = (velocityX.toDouble() * seconds * factor).toFloat()
-        val dy = (velocityY.toDouble() * seconds * factor).toFloat()
         val dq = 6f * t * (1f-t)
         val dc = 1f - 4f*t + 3f*t*t
         return Frame(CoreScreenAnchor(
@@ -37,7 +40,7 @@ class Cp08TransitionPath(
             lerp(source.width,destination.width),
             lerp(source.height,destination.height)
         ), t >= 1f,
-            ((destination.centerX-source.centerX)*dq+dx*dc)/seconds,
-            ((destination.centerY-source.centerY)*dq+dy*dc)/seconds)
+            (deltaX*dq+dx*dc)/seconds,
+            (deltaY*dq+dy*dc)/seconds)
     }
 }
