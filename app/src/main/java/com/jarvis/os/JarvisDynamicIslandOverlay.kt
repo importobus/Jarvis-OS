@@ -304,6 +304,24 @@ object JarvisDynamicIslandOverlay {
 
     fun isVisible(): Boolean = visible
 
+    fun debugStatus(context: Context): String {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val flags = JarvisFeatureFlags.load(context)
+        return listOf(
+            "State: $currentState / visible=$visible",
+            "Renderer: " + if (!visible) "not mounted" else if (cp07CoreView != null) "CP07 mounted (GPU output unverified)" else "Fallback",
+            "Overlay permission: " + Settings.canDrawOverlays(context),
+            "Accessibility connected: " + JarvisState.a11yLiveConnected,
+            "Notification listener connected: " + JarvisState.nlsLiveConnected,
+            "Power saver: " + (pm?.isPowerSaveMode == true),
+            "Reduced motion: " + JarvisMotion.isReducedMotion(context),
+            "Core mode: " + flags.cp07CoreMode,
+            "Zero GPU override: " + flags.zeroGpuModeOverride,
+            "Emergency stop: " + EmergencyLatch.isStopped()
+        ).joinToString("\n")
+    }
+
+
     /** Feeds live microphone / TTS RMS amplitude [0..1] into the Dynamic Island CP07 liquid core. */
     fun updateAudioRms(level: Float) {
         val clamped = if (level.isFinite()) level.coerceIn(0f, 1f) else 0f
