@@ -1821,8 +1821,8 @@ class JarvisDb private constructor(context: Context) :
                 put("error_detail", "توقف التطبيق أثناء ضغطة النشر — تحقق من حالتك قبل الاستئناف لتجنب التكرار")
             }
             writableDatabase.update("status_campaign_chunks", cv, "status = ?", arrayOf("SUBMITTING"))
-        } catch (_: Throwable) {
-            0
+        } catch (failure: Exception) {
+            throw IllegalStateException("Unable to recover uncertain campaign submissions", failure)
         }
     }
 
