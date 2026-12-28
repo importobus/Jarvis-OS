@@ -2,6 +2,8 @@ package com.jarvis.os.ui.cp07
 
 import android.accessibilityservice.AccessibilityService
 import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
@@ -117,6 +119,7 @@ object Cp08TravelOverlay {
     }
 
     private fun begin(s: Session) {
+        if (s.animator != null || s.closed) return
         if (active !== s || !s.valid() || s.core.width <= 0 || s.core.height <= 0) {
             finish(s, "invalid before first frame")
             return
@@ -128,6 +131,11 @@ object Cp08TravelOverlay {
         val animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 420L
             interpolator = LinearInterpolator()
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (active === s && !s.closed) finish(s, "animation ended")
+                }
+            })
             addUpdateListener {
                 if (active !== s || !s.valid()) {
                     finish(s, "interrupted")
@@ -160,7 +168,10 @@ object Cp08TravelOverlay {
     }
 
     fun cancelFor(view: Cp07LiquidCoreView, reason: String) {
-        active?.takeIf { it.destination === view }?.let { finish(it, reason) }
+        val session = active?.takeIf { it.destination === view } ?: return
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post { if (active === session) finish(session, reason) }
+        } else finish(session, reason)
     }
 
     fun cancelAll(reason: String) {
@@ -182,8 +193,11 @@ object Cp08TravelOverlay {
         s.core.onFirstRenderedFrame = null
         // Never leave the real view invisible, even after overlay revocation or EGL failure.
         s.destination.alpha = s.originalAlpha
-        s.core.release()
-        runCatching { if (s.root.isAttachedToWindow) s.wm.removeViewImmediate(s.root) }
+        try {
+            s.core.release()
+        } finally {
+            runCatching { s.wm.removeViewImmediate(s.root) }
+        }
         Cp08TravelDiagnostics.record(reason, android.os.SystemClock.elapsedRealtime() - s.startedMs, s.core.frameDiagnostics())
     }
 }
