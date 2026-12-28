@@ -635,9 +635,9 @@ class JarvisDb private constructor(context: Context) :
         val sql = if (norm.isEmpty()) {
             "SELECT id, content, tag, created_at_ms, origin FROM memories ORDER BY id DESC LIMIT ?"
         } else {
-            "SELECT id, content, tag, created_at_ms, origin FROM memories WHERE content_norm LIKE ? ORDER BY id DESC LIMIT ?"
+            "SELECT id, content, tag, created_at_ms, origin FROM memories WHERE content_norm LIKE ? ESCAPE '!' ORDER BY id DESC LIMIT ?"
         }
-        val args = if (norm.isEmpty()) arrayOf(LocalSearchPolicy.limit(limit).toString()) else arrayOf("%$norm%", LocalSearchPolicy.limit(limit).toString())
+        val args = if (norm.isEmpty()) arrayOf(LocalSearchPolicy.limit(limit).toString()) else arrayOf("%${norm.replace("!", "!!").replace("%", "!%").replace("_", "!_")}%", LocalSearchPolicy.limit(limit).toString())
         readableDatabase.rawQuery(sql, args).use { c ->
             while (c.moveToNext()) {
                 out.add(MemoryItem(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3), c.getString(4) ?: "UNKNOWN"))
