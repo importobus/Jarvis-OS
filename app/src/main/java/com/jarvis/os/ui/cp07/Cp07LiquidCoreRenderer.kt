@@ -77,7 +77,7 @@ class Cp07LiquidCoreRenderer(
         val gaze = touchGaze
         CoreContinuitySnapshot(livingDynamics.checkpoint(), systemState, morphGlyph,
             socialExpression, personality.checkpoint(), taskProgress, gaze.first, gaze.second,
-            inertialX, inertialY, orbNormX + handoffX, orbNormY + handoffY, pillBlend,
+            inertialX, inertialY, orbNormX + handoffX, orbNormY + handoffY, pillBlendSpring.value,
             morphSpring.value, semTintSpring.value, clickPulseSpring.value, visualClock,
             pillBlendSpring.velocity, morphSpring.velocity, semTintSpring.velocity, clickPulseSpring.velocity)
     }
@@ -107,7 +107,16 @@ class Cp07LiquidCoreRenderer(
         "phase=${f.phase}, massError=${f.massError}, bodies=${f.children.size}, named=${f.children.count { it.taskId != null }}"
     }
 
-    fun resumeContinuity() = synchronized(lock) { continuityFrozen = false; lastFrameNs = System.nanoTime() }
+    fun resumeContinuity() = synchronized(lock) {
+        continuityFrozen = false
+        clockOffset = visualClock
+        startTimeNs = System.nanoTime()
+        lastFrameNs = startTimeNs
+    }
+
+    fun resumeIfFrozen(): Unit = synchronized(lock) {
+        if (continuityFrozen) resumeContinuity()
+    }
 
     fun importContinuity(s: CoreContinuitySnapshot, screenOffset: Pair<Float,Float>? = null): Boolean = synchronized(lock) {
         if (com.jarvis.os.EmergencyLatch.isStopped() || !livingDynamics.restore(s.dynamics)) return@synchronized false
@@ -359,11 +368,16 @@ class Cp07LiquidCoreRenderer(
     }
 
     fun onDrawFrameInternal() {
-        val now = System.nanoTime()
-        val elapsed = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.1f)
-        val dt = elapsed.coerceIn(0.001f, 0.033f)
-        lastFrameNs = now
-        val elapsedSec = clockOffset + (now - startTimeNs) / 1_000_000_000f
+        val elapsed: Float
+        val dt: Float
+        val elapsedSec: Float
+        synchronized(lock) {
+            val now = System.nanoTime()
+            elapsed = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.1f)
+            dt = elapsed.coerceIn(0.001f, 0.033f)
+            lastFrameNs = now
+            elapsedSec = if (continuityFrozen) visualClock else clockOffset + (now - startTimeNs) / 1_000_000_000f
+        }
 
         val mode: Cp07ContextMode
         val state: Cp07SystemState
@@ -390,10 +404,10 @@ class Cp07LiquidCoreRenderer(
             px = orbNormX + handoffX
             py = orbNormY + handoffY
             haloScale = haloScaleOverride
-            morphVal = morphSpring.step(dt).coerceIn(0f, Cp07DesignTokens.MORPH_AMT_MAX)
-            tintVal = semTintSpring.step(dt).coerceIn(0f, 1f)
-            pulseVal = clickPulseSpring.step(dt).coerceIn(0f, 1f)
-            blend = pillBlendSpring.step(dt).coerceIn(0f, 1f)
+            morphVal = (if (continuityFrozen) morphSpring.value else morphSpring.step(dt)).coerceIn(0f, Cp07DesignTokens.MORPH_AMT_MAX)
+            tintVal = (if (continuityFrozen) semTintSpring.value else semTintSpring.step(dt)).coerceIn(0f, 1f)
+            pulseVal = (if (continuityFrozen) clickPulseSpring.value else clickPulseSpring.step(dt)).coerceIn(0f, 1f)
+            blend = (if (continuityFrozen) pillBlendSpring.value else pillBlendSpring.step(dt)).coerceIn(0f, 1f)
             pillBlend = blend
             lastMorph = morphVal; lastTint = tintVal; lastPulse = pulseVal
         }

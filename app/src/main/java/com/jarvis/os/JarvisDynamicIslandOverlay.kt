@@ -332,7 +332,7 @@ object JarvisDynamicIslandOverlay {
     }
 
     private fun claimLiveContinuityOnMain() {
-        if (visible && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+        if (visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
             cp07CoreView?.claimContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND)
             if (currentTitle == CONTINUITY_LIVE_TITLE) {
                 mainHandler.removeCallbacks(continuityLiveWatch)
@@ -341,9 +341,15 @@ object JarvisDynamicIslandOverlay {
         }
     }
 
+    fun handoffToVoice(): Boolean {
+        if (!visible || currentTitle.startsWith("TEST ·") || currentState !in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) return false
+        return cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND,
+            com.jarvis.os.ui.cp07.CoreSurface.VOICE) == true
+    }
+
     fun handoffFromHome(source: Cp07LiquidCoreView) {
         val continuity = com.jarvis.os.ui.cp07.SharedCoreContinuity.engine
-        if (!continuity.hasPending() && visible && currentState in setOf(
+        if (!continuity.hasPending() && visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(
                 IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS) &&
             cp07CoreView?.continuityAllowed() == true &&
             source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND)) {
@@ -588,7 +594,7 @@ object JarvisDynamicIslandOverlay {
     fun hide() {
         mainHandler.post {
             itemQueue.clear()
-            if (visible && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+            if (visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
                 cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND, com.jarvis.os.ui.cp07.CoreSurface.HOME)
             }
             hideInternal()
@@ -667,6 +673,14 @@ object JarvisDynamicIslandOverlay {
             val overlayCtx = resolveOverlayContext(context) ?: return
             val isA11yHost = overlayCtx is AccessibilityService
             val hostChanged = visible && currentHostIsA11y != isA11yHost
+            val samePresentation = visible && currentState == item.state && currentTitle == item.title &&
+                !currentTitle.startsWith("TEST ·") && currentState in setOf(
+                    IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)
+            if (samePresentation && (hostChanged || rootView?.isAttachedToWindow != true) &&
+                !com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.hasPending()) {
+                cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND,
+                    com.jarvis.os.ui.cp07.CoreSurface.ISLAND)
+            }
 
             currentState = item.state
             currentPriority = item.priority
@@ -745,6 +759,7 @@ object JarvisDynamicIslandOverlay {
             val cp07Core = if (canUseCp07Core(overlayCtx)) {
                 try {
                     Cp07LiquidCoreView(overlayCtx).apply {
+                        continuityRole = com.jarvis.os.ui.cp07.CoreSurface.ISLAND
                         initialize(R.raw.cp07_vert, R.raw.cp07_frag)
                         // CP07 uses one living material for both compact and expanded island.
                         // Hero mode hard-locks the shader to orb (blend=0); disable it here
@@ -1513,6 +1528,8 @@ object JarvisDynamicIslandOverlay {
         renderFpsCap: Int = 60
     ) {
         val core = cp07CoreView ?: return
+        core.bindRuntimeTasks(!currentTitle.startsWith("TEST ·") &&
+            currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS))
         val mapped = DynamicIslandCp07Mapper.resolve(
             islandState = currentState,
             organism = organism,

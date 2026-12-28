@@ -27,6 +27,17 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : TextureView(context, attrs), TextureView.SurfaceTextureListener {
 
+    var continuityRole: CoreSurface? = null
+    private var runtimeBindingEnabled = true
+
+    fun bindRuntimeTasks(enabled: Boolean) {
+        if (runtimeBindingEnabled == enabled) return
+        runtimeBindingEnabled = enabled
+        if (!enabled) {
+            _coreRenderer?.syncRuntimeTask(null)
+            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
+        }
+    }
     private var _coreRenderer: Cp07LiquidCoreRenderer? = null
     val coreRenderer: Cp07LiquidCoreRenderer
         get() = requireNotNull(_coreRenderer) { "Cp07LiquidCoreView renderer not initialized" }
@@ -35,7 +46,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     fun continuityAllowed(): Boolean {
         val state = com.jarvis.os.OrganismStateBus.current()
         val flags = com.jarvis.os.JarvisFeatureFlags.ensureLoaded(context)
-        return rendererInitialized && !com.jarvis.os.EmergencyLatch.isStopped() &&
+        val power = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        return rendererInitialized && power?.isInteractive != false && !com.jarvis.os.EmergencyLatch.isStopped() &&
             !com.jarvis.os.OverlayCoordinator.isHibernated() && !com.jarvis.os.CallStateObserver.isInCall() &&
             !state.screenOffHibernated && !state.callYieldActive && !state.thermalWarning &&
             !state.lowVoltageAlert && !flags.zeroGpuModeOverride &&
@@ -52,7 +64,12 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     fun syncRuntimeTask() {
         val renderer = _coreRenderer ?: return
-        if (!continuityAllowed()) return
+        if (!runtimeBindingEnabled || !continuityAllowed() || paused || currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0) return
+        if (continuityRole?.let { !SharedCoreContinuity.engine.activate(it) } == true) {
+            renderer.syncRuntimeTask(null)
+            return
+        }
+        renderer.resumeIfFrozen()
         val st = com.jarvis.os.OrganismStateBus.current()
         renderer.syncRuntimeTask(st.localTaskId.takeIf { st.localTaskActive })
     }
@@ -60,18 +77,28 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
         if (!continuityAllowed()) return false
-        return SharedCoreContinuity.engine.offer(from, to, renderer.exportContinuity().copy(screenAnchor = screenAnchor()),
-            true, SharedCoreContinuity.safetyEpoch())
+        val epoch = SharedCoreContinuity.safetyEpoch()
+        val snapshot = renderer.exportContinuity().copy(screenAnchor = screenAnchor())
+        val offered = continuityAllowed() && epoch == SharedCoreContinuity.safetyEpoch() &&
+            SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch)
+        if (!offered) renderer.resumeContinuity()
+        return offered
     }
 
     fun claimContinuity(surface: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
-        val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(),
-            SharedCoreContinuity.safetyEpoch()) ?: return false
+        val epoch = SharedCoreContinuity.safetyEpoch()
+        val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(), epoch) ?: return false
         val offset = state.screenAnchor?.let { source -> screenAnchor()?.offsetFrom(source) }
         val restored = renderer.importContinuity(state, offset)
-        if (restored) { syncRuntimeTask(); requestRender() }
-        return restored
+        if (!restored || !continuityAllowed() || epoch != SharedCoreContinuity.safetyEpoch()) {
+            renderer.stopLivingDynamics()
+            SharedCoreContinuity.engine.deactivate(surface)
+            return false
+        }
+        syncRuntimeTask()
+        requestRender()
+        return true
     }
 
     fun launchLivingTask(id: String, x: Float, y: Float): Boolean {
@@ -260,6 +287,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun onPause() {
+        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
         framePacer.reset()
         paused = true
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
@@ -278,11 +306,13 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
                 Choreographer.getInstance().removeFrameCallback(frameCallback)
                 Choreographer.getInstance().postFrameCallback(frameCallback)
             }
+            syncRuntimeTask()
             requestRender()
         }
     }
 
     fun release() {
+        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
         _coreRenderer?.stopLivingDynamics()
         paused = true
         attached = false

@@ -51,6 +51,20 @@ class CoreContinuityEngineTest {
         assertEquals(Pair(.1f,.1f), destination.offsetFrom(CoreScreenAnchor(102f,98f,80f,40f)))
     }
 
+    @Test fun sharedOwnerPreventsDoubleClaim() {
+        val e = CoreContinuityEngine({ 100L })
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.activate(CoreSurface.HOME))
+        assertFalse(e.activate(CoreSurface.ISLAND))
+        assertFalse(e.offer(CoreSurface.ISLAND, CoreSurface.VOICE, s, true, 0L))
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.VOICE, s, true, 0L))
+        assertFalse(e.activate(CoreSurface.HOME))
+        assertEquals(s, e.take(CoreSurface.VOICE, true, 0L))
+        assertFalse(e.activate(CoreSurface.HOME))
+        e.deactivate(CoreSurface.VOICE)
+        assertTrue(e.activate(CoreSurface.HOME))
+    }
+
     @Test fun handoffIsDirectedSingleUseAndRevocable() {
         var clock = 100L
         val e = CoreContinuityEngine({ clock }, 500L)

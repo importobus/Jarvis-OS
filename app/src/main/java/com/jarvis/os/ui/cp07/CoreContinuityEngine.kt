@@ -32,12 +32,16 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
     private data class Transfer(val from: CoreSurface, val to: CoreSurface,
         val snapshot: CoreContinuitySnapshot, val created: Long, val epoch: Long)
     private var pending: Transfer? = null
+    private var owner: CoreSurface? = null
     private var sequence = 0L
     private var result = "idle"
 
     @Synchronized fun offer(from: CoreSurface, to: CoreSurface, state: CoreContinuitySnapshot,
                             allowed: Boolean, epoch: Long): Boolean {
         if (!allowed) { clear("blocked"); return false }
+        if (owner != null && owner != from) return false
+        if (hasPending() && pending?.from != from) return false
+        owner = null
         pending = Transfer(from,to,state,nowMs(),epoch)
         sequence++
         result = "offered"
@@ -50,6 +54,7 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
         if (t.epoch != epoch || nowMs()-t.created !in 0L..ttlMs) { clear("expired or revoked"); return null }
         if (t.to != to) return null
         pending = null
+        owner = to
         result = "claimed"
         return t.snapshot
     }
@@ -60,10 +65,20 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
         return true
     }
 
-    @Synchronized fun clear(reason: String) { pending = null; result = reason }
+    @Synchronized fun activate(surface: CoreSurface): Boolean {
+        if (hasPending()) return false
+        if (owner == null) owner = surface
+        return owner == surface
+    }
+
+    @Synchronized fun deactivate(surface: CoreSurface) {
+        if (owner == surface) owner = null
+    }
+
+    @Synchronized fun clear(reason: String) { pending = null; owner = null; result = reason }
     @Synchronized fun status(): String {
         val t = pending
-        return "Continuity #$sequence: $result" + if(t == null) "" else
+        return "Continuity #$sequence: $result, owner=${owner ?: "-"}" + if(t == null) "" else
             " ${t.from} → ${t.to}, bodies=${t.snapshot.dynamics.bodies.size}, age=${nowMs()-t.created}ms"
     }
 }

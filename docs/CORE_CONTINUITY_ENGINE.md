@@ -12,3 +12,10 @@ Scope: visual-only, process-local, directed single-use checkpoints between Home,
 Verification: CoreContinuityEngineTest covers legacy and named deterministic continuation, task isolation and mass, invalid data, expiry, one-shot routing, epoch and blocked claims. Run Android verification CI on this commit. Physical Mali GPU rendering, gesture/video comparison, screen-space travel, and authoritative task ID wiring on device are not established by JVM tests.
 
 Runtime binding: UnifiedTaskRuntime publishes only its operation ID into OrganismStateBus while active. Home, Assist and the live/task Island reconcile that ID into a runtime-prefixed named visual body. Terminal IDs return independently; debug IDs remain separate. Screen-off/call/thermal/voltage entry increments a visual safety epoch, invalidating outstanding handoffs even after wake.
+
+Ownership: a single surface owns authoritative runtime body updates. Explicit offers relinquish ownership while a transfer is pending, and claims acquire it. Background/released views relinquish ownership. Safety and expiry clear ownership; no process-death replay.
+
+## Recorded verification
+
+- Cumulative commit 90ed31b5be0c4bf1c6c21896008cc721bdf471d1: Actions run [52198928646](https://github.com/importobus/Jarvis-OS/actions/runs/52198928646) completed successfully; Gradle `:app:testDebugUnitTest :app:assembleDebug`, BUILD SUCCESSFUL in 5m46s. Artifact 18012340595 (debug APK + JUnit).
+- Comparing original and cumulative Git trees: all 110 existing app/src/main/res blobs unchanged; GeminiLiveClient.kt and master references unchanged. New owner / isolation / clock recovery changes require a fresh run.

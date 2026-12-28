@@ -383,11 +383,14 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     private fun initVoiceOrbSurface() {
-        val gpuAllowed = !JarvisMotion.isReducedMotion(this)
+        val flags = JarvisFeatureFlags.ensureLoaded(this)
+        val gpuAllowed = !JarvisMotion.isReducedMotion(this) && !flags.zeroGpuModeOverride &&
+            flags.cp07CoreMode == Cp07CoreMode.ON
         useGpuCore = gpuAllowed && cp07VoiceCore != null
         if (useGpuCore) {
             cp07VoiceCore?.visibility = View.VISIBLE
             orbAssist?.visibility = View.GONE
+            cp07VoiceCore?.continuityRole = CoreSurface.VOICE
             cp07VoiceCore?.initialize(R.raw.cp07_vert, R.raw.cp07_frag)
             // Optional long-press vector: visual-only launch/parallel satellite.
             // Existing microphone, transcript and approval controls are untouched.
@@ -458,7 +461,8 @@ class JarvisAssistActivity : AppCompatActivity() {
             previousLivingVoiceState = state
         }
         core.updatePowerTier(
-            if (state == AiVoiceOrbView.OrbState.IDLE || isPowerSaveMode()) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
+            if (!core.continuityAllowed()) Cp07FpsTier.STATIC_SLEEP_0
+            else if (state == AiVoiceOrbView.OrbState.IDLE || isPowerSaveMode()) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
         )
     }
 
@@ -573,7 +577,18 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     private val continuityTaskListener: (OrganismStateBus.State) -> Unit = {
-        runOnUiThread { if (!isFinishing && !isDestroyed && useGpuCore) cp07VoiceCore?.syncRuntimeTask() }
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed && useGpuCore) cp07VoiceCore?.let { core ->
+                if (!core.continuityAllowed()) {
+                    core.stopLivingDynamics()
+                    core.updatePowerTier(Cp07FpsTier.STATIC_SLEEP_0)
+                } else {
+                    core.updatePowerTier(if (previousLivingVoiceState == AiVoiceOrbView.OrbState.IDLE ||
+                        isPowerSaveMode()) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60)
+                    core.syncRuntimeTask()
+                }
+            }
+        }
     }
 
     override fun onResume() {

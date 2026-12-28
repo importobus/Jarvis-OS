@@ -97,7 +97,7 @@ class SystemTabController(
         val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة", "بدء كتلة TEST-A", "بدء كتلة TEST-B", "إكمال TEST-A", "إكمال TEST-B")
         AlertDialog.Builder(act).setTitle("Dynamic Island Debug Lab")
             .setItems(options) { _, index ->
-                if (index in 1..5 && EmergencyLatch.isStopped()) {
+                if (index != 0 && index != 7 && EmergencyLatch.isStopped()) {
                     host.toast("الطوارئ مفعلة — الاختبار متوقف")
                     return@setItems
                 }
@@ -359,8 +359,15 @@ class SystemTabController(
                 text = "مختبر الجزيرة الديناميكية"
                 setOnClickListener { showIslandDebugLab() }
             }
-            labParent.addView(labButton, labParent.indexOfChild(labAnchor) + 1,
-                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            val row = labParent as? android.widget.LinearLayout
+            val outer = row?.parent as? ViewGroup
+            if (row?.orientation == android.widget.LinearLayout.HORIZONTAL && outer != null) {
+                outer.addView(labButton, outer.indexOfChild(row) + 1,
+                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            } else {
+                labParent.addView(labButton, labParent.indexOfChild(labAnchor) + 1,
+                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
         }
 
         val act = host.activity

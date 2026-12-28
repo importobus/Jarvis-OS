@@ -168,7 +168,8 @@ class HomeTabController(
         btnChipReminders.setOnClickListener { SmartReminderEngine.showRemindersSheet(act) }
 
         val launchAssistOverlay = {
-            cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
+            if (!JarvisDynamicIslandOverlay.handoffToVoice())
+                cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
             val mode = VoiceEngineRouter.getPreferredMode(act)
             val assistIntent = Intent(act, JarvisAssistActivity::class.java).apply {
                 putExtra("preferred_voice_mode", mode.name)
@@ -294,6 +295,7 @@ class HomeTabController(
             OrganismHaptics.isReduceMotionEnabled(act)
 
         val coreView = com.jarvis.os.ui.cp07.Cp07LiquidCoreView(act).apply {
+            continuityRole = com.jarvis.os.ui.cp07.CoreSurface.HOME
             isClickable = false
             isFocusable = false
             if (!zeroGpuMode && flagsSnap.cp07CoreMode == Cp07CoreMode.ON) {
@@ -383,7 +385,8 @@ class HomeTabController(
         )
 
         val openVoiceHud = {
-            coreView.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
+            if (!JarvisDynamicIslandOverlay.handoffToVoice())
+                coreView.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
             val mode = VoiceEngineRouter.getPreferredMode(act)
             runCatching {
                 act.startActivity(
@@ -883,7 +886,11 @@ class HomeTabController(
         btnConfirmPending.visibility = if (res.pending != null) View.VISIBLE else View.GONE
         if (res.pending != null) btnConfirmPending.text = res.pending.promptText
         when (res.uiAction) {
-            "START_LIVE" -> act.startActivity(Intent(act, JarvisAssistActivity::class.java))
+            "START_LIVE" -> {
+                if (!JarvisDynamicIslandOverlay.handoffToVoice())
+                    cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
+                act.startActivity(Intent(act, JarvisAssistActivity::class.java))
+            }
             "STOP_LIVE" -> if (GeminiLiveClient.isActive()) GeminiLiveClient.stop("تم إيقاف البث الحي.")
         }
     }
