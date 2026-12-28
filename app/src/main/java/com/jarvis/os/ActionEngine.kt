@@ -405,12 +405,12 @@ object ActionEngine {
         }
 
         worker.execute {
-            val db = JarvisDb.getInstance(svc)
             var addedTotal = 0
             var staleScrolls = 0
             val deadlineMs = System.currentTimeMillis() + 180_000L
 
             try {
+                val db = JarvisDb.getInstance(svc)
                 val rules = WaSelectorConfig.get(svc)
                 // Wait up to 60 seconds for user to open StatusMentionsPickerActivity (@)
                 var pickerFound = false
