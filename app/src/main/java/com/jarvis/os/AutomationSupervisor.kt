@@ -52,6 +52,8 @@ object AutomationSupervisor {
         release(handle.owner, handle.token)
     }
 
+    fun currentHandle(): LeaseHandle? = currentLease()?.let { LeaseHandle(it.owner, it.token) }
+
     fun currentToken(): Long? {
         return currentLease()?.token
     }
