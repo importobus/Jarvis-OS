@@ -44,4 +44,29 @@ class DatabaseRecoveryTest {
             sql.endTransaction()
         }
     }
+
+    @Test fun combinedSearchHonorsZeroAndNegativeLimitsAndLiteralInboxMatching() {
+        val db = JarvisDb.getInstance(InstrumentationRegistry.getInstrumentation().targetContext)
+        val sql = db.writableDatabase
+        sql.beginTransaction()
+        try {
+            val marker = "regression" + UUID.randomUUID().toString().replace("-", "")
+            val literal = "$marker%_!"
+            val decoy = "${marker}XYZ!"
+            assertTrue(db.insertInboxMessage("test", "com.jarvis.test", "Fixture sender", literal, 1L))
+            assertTrue(db.insertInboxMessage("test", "com.jarvis.test", "Fixture sender", decoy, 2L))
+            val result = db.searchMemoriesAndInbox(literal, 10, false)
+            assertTrue(result.contains("💬 Fixture sender: $literal"))
+            assertFalse(result.contains(decoy))
+            assertEquals("", db.searchMemoriesAndInbox(literal, 0, false))
+            assertEquals("", db.searchMemoriesAndInbox(literal, -1, false))
+            repeat(103) { i ->
+                assertTrue(db.insertInboxMessage("test", "com.jarvis.test", "Fixture sender", "$marker sample $i", 3L + i))
+            }
+            val bounded = db.searchMemoriesAndInbox(marker, Int.MAX_VALUE, false)
+            assertEquals(100, bounded.lineSequence().count { it.startsWith("💬 ") })
+        } finally {
+            sql.endTransaction()
+        }
+    }
 }

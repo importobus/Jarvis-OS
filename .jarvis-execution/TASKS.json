@@ -13,7 +13,7 @@
     "acceptance": "Reference parity + original renderer across windows",
     "requirement": "Approved island geometry and renderer",
     "status": "IN_PROGRESS",
-    "evidence": "Exact original shader geometry vs native AppCalibrationStore / 26\u201336dp slot traced; layer parity still open"
+    "evidence": "Exact original shader geometry vs native AppCalibrationStore / 26–36dp slot traced; layer parity still open"
   },
   {
     "id": "CP09-C",
@@ -24,7 +24,7 @@
     "acceptance": "Instrumentation and physical device evidence",
     "requirement": "Real notification paths, reversals, cleanup",
     "status": "IN_PROGRESS",
-    "evidence": "Real NLS\u2192router\u2192window mount now offers spatial cue from focused source and returns to actual visible origin; CI and physical journey pending"
+    "evidence": "Real NLS→router→window mount now offers spatial cue from focused source and returns to actual visible origin; CI and physical journey pending"
   },
   {
     "id": "CP10-A",
@@ -97,5 +97,21 @@
     "requirement": "Unit, regression, emulator, signed APK",
     "status": "PENDING",
     "evidence": ""
+  },
+  {
+    "id": "CP11-C-SEARCH",
+    "dependencies": [],
+    "acceptance": "Bound both memory and inbox search, zero/negative return empty, literal wildcard matching, max 100 hits per source, Android test passes",
+    "requirement": "Fix combined local search negative and excessive limit",
+    "status": "IMPLEMENTED",
+    "evidence": "SQLite reproduction: negative LIMIT returned 105, bounded 100; Android regression added, CI pending"
+  },
+  {
+    "id": "REL-CI-EVIDENCE",
+    "dependencies": [],
+    "acceptance": "All six required Android regressions present and passing in XML; signed release package/versionCode/certificate/SHA/source SHA verified",
+    "requirement": "Fail CI on missing device regressions and incorrect APK identity",
+    "status": "IMPLEMENTED",
+    "evidence": "Gate rejected actual prior two-test report; YAML validation and diff check passed; new CI pending"
   }
 ]

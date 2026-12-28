@@ -2056,20 +2056,22 @@ class JarvisDb private constructor(context: Context) :
     }
 
     fun searchMemoriesAndInbox(query: String, limit: Int = 12, includeEmptyMessage: Boolean = true): String {
-        val qNorm = TextNorm.key(query.trim())
+        val clean = LocalSearchPolicy.query(query)
+        val qNorm = TextNorm.key(clean)
         if (qNorm.isEmpty()) return if(includeEmptyMessage) "اكتب كلمة للبحث." else ""
-        val like = "%$qNorm%"
+        val boundedLimit = LocalSearchPolicy.limit(limit)
+        if (boundedLimit == 0) return ""
         val lines = ArrayList<String>()
         try {
-            (recallMemories(query,limit).ifEmpty { searchMemories(query,limit) }).forEach { item ->
+            (recallMemories(clean,boundedLimit).ifEmpty { searchMemories(clean,boundedLimit) }).forEach { item ->
                 lines.add("🧠 [#${item.id} • ${item.tag} • ${item.origin}] ${java.util.Date(item.createdAtMs)}\n${item.content}")
             }
         } catch (_: Throwable) {
         }
         try {
             readableDatabase.rawQuery(
-                "SELECT sender_raw, text FROM inbox_messages WHERE sender_norm LIKE ? OR text LIKE ? ESCAPE '!' ORDER BY timestamp_ms DESC LIMIT ?",
-                arrayOf(like, "%${query.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_")}%", limit.toString())
+                "SELECT sender_raw, text FROM inbox_messages WHERE sender_norm LIKE ? ESCAPE '!' OR text LIKE ? ESCAPE '!' ORDER BY timestamp_ms DESC LIMIT ?",
+                arrayOf(LocalSearchPolicy.literalLike(qNorm), LocalSearchPolicy.literalLike(clean), boundedLimit.toString())
             ).use { c ->
                 while (c.moveToNext()) {
                     lines.add("💬 ${c.getString(0)}: ${c.getString(1).take(120)}")

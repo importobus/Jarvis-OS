@@ -1,12 +1,12 @@
 {
   "branch": "reengineering/living-interface",
   "base_head": "af107da72b62070b9b89f649b67b8821d42966d9",
-  "last_verified_commit": "1beb444e294ec088d26ba9d61f53eedb6be54626",
-  "verified_scope": "Android verification and CP08 emulator workflows succeeded",
+  "last_verified_commit": "bdaa617431993065ae8119bd8ede54d9f050d4af",
+  "verified_scope": "548 JVM tests + 5 Android 15 instrumentation tests passed; original signed release artifact verified",
   "active_ci": [],
-  "next_exact_action": "Add isolated database recovery and memory tests, audit device monitor lifecycle, verify latest CI; physical device acceptance remains pending.",
+  "next_exact_action": "Reconcile pushed package and CI for current HEAD: verify all six instrumented regressions and JUnit, verify signed artifact identity. Fix actual failures. Continue CP09 original geometry/renderer parity without redesign; CP10 irreversible native redesign awaits approval; physical-device tests explicitly DEVICE_REQUIRED.",
   "approval_gate": "Irreversible main app design only; island design locked",
-  "last_pushed_checkpoint": "1beb444e294ec088d26ba9d61f53eedb6be54626",
+  "last_pushed_checkpoint": "bdaa617431993065ae8119bd8ede54d9f050d4af",
   "automation_patch": {
     "status": "IMPLEMENTED",
     "commits": [
@@ -19,8 +19,22 @@
     "device_required": "reproduce IDLE rejection and campaign pause/resume on phone"
   },
   "latest_verification": {
-    "build": 52287269028,
-    "emulator": 52287269016,
-    "conclusion": "success"
+    "build": 52306972513,
+    "emulator": 52306972571,
+    "debug_conclusion": "success",
+    "emulator_conclusion": "success",
+    "jvm_tests": 548,
+    "device_tests": 5,
+    "signed_conclusion": "success"
+  },
+  "latest_observed_commit": "bdaa617431993065ae8119bd8ede54d9f050d4af",
+  "latest_verified_apk": {
+    "commit": "bdaa617431993065ae8119bd8ede54d9f050d4af",
+    "artifact": 18055851904,
+    "package": "com.jarvis.os",
+    "versionCode": 221628428,
+    "versionName": "2.9.0.145",
+    "sha256": "ef58d1ae10f54ff31bff30eccedef622b01fffee195f1b1a0ae6d351719ab30f",
+    "certificate": "2c860f94306439fea763d89af75324a7a7a73a92b6d2f7c52157d8bc6365d26a"
   }
 }

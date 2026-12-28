@@ -112,6 +112,10 @@ jobs:
           expected=$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
           test -n "$actual" && test "$actual" = "$expected"
           sha256sum app/build/outputs/apk/release/app-release.apk > apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk > release-badging.txt
+          grep -F "package: name='com.jarvis.os' versionCode='$JARVIS_VERSION_CODE'" release-badging.txt
+          printf 'source_commit=%s\n' "$GITHUB_SHA" > release-identity.txt
+          grep '^package:' release-badging.txt >> release-identity.txt
       - name: Upload release artifact
         if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
@@ -121,6 +125,7 @@ jobs:
             app/build/outputs/apk/release/*.apk
             apk-sha256.txt
             cert.txt
+            release-identity.txt
           if-no-files-found: error
       - name: Clean temporary keystore
         if: always()

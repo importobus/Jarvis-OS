@@ -40,6 +40,30 @@ jobs:
           target: google_apis
           disable-animations: false
           script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+      - name: Require regression evidence
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          expected = {
+              ("com.jarvis.os.ui.cp07.Cp08DeviceSafetyTest", "cancellationWithoutActiveWindowIsIdempotent"),
+              ("com.jarvis.os.ui.cp07.Cp08DeviceSafetyTest", "emergencyRevokesTrajectoryOnAndroidMainThread"),
+              ("com.jarvis.os.DatabaseRecoveryTest", "uncertainSubmissionIsNotRetried"),
+              ("com.jarvis.os.DatabaseRecoveryTest", "memorySearchReturnsStoredRecordAndRespectsZeroLimit"),
+              ("com.jarvis.os.DatabaseRecoveryTest", "combinedSearchHonorsZeroAndNegativeLimitsAndLiteralInboxMatching"),
+              ("com.jarvis.os.DeviceMonitorLifecycleTest", "balancedReferencesPreserveExistingOwners"),
+          }
+          reports = list(Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
+          assert reports, "No Android instrumentation XML reports"
+          passed = set()
+          for report in reports:
+              for case in ET.parse(report).iter("testcase"):
+                  if not any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                      passed.add((case.get("classname"), case.get("name")))
+          missing = expected - passed
+          assert not missing, f"Missing or non-passing mandatory device regressions: {sorted(missing)}"
+          print(f"Mandatory Android regressions verified: {len(expected)}")
+          PY
       - name: Archive device evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -48,4 +72,4 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/**
             app/build/reports/androidTests/**
-          if-no-files-found: warn
+          if-no-files-found: error
