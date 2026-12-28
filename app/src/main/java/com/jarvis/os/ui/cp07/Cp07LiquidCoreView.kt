@@ -141,7 +141,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val travel = bridgeFrame ?: localTravelFrame
         val snapshot = renderer.exportContinuity().copy(
             screenAnchor = bridgeFrame?.anchor ?: baseScreenAnchor(),
-            travelVelocityX = travel?.velocityX, travelVelocityY = travel?.velocityY)
+            travelVelocityX = travel?.velocityX, travelVelocityY = travel?.velocityY,
+            spatialOnly = !runtimeBindingEnabled)
         val offered = continuityAllowed() && epoch == SharedCoreContinuity.safetyEpoch() &&
             SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch, continuityToken)
         if (!offered) renderer.resumeContinuity()
@@ -226,7 +227,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val offset = if (source != null && destination != null) Pair(0f,0f) else null
         // Passive presentations receive spatial continuity only, never another surface's
         // task bodies, progress, expression or runtime ownership.
-        val restored = if (runtimeBindingEnabled) renderer.importContinuity(state, offset)
+        val restored = if (runtimeBindingEnabled && !state.spatialOnly) renderer.importContinuity(state, offset)
             else {
                 renderer.resumeContinuity()
                 true
