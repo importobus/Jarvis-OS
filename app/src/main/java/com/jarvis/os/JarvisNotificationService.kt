@@ -95,14 +95,16 @@ class JarvisNotificationService : NotificationListenerService() {
         private fun isDuplicateInL1(userStr: String, pkg: String, sender: String, text: String, tsMs: Long): Boolean {
             val h = JarvisDb.computeContentHash(userStr, pkg, sender, text)
             val now = if (tsMs > 0L) tsMs else System.currentTimeMillis()
-            val prev = recentContentHashes[h]
-            if (prev != null && kotlin.math.abs(now - prev) < L1_DEDUP_WINDOW_MS) return true
             if (recentContentHashes.size > 400) {
                 val cutoff = now - L1_DEDUP_WINDOW_MS
                 recentContentHashes.entries.removeIf { it.value < cutoff }
             }
-            recentContentHashes[h] = now
-            return false
+            var duplicate = false
+            recentContentHashes.compute(h) { _, previous ->
+                duplicate = previous != null && kotlin.math.abs(now - previous) < L1_DEDUP_WINDOW_MS
+                if (duplicate) previous else now
+            }
+            return duplicate
         }
         private val dbWriteExecutor = Executors.newSingleThreadExecutor()
 
@@ -238,14 +240,16 @@ class JarvisNotificationService : NotificationListenerService() {
     }
 
     private fun isDuplicateCallWithinWindow(dedupKey: String, nowMs: Long): Boolean {
-        val prev = recentCallKeys[dedupKey]
-        if (prev != null && kotlin.math.abs(nowMs - prev) < CALL_DEDUP_WINDOW_MS) return true
         if (recentCallKeys.size > 120) {
             val cutoff = nowMs - CALL_DEDUP_WINDOW_MS
             recentCallKeys.entries.removeIf { it.value < cutoff }
         }
-        recentCallKeys[dedupKey] = nowMs
-        return false
+        var duplicate = false
+        recentCallKeys.compute(dedupKey) { _, previous ->
+            duplicate = previous != null && kotlin.math.abs(nowMs - previous) < CALL_DEDUP_WINDOW_MS
+            if (duplicate) previous else nowMs
+        }
+        return duplicate
     }
 
     private fun detectAccurateGroup(n: Notification, extras: Bundle?): Boolean {
