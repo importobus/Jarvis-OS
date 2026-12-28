@@ -290,8 +290,7 @@ class HomeTabController(
         val flagsSnap = JarvisFeatureFlags.load(act)
         val zeroGpuMode = flagsSnap.zeroGpuModeOverride ||
             flagsSnap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR ||
-            OrganismHaptics.isReduceMotionEnabled(act) ||
-            (pm?.isPowerSaveMode == true)
+            OrganismHaptics.isReduceMotionEnabled(act)
 
         val coreView = com.jarvis.os.ui.cp07.Cp07LiquidCoreView(act).apply {
             isClickable = false
@@ -480,7 +479,7 @@ class HomeTabController(
                     navBar?.visibility = View.VISIBLE
                 }
                 snap.cp07CoreMode == Cp07CoreMode.STATIC_VECTOR || snap.zeroGpuModeOverride ||
-                    OrganismHaptics.isReduceMotionEnabled(act) || pm?.isPowerSaveMode == true -> {
+                    OrganismHaptics.isReduceMotionEnabled(act) -> {
                     overlayHost.visibility = View.VISIBLE
                     coreView.onPause()
                     coreView.visibility = View.GONE
@@ -516,7 +515,7 @@ class HomeTabController(
         GeminiLiveClient.attachListener(homeLiveListener)
         val pm = act.getSystemService(Context.POWER_SERVICE) as? PowerManager
         if (flags.cp07CoreMode == Cp07CoreMode.ON && !flags.zeroGpuModeOverride &&
-            !OrganismHaptics.isReduceMotionEnabled(act) && pm?.isPowerSaveMode != true) {
+            !OrganismHaptics.isReduceMotionEnabled(act)) {
             cp07CoreView?.onResume()
         }
         cp07OrganismBridge?.onScreenStateChanged(true)
