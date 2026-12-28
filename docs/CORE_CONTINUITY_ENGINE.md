@@ -19,3 +19,5 @@ Ownership: a single surface owns authoritative runtime body updates. Explicit of
 
 - Cumulative commit 90ed31b5be0c4bf1c6c21896008cc721bdf471d1: Actions run [52198928646](https://github.com/importobus/Jarvis-OS/actions/runs/52198928646) completed successfully; Gradle `:app:testDebugUnitTest :app:assembleDebug`, BUILD SUCCESSFUL in 5m46s. Artifact 18012340595 (debug APK + JUnit).
 - Comparing original and cumulative Git trees: all 110 existing app/src/main/res blobs unchanged; GeminiLiveClient.kt and master references unchanged. New owner / isolation / clock recovery changes require a fresh run.
+
+The Home navigation CP07 mode OFF_CLASSIC_NAV is not an instruction to turn off the independent Voice or Island core. These surfaces retain their original GPU visual path unless static-vector, zero-GPU or reduced-motion is explicitly selected.

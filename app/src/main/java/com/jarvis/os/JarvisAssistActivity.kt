@@ -384,8 +384,8 @@ class JarvisAssistActivity : AppCompatActivity() {
 
     private fun initVoiceOrbSurface() {
         val flags = JarvisFeatureFlags.ensureLoaded(this)
-        val gpuAllowed = !JarvisMotion.isReducedMotion(this) && !flags.zeroGpuModeOverride &&
-            flags.cp07CoreMode == Cp07CoreMode.ON
+        val gpuAllowed = com.jarvis.os.ui.cp07.CoreContinuityPolicy.allowsGpu(
+            CoreSurface.VOICE, flags.cp07CoreMode, flags.zeroGpuModeOverride, JarvisMotion.isReducedMotion(this))
         useGpuCore = gpuAllowed && cp07VoiceCore != null
         if (useGpuCore) {
             cp07VoiceCore?.visibility = View.VISIBLE

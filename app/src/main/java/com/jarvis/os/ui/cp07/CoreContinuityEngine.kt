@@ -27,6 +27,15 @@ data class CoreScreenAnchor(val centerX: Float, val centerY: Float, val width: F
 
 enum class CoreSurface { HOME, VOICE, ISLAND }
 
+/** Classic navigation only disables the bottom Home core, not independent voice/island cores. */
+object CoreContinuityPolicy {
+    fun allowsGpu(surface: CoreSurface, mode: com.jarvis.os.Cp07CoreMode,
+                  zeroGpu: Boolean, reducedMotion: Boolean): Boolean =
+        !zeroGpu && !reducedMotion && if (surface == CoreSurface.HOME)
+            mode == com.jarvis.os.Cp07CoreMode.ON
+        else mode != com.jarvis.os.Cp07CoreMode.STATIC_VECTOR
+}
+
 /** Single-use, destination-bound handoff. No background work and no persistence of stale tasks. */
 class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Long = 8_000L) {
     private data class Transfer(val from: CoreSurface, val to: CoreSurface,

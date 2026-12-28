@@ -50,9 +50,9 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         return rendererInitialized && power?.isInteractive != false && !com.jarvis.os.EmergencyLatch.isStopped() &&
             !com.jarvis.os.OverlayCoordinator.isHibernated() && !com.jarvis.os.CallStateObserver.isInCall() &&
             !state.screenOffHibernated && !state.callYieldActive && !state.thermalWarning &&
-            !state.lowVoltageAlert && !flags.zeroGpuModeOverride &&
-            flags.cp07CoreMode == com.jarvis.os.Cp07CoreMode.ON &&
-            !com.jarvis.os.JarvisMotion.isReducedMotion(context)
+            !state.lowVoltageAlert && CoreContinuityPolicy.allowsGpu(
+                continuityRole ?: CoreSurface.ISLAND, flags.cp07CoreMode, flags.zeroGpuModeOverride,
+                com.jarvis.os.JarvisMotion.isReducedMotion(context))
     }
 
     private fun screenAnchor(): CoreScreenAnchor? {

@@ -51,6 +51,18 @@ class CoreContinuityEngineTest {
         assertEquals(Pair(.1f,.1f), destination.offsetFrom(CoreScreenAnchor(102f,98f,80f,40f)))
     }
 
+    @Test fun classicNavigationNeverSwitchesOffVoiceOrIsland() {
+        val classic = com.jarvis.os.Cp07CoreMode.OFF_CLASSIC_NAV
+        assertFalse(CoreContinuityPolicy.allowsGpu(CoreSurface.HOME, classic, false, false))
+        assertTrue(CoreContinuityPolicy.allowsGpu(CoreSurface.VOICE, classic, false, false))
+        assertTrue(CoreContinuityPolicy.allowsGpu(CoreSurface.ISLAND, classic, false, false))
+        for (surface in CoreSurface.values()) {
+            assertFalse(CoreContinuityPolicy.allowsGpu(surface, com.jarvis.os.Cp07CoreMode.STATIC_VECTOR, false, false))
+            assertFalse(CoreContinuityPolicy.allowsGpu(surface, com.jarvis.os.Cp07CoreMode.ON, true, false))
+            assertFalse(CoreContinuityPolicy.allowsGpu(surface, com.jarvis.os.Cp07CoreMode.ON, false, true))
+        }
+    }
+
     @Test fun sharedOwnerPreventsDoubleClaim() {
         val e = CoreContinuityEngine({ 100L })
         val s = snapshot(LivingDynamicsEngine())
