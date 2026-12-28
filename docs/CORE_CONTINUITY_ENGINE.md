@@ -77,3 +77,14 @@ the existing signed-release job now attempts signing **only** when the original 
 inputs and expected certificate fingerprint are provided; it never creates another key.
 The output must match the original SHA-256 certificate or release verification fails.
 Actual fresh CI results and signing status are pending for this implementation.
+
+### First CP08 engineering batch — actual CI evidence
+
+- Commit `c9fd6f2265e9eb501704de747b19476248a1dbfb`: [verification job](https://github.com/importobus/Jarvis-OS/actions/runs/52257686343) completed successfully, `:app:testDebugUnitTest :app:assembleDebug`, BUILD SUCCESSFUL in 4m42s.
+- [Debug APK and JUnit artifact](https://github.com/importobus/Jarvis-OS/actions/runs/52257686343/artifacts/18035221035), 15,346,145 bytes; artifact SHA-256 `fd339778068edf4247f9b92e5d5cadabcf4913023bf05d46bd8a4faa2df25e0f`.
+- Remote trees `18c402a` → `654ed81`: 484 protected blobs (resources, master reference files, GeminiLiveClient, CP07 eye and state source) unchanged; no deleted files. Main remains `58e75adcc9d18fb07ef9cc273a893b567aa287d1`.
+- Follow-up: distinguish global safety from role-local sleep; no classic navigation or notification
+  can revoke unrelated ownership. Hide the destination before transit warmup to avoid endpoint
+  flash, honor destination FPS tier, coalesce render requests atomically, gate lockscreen travel,
+  validate actual EmergencyLatch and OrganismStateBus epochs (screen, call, heat, voltage)
+  through recovery. Final branch CI and signed artifact still require fresh evidence.

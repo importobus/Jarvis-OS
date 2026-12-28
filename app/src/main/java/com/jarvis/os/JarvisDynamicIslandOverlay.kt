@@ -1568,7 +1568,8 @@ object JarvisDynamicIslandOverlay {
         val taskActive = organism.localTaskActive || currentState == IslandState.ACTIVE_TASK ||
             currentState == IslandState.CAMPAIGN_PROGRESS
         if (blocked) {
-            com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("island safety")
+            if (!core.globalContinuityAllowed())
+                com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("island safety")
             core.stopLivingDynamics()
             livingTaskVisualActive = false
         } else if (organism.localTaskId != null && taskActive && currentState != IslandState.INCOMING_NOTIFICATION) {

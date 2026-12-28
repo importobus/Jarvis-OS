@@ -138,4 +138,34 @@ class CoreContinuityEngineTest {
         assertEquals(mid,e.take(CoreSurface.ISLAND,true,2L))
         assertNull(e.take(CoreSurface.ISLAND,true,2L))
     }
+
+    @Test fun actualEmergencyLatchAndBusEpochsRevokeTransfersAfterRecovery() {
+        val wasStopped = com.jarvis.os.EmergencyLatch.isStopped()
+        val previous = com.jarvis.os.OrganismStateBus.current()
+        val bus = com.jarvis.os.OrganismStateBus
+        val s = snapshot(LivingDynamicsEngine())
+        fun assertRevoked(block: () -> Unit, recover: () -> Unit) {
+            val e = CoreContinuityEngine({ 10L })
+            val before = SharedCoreContinuity.safetyEpoch()
+            assertTrue(e.offer(CoreSurface.HOME,CoreSurface.ISLAND,s,true,before))
+            block()
+            recover()
+            val after = SharedCoreContinuity.safetyEpoch()
+            assertTrue(after > before)
+            assertNull(e.take(CoreSurface.ISLAND,true,after))
+        }
+        try {
+            com.jarvis.os.EmergencyLatch.resume()
+            assertRevoked({ com.jarvis.os.EmergencyLatch.stop() }, { com.jarvis.os.EmergencyLatch.resume() })
+            fun safe() { bus.update { it.copy(screenOffHibernated=false,callYieldActive=false,thermalWarning=false,lowVoltageAlert=false) } }
+            safe()
+            assertRevoked({ bus.update { it.copy(screenOffHibernated=true) } }, { safe() })
+            assertRevoked({ bus.update { it.copy(callYieldActive=true) } }, { safe() })
+            assertRevoked({ bus.update { it.copy(thermalWarning=true) } }, { safe() })
+            assertRevoked({ bus.update { it.copy(lowVoltageAlert=true) } }, { safe() })
+        } finally {
+            bus.update { previous }
+            if (wasStopped) com.jarvis.os.EmergencyLatch.stop() else com.jarvis.os.EmergencyLatch.resume()
+        }
+    }
 }

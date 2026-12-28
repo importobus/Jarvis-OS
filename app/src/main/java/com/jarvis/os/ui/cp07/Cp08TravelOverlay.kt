@@ -99,10 +99,12 @@ object Cp08TravelOverlay {
                 target.width.roundToInt().coerceAtLeast(1), target.height.roundToInt().coerceAtLeast(1),
                 Gravity.TOP or Gravity.LEFT))
             session.core.onFirstRenderedFrame = { begin(session) }
+            // Do not flash the endpoint before EGL is warm. Timeout always reveals the destination.
+            destination.alpha = 0f
             session.wm.addView(session.root, params)
             session.core.initialize(R.raw.cp07_vert, R.raw.cp07_frag)
             check(session.core.coreRenderer.mirrorFrom(destination.coreRenderer))
-            session.core.updatePowerTier(Cp07FpsTier.ACTIVE_60)
+            session.core.updatePowerTier(destination.transitFpsTier())
             session.core.onResume()
             OrganismStateBus.addListener(session.onSafetyChange)
             // Bound the lifetime even if EGL cannot create a context or the texture never swaps.
@@ -147,7 +149,8 @@ object Cp08TravelOverlay {
                     finish(s, "mirror revoked")
                     return@addUpdateListener
                 }
-                s.core.requestRender()
+                // The actual TextureView pacer owns GPU cadence; do not bypass 24 FPS power mode.
+                s.core.updatePowerTier(s.destination.transitFpsTier())
                 if (next.finished) finish(s, "completed")
             }
         }
@@ -161,12 +164,12 @@ object Cp08TravelOverlay {
     }
 
     fun cancelAll(reason: String) {
-        if (active == null) return
+        val session = active ?: return
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            handler.post { cancelAll(reason) }
+            handler.post { if (active === session) finish(session, reason) }
             return
         }
-        active?.let { finish(it, reason) }
+        finish(session, reason)
     }
 
     private fun finish(s: Session, reason: String) {

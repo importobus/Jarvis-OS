@@ -55,7 +55,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     @Volatile private var firstSwapReported = false
     fun frameDiagnostics(): String = frameMetrics.diagnostics()
     internal fun canTravel(epoch: Long): Boolean =
-        isAttachedToWindow && !paused && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0 &&
+        isAttachedToWindow && isShown && !paused && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0 &&
             continuityAllowed() && SharedCoreContinuity.safetyEpoch() == epoch
     private var runtimeBindingEnabled = true
 
@@ -73,17 +73,24 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         get() = requireNotNull(_coreRenderer) { "Cp07LiquidCoreView renderer not initialized" }
 
     /** Explicit transitions only; notification cards cannot steal a core snapshot. */
-    fun continuityAllowed(): Boolean {
+    internal fun globalContinuityAllowed(): Boolean {
         val state = com.jarvis.os.OrganismStateBus.current()
         val flags = com.jarvis.os.JarvisFeatureFlags.ensureLoaded(context)
         val power = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-        return rendererInitialized && power?.isInteractive != false && !com.jarvis.os.EmergencyLatch.isStopped() &&
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        return power?.isInteractive != false && keyguard?.isDeviceLocked != true && !com.jarvis.os.EmergencyLatch.isStopped() &&
             !com.jarvis.os.OverlayCoordinator.isHibernated() && !com.jarvis.os.CallStateObserver.isInCall() &&
             !state.screenOffHibernated && !state.callYieldActive && !state.thermalWarning &&
             !state.lowVoltageAlert && CoreContinuityPolicy.allowsGpu(
-                continuityRole ?: CoreSurface.ISLAND, flags.cp07CoreMode, flags.zeroGpuModeOverride,
+                CoreSurface.ISLAND, flags.cp07CoreMode, flags.zeroGpuModeOverride,
                 com.jarvis.os.JarvisMotion.isReducedMotion(context))
     }
+
+    fun continuityAllowed(): Boolean = rendererInitialized && globalContinuityAllowed() &&
+        CoreContinuityPolicy.allowsGpu(continuityRole ?: CoreSurface.ISLAND,
+            com.jarvis.os.JarvisFeatureFlags.ensureLoaded(context).cp07CoreMode, false, false)
+
+    internal fun transitFpsTier(): Cp07FpsTier = currentFpsTier
 
     internal fun baseScreenAnchor(): CoreScreenAnchor? {
         if (!isAttachedToWindow || width <= 0 || height <= 0) return null
@@ -112,11 +119,12 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
-        if (!continuityAllowed()) return false
+        if (!continuityAllowed() || !runtimeBindingEnabled || continuityRole != from || paused || !isAttachedToWindow) return false
         val epoch = SharedCoreContinuity.safetyEpoch()
-        val travel = Cp08TravelOverlay.frameFor(this) ?: localTravelFrame
+        val bridgeFrame = Cp08TravelOverlay.frameFor(this)
+        val travel = bridgeFrame ?: localTravelFrame
         val snapshot = renderer.exportContinuity().copy(
-            screenAnchor = travel?.anchor ?: baseScreenAnchor(),
+            screenAnchor = bridgeFrame?.anchor ?: baseScreenAnchor(),
             travelVelocityX = travel?.velocityX, travelVelocityY = travel?.velocityY)
         val offered = continuityAllowed() && epoch == SharedCoreContinuity.safetyEpoch() &&
             SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch, continuityToken)
@@ -178,7 +186,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val renderer = _coreRenderer ?: return false
         val engine = SharedCoreContinuity.engine
         val epoch = SharedCoreContinuity.safetyEpoch()
-        if (!runtimeBindingEnabled || !engine.hasPendingFor(surface, epoch)) return false
+        if (!runtimeBindingEnabled || continuityRole != surface || !engine.hasPendingFor(surface, epoch)) { clearDeferredClaim(); return false }
         if (!continuityAllowed()) {
             engine.take(surface, false, epoch, continuityToken)
             clearDeferredClaim()
@@ -254,7 +262,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     private var attached = false
     @Volatile private var paused = false
     @Volatile private var rendererInitialized = false
-    @Volatile private var renderPending = false
+    private val renderPending = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private val mainHandler = Handler(android.os.Looper.getMainLooper())
     private var glThread: HandlerThread? = null
@@ -397,11 +405,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     fun requestRender() {
         if (!rendererInitialized || !surfaceReady || paused) return
-        if (renderPending) return
-        renderPending = true
+        if (!renderPending.compareAndSet(false, true)) return
         if (glHandler?.post {
-            try { drawFrameOnGlThread() } finally { renderPending = false }
-        } != true) renderPending = false
+            try { drawFrameOnGlThread() } finally { renderPending.set(false) }
+        } != true) renderPending.set(false)
     }
 
     fun onResume() {
@@ -437,7 +444,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
             runOnUiThread { cancelScreenTransition("safety sleep"); clearDeferredClaim() }
             frameMetrics.resetCadence()
             _coreRenderer?.stopLivingDynamics()
-            if (!continuityAllowed()) SharedCoreContinuity.engine.clear("safety sleep")
+            if (!globalContinuityAllowed()) SharedCoreContinuity.engine.clear("safety sleep")
+            else continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
             runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         } else if (wasSleeping && attached && !paused && rendererInitialized) {
             runOnUiThread {
@@ -463,7 +471,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         glThread = null
         lastSurfaceTexture = null
         rendererInitialized = false
-        renderPending = false
+        renderPending.set(false)
         onFirstRenderedFrame = null
         if (h != null) {
             h.post {
