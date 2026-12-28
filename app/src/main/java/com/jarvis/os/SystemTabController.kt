@@ -91,6 +91,28 @@ class SystemTabController(
         ))
     }
 
+    private fun showIslandDebugLab() {
+        val act = host.activity
+        val island = JarvisDynamicIslandOverlay
+        val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة")
+        AlertDialog.Builder(act).setTitle("Dynamic Island Debug Lab")
+            .setItems(options) { _, index ->
+                if (index in 1..5 && EmergencyLatch.isStopped()) {
+                    host.toast("الطوارئ مفعلة — الاختبار متوقف")
+                    return@setItems
+                }
+                when (index) {
+                    0 -> AlertDialog.Builder(act).setTitle("Island diagnostics")
+                        .setMessage(island.debugStatus(act)).setPositiveButton("تم", null).show()
+                    1 -> island.showNotificationBanner(act, "TEST · WhatsApp", "رسالة محلية تجريبية — لا إرسال")
+                    2 -> island.showNotificationBanner(act, "TEST · OTP", "000000 — رمز وهمي")
+                    3, 4, 5 -> island.showProgressBanner(act, "TEST · مهمة محلية", (index - 3) * 50)
+                    6 -> if (island.isVisible()) island.toggleExpanded(act) else host.toast("شغّل اختباراً أولاً")
+                    7 -> island.hide()
+                }
+            }.setNegativeButton("إغلاق", null).show()
+    }
+
     private fun applyPressFeedback() {
         val ids = intArrayOf(
             R.id.btnStartSentinel, R.id.btnOpenNls, R.id.btnOpenA11y, R.id.btnBattery,
@@ -325,6 +347,17 @@ class SystemTabController(
     }
 
     private fun wireDevDrawer() {
+        val labAnchor = root.findViewById<Button?>(R.id.btnShowDiagnostics)
+        val labParent = labAnchor?.parent as? ViewGroup
+        if (labAnchor != null && labParent != null) {
+            val labButton = Button(host.activity).apply {
+                text = "مختبر الجزيرة الديناميكية"
+                setOnClickListener { showIslandDebugLab() }
+            }
+            labParent.addView(labButton, labParent.indexOfChild(labAnchor) + 1,
+                ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+
         val act = host.activity
         val header = root.findViewById<View?>(R.id.accDevDrawerHeader)
         val content = root.findViewById<View?>(R.id.accDevDrawerContent)
