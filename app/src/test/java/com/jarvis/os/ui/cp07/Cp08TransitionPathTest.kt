@@ -43,4 +43,36 @@ class Cp08TransitionPathTest {
         assertTrue(f.anchor.isValid())
         assertTrue(f.velocityX.isFinite() && f.velocityY.isFinite())
     }
+
+    @Test fun repeatedRetargetsKeepValidGeometryAndRejectStaleEpochs() {
+        var anchor = a
+        var vx = 0f
+        var vy = 0f
+        repeat(100) { i ->
+            val epoch = i.toLong() + 10L
+            val target = if (i % 2 == 0) b else a
+            val p = Cp08TransitionPath(anchor,target,vx,vy,420L,epoch)
+            assertEquals(anchor,p.sample(0,true,epoch)!!.anchor)
+            assertNull(p.sample(80,true,epoch-1))
+            assertNull(p.sample(80,false,epoch))
+            val frame = p.sample(80,true,epoch)!!
+            assertTrue(frame.anchor.isValid())
+            assertTrue(frame.velocityX.isFinite() && frame.velocityY.isFinite())
+            anchor = frame.anchor
+            vx = frame.velocityX
+            vy = frame.velocityY
+        }
+    }
+
+    @Test fun cachedCoefficientsMatchOriginalTrajectory() {
+        val p = path(100f)
+        for (ms in 0L..420L) {
+            val t = (ms.toDouble()/420L).toFloat()
+            val q = t*t*(3f-2f*t)
+            val carry = t*(1f-t)*(1f-t)
+            val f = p.sample(ms,true,7)!!
+            assertEquals(100f+200f*q+42f*carry,f.anchor.centerX,.001f)
+            assertEquals(800f-720f*q,f.anchor.centerY,.001f)
+        }
+    }
 }
