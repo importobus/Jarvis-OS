@@ -21,6 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.jarvis.os"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 26
         targetSdk = 34
         versionCode = sourceVersionCode
@@ -89,6 +90,8 @@ dependencies {
     implementation("androidx.compose.runtime:runtime")
     implementation("androidx.activity:activity-compose:1.11.0")
 
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
