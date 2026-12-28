@@ -60,4 +60,15 @@ class AutomationSupervisorTest {
         AutomationSupervisor.release(second)
         assertEquals("IDLE", AutomationSupervisor.summary())
     }
+    @Test
+    fun snapshotRetainsOriginalOwnerAndToken() {
+        val first = requireNotNull(AutomationSupervisor.tryAcquireHandle("SKYDIVE"))
+        val snapshot = AutomationSupervisor.currentHandle()
+        assertEquals(first, snapshot)
+        AutomationSupervisor.release(first)
+        val replacement = requireNotNull(AutomationSupervisor.tryAcquireHandle("SKYDIVE"))
+        AutomationSupervisor.release(snapshot)
+        assertEquals(replacement, AutomationSupervisor.currentHandle())
+    }
+
 }
