@@ -356,6 +356,7 @@ object DeviceContextMonitor {
     }
 
     @Synchronized fun stop() {
+        if (refCount.get() <= 0) return
         val left = refCount.decrementAndGet()
         if (left > 0) return
         refCount.set(0)
