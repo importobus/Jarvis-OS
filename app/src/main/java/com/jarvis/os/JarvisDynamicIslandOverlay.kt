@@ -332,7 +332,7 @@ object JarvisDynamicIslandOverlay {
     }
 
     private fun claimLiveContinuityOnMain() {
-        if (visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+        if (visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS, IslandState.INCOMING_NOTIFICATION)) {
             cp07CoreView?.claimContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND)
             if (currentTitle == CONTINUITY_LIVE_TITLE) {
                 mainHandler.removeCallbacks(continuityLiveWatch)
@@ -350,7 +350,7 @@ object JarvisDynamicIslandOverlay {
     fun handoffFromHome(source: Cp07LiquidCoreView) {
         val continuity = com.jarvis.os.ui.cp07.SharedCoreContinuity.engine
         if (!continuity.hasPending() && visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(
-                IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS) &&
+                IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS, IslandState.INCOMING_NOTIFICATION) &&
             cp07CoreView?.continuityAllowed() == true &&
             source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND)) {
             claimLiveContinuityOnMain()
@@ -1546,6 +1546,8 @@ object JarvisDynamicIslandOverlay {
         renderFpsCap: Int = 60
     ) {
         val core = cp07CoreView ?: return
+        core.bindVisualContinuity(!currentTitle.startsWith("TEST ·") &&
+            currentState == IslandState.INCOMING_NOTIFICATION)
         core.bindRuntimeTasks(!currentTitle.startsWith("TEST ·") &&
             currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS))
         val mapped = DynamicIslandCp07Mapper.resolve(
