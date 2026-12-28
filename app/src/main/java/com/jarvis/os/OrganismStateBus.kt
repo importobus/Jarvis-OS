@@ -41,10 +41,15 @@ object OrganismStateBus {
         val offlineQueueCount: Int = 0,
         val unknownChunkCount: Int = 0,
         val updatedAtMs: Long = MonotonicTtlClock.nowMs(),
-        val localTaskActive: Boolean = false
+        val localTaskActive: Boolean = false,
+        val localTaskId: String? = null
     )
 
     private val currentState = AtomicReference(State())
+    private val continuityEpoch = java.util.concurrent.atomic.AtomicLong(0)
+    fun visualEpoch(): Long = continuityEpoch.get()
+    private fun blocksVisualRestore(s: State) = s.screenOffHibernated || s.callYieldActive ||
+        s.thermalWarning || s.lowVoltageAlert
     private val listeners = CopyOnWriteArrayList<(State) -> Unit>()
 
     fun current(): State = currentState.get()
@@ -54,6 +59,7 @@ object OrganismStateBus {
             val prev = currentState.get()
             val next = transform(prev).copy(updatedAtMs = MonotonicTtlClock.nowMs())
             if (currentState.compareAndSet(prev, next)) {
+                if (blocksVisualRestore(next) && !blocksVisualRestore(prev)) continuityEpoch.incrementAndGet()
                 for (listener in listeners) {
                     try { listener(next) } catch (_: Throwable) {}
                 }
@@ -72,6 +78,7 @@ object OrganismStateBus {
 
     fun reset() {
         currentState.set(State())
+        continuityEpoch.incrementAndGet()
     }
 }
 
@@ -300,3 +307,4 @@ object CallStateObserver {
         }
     }
 }
+

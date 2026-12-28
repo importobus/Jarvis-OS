@@ -440,7 +440,7 @@ class HomeTabController(
                     else -> com.jarvis.os.ui.cp07.Cp07SystemState.IDLE
                 }
                 bridge.requestState(target)
-                runCatching { coreView.setTaskProgress(st.orbitProgress ?: 0f) }
+                runCatching { coreView.setTaskProgress(st.orbitProgress ?: 0f); coreView.syncRuntimeTask() }
             }
         }
         cp07BusListener = busListener
@@ -522,6 +522,7 @@ class HomeTabController(
         }
         cp07OrganismBridge?.onScreenStateChanged(true)
         cp07CoreView?.claimContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME)
+        cp07CoreView?.syncRuntimeTask()
         if (flags.nowContextStrip) nowContextHandle?.refresh?.invoke()
     }
 
@@ -529,6 +530,7 @@ class HomeTabController(
         if (act.isChangingConfigurations) {
             cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.HOME)
         }
+        cp07CoreView?.let { JarvisDynamicIslandOverlay.handoffFromHome(it) }
         cp07OrganismBridge?.onScreenStateChanged(false)
         cp07CoreView?.onPause()
         GeminiLiveClient.clearListener(homeLiveListener)

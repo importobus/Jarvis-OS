@@ -45,6 +45,12 @@ class CoreContinuityEngineTest {
         assertEquals(s, d.checkpoint())
     }
 
+    @Test fun spatialProjectionIsBoundedAndYIsUp() {
+        val destination = CoreScreenAnchor(100f,100f,80f,40f)
+        assertEquals(Pair(.25f,-.25f), destination.offsetFrom(CoreScreenAnchor(500f,500f,80f,40f)))
+        assertEquals(Pair(.1f,.1f), destination.offsetFrom(CoreScreenAnchor(102f,98f,80f,40f)))
+    }
+
     @Test fun handoffIsDirectedSingleUseAndRevocable() {
         var clock = 100L
         val e = CoreContinuityEngine({ clock }, 500L)

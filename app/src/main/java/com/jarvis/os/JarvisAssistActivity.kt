@@ -572,17 +572,24 @@ class JarvisAssistActivity : AppCompatActivity() {
         return if (h.ok) stateLabel else "${h.batteryPct}% • تنبيه"
     }
 
+    private val continuityTaskListener: (OrganismStateBus.State) -> Unit = {
+        runOnUiThread { if (!isFinishing && !isDestroyed && useGpuCore) cp07VoiceCore?.syncRuntimeTask() }
+    }
+
     override fun onResume() {
         super.onResume()
         GeminiLiveClient.attachListener(liveListener)
         if (useGpuCore) {
             cp07VoiceCore?.onResume()
             cp07VoiceCore?.claimContinuity(CoreSurface.VOICE)
+            OrganismStateBus.addListener(continuityTaskListener)
+            cp07VoiceCore?.syncRuntimeTask()
         }
         refreshOverlayStatus()
     }
 
     override fun onPause() {
+        OrganismStateBus.removeListener(continuityTaskListener)
         GeminiLiveClient.clearListener(liveListener)
         if (useGpuCore) {
             if (!handedOffToLivePill) {

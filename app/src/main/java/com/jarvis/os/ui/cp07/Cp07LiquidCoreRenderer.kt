@@ -49,11 +49,14 @@ class Cp07LiquidCoreRenderer(
         livingDynamics.completeTask(taskId)
     }
 
-    fun recallLivingChild() = synchronized(lock) { livingDynamics.returnHome() }
+    fun recallLivingChild() = synchronized(lock) {
+        if (livingDynamics.snapshot().children.none { it.taskId != null }) livingDynamics.returnHome()
+    }
 
     fun stopLivingDynamics() = synchronized(lock) {
         livingDynamics.emergencyStop()
         livingActive = false
+        desiredRuntimeTask = null
         continuityFrozen = false
         handoffX = 0f; handoffY = 0f
         inertialX = 0f; inertialY = 0f
@@ -75,7 +78,28 @@ class Cp07LiquidCoreRenderer(
         CoreContinuitySnapshot(livingDynamics.checkpoint(), systemState, morphGlyph,
             socialExpression, personality.checkpoint(), taskProgress, gaze.first, gaze.second,
             inertialX, inertialY, orbNormX + handoffX, orbNormY + handoffY, pillBlend,
-            lastMorph, lastTint, lastPulse, visualClock)
+            morphSpring.value, semTintSpring.value, clickPulseSpring.value, visualClock,
+            pillBlendSpring.velocity, morphSpring.velocity, semTintSpring.velocity, clickPulseSpring.velocity)
+    }
+
+    /** Reconcile authoritative local runtime IDs, never infer them from notification text. */
+    private var desiredRuntimeTask: String? = null
+    fun syncRuntimeTask(taskId: String?) = synchronized(lock) {
+        desiredRuntimeTask = taskId?.let { "runtime:$it" }
+        reconcileRuntimeTask()
+    }
+
+    private fun reconcileRuntimeTask() {
+        if (continuityFrozen) return
+        val wanted = desiredRuntimeTask
+        val existing = livingDynamics.snapshot().children
+        existing.mapNotNull { it.taskId }.filter { it.startsWith("runtime:") && it != wanted }
+            .forEach { livingDynamics.completeTask(it) }
+        if (wanted != null && existing.none { it.taskId == wanted }) {
+            // Legacy voice gesture is not an authoritative task; return it before reallocating.
+            if (existing.any { it.taskId == null }) livingDynamics.returnHome()
+            else if (livingDynamics.launchTask(wanted, 1.25f, -.42f)) livingActive = true
+        }
     }
 
     fun continuityDiagnostics(): String = synchronized(lock) {
@@ -85,8 +109,8 @@ class Cp07LiquidCoreRenderer(
 
     fun resumeContinuity() = synchronized(lock) { continuityFrozen = false; lastFrameNs = System.nanoTime() }
 
-    fun importContinuity(s: CoreContinuitySnapshot): Boolean = synchronized(lock) {
-        if (!livingDynamics.restore(s.dynamics)) return@synchronized false
+    fun importContinuity(s: CoreContinuitySnapshot, screenOffset: Pair<Float,Float>? = null): Boolean = synchronized(lock) {
+        if (com.jarvis.os.EmergencyLatch.isStopped() || !livingDynamics.restore(s.dynamics)) return@synchronized false
         livingActive = s.dynamics.phase != LivingDynamicsEngine.Phase.IDLE
         setSystemState(s.state)
         triggerGlyph(s.glyph)
@@ -95,17 +119,18 @@ class Cp07LiquidCoreRenderer(
         taskProgress = s.progress
         touchGaze = Pair(s.gazeX, s.gazeY)
         inertialX = s.inertiaX; inertialY = s.inertiaY
-        handoffX = (s.x - orbNormX).coerceIn(-.25f,.25f)
-        handoffY = (s.y - orbNormY).coerceIn(-.25f,.25f)
+        handoffX = screenOffset?.first ?: (s.x - orbNormX).coerceIn(-.25f,.25f)
+        handoffY = screenOffset?.second ?: (s.y - orbNormY).coerceIn(-.25f,.25f)
         val destinationBlend = pillBlendSpring.target
         pillBlendSpring.snap(s.blend)
+        pillBlendSpring.impulse(s.blendVelocity)
         pillBlendSpring.target = destinationBlend
         pillBlend = s.blend
         val morphTarget = morphSpring.target
         val tintTarget = semTintSpring.target
-        morphSpring.snap(s.morph); morphSpring.target = morphTarget
-        semTintSpring.snap(s.tint); semTintSpring.target = tintTarget
-        clickPulseSpring.snap(s.pulse); clickPulseSpring.target = 0f
+        morphSpring.snap(s.morph); morphSpring.impulse(s.morphVelocity); morphSpring.target = morphTarget
+        semTintSpring.snap(s.tint); semTintSpring.impulse(s.tintVelocity); semTintSpring.target = tintTarget
+        clickPulseSpring.snap(s.pulse); clickPulseSpring.impulse(s.pulseVelocity); clickPulseSpring.target = 0f
         lastMorph=s.morph; lastTint=s.tint; lastPulse=s.pulse
         clockOffset = s.clockSeconds
         visualClock = s.clockSeconds
@@ -419,6 +444,9 @@ class Cp07LiquidCoreRenderer(
         val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
 
         val livingFrame = synchronized(lock) {
+            if (com.jarvis.os.EmergencyLatch.isStopped()) {
+                if (livingActive || desiredRuntimeTask != null) stopLivingDynamics()
+            } else if (desiredRuntimeTask != null && !livingActive) reconcileRuntimeTask()
             val frame = if (livingActive && !continuityFrozen) livingDynamics.step(elapsed) else livingDynamics.snapshot()
             if (frame.phase == LivingDynamicsEngine.Phase.IDLE) livingActive = false
             frame

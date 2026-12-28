@@ -341,6 +341,16 @@ object JarvisDynamicIslandOverlay {
         }
     }
 
+    fun handoffFromHome(source: Cp07LiquidCoreView) {
+        val continuity = com.jarvis.os.ui.cp07.SharedCoreContinuity.engine
+        if (!continuity.hasPending() && visible && currentState in setOf(
+                IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS) &&
+            cp07CoreView?.continuityAllowed() == true &&
+            source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND)) {
+            claimLiveContinuityOnMain()
+        }
+    }
+
     fun debugNamedTask(id: String, complete: Boolean): Boolean {
         if (!visible || currentState != IslandState.ACTIVE_TASK || !currentTitle.startsWith("TEST ·")) return false
         val core = cp07CoreView ?: return false
@@ -1526,6 +1536,9 @@ object JarvisDynamicIslandOverlay {
             com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("island safety")
             core.stopLivingDynamics()
             livingTaskVisualActive = false
+        } else if (organism.localTaskId != null && taskActive && currentState != IslandState.INCOMING_NOTIFICATION) {
+            core.syncRuntimeTask()
+            livingTaskVisualActive = false
         } else if (currentState == IslandState.ACTIVE_TASK && currentTitle.startsWith("TEST ·")) {
             // Named debug bodies are controlled independently by the Lab.
             livingTaskVisualActive = false
@@ -1535,6 +1548,8 @@ object JarvisDynamicIslandOverlay {
             core.recallLivingChild()
             livingTaskVisualActive = false
         }
+        if (!blocked && currentState != IslandState.INCOMING_NOTIFICATION &&
+            !currentTitle.startsWith("TEST ·")) core.syncRuntimeTask()
         core.updatePowerTier(mapped.fpsTier)
     }
 

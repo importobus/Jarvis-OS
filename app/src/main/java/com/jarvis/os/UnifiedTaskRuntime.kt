@@ -58,7 +58,7 @@ internal object UnifiedTaskRuntime {
         val r=machine.cancel(id)?:return false
         activeThread?.interrupt()
         val persisted = put(c,r)
-        if(!workerActive) OrganismStateBus.update{it.copy(localTaskActive=false)}
+        if(!workerActive) OrganismStateBus.update{it.copy(localTaskActive=false, localTaskId=null)}
         if(!persisted) android.util.Log.w("UnifiedTaskRuntime","Failed to persist cancelled run metadata for id=$id")
         return true
     }
@@ -77,7 +77,7 @@ internal object UnifiedTaskRuntime {
             return null
         }
         workerActive=true
-        OrganismStateBus.update{it.copy(localTaskActive=true)}
+        OrganismStateBus.update{it.copy(localTaskActive=true, localTaskId=active.id)}
         pool.execute work@{
             try{
                 val proceed = synchronized(this) {
@@ -96,7 +96,7 @@ internal object UnifiedTaskRuntime {
                     result.copy(ok=false, text="${result.text}\n⚠️ تعذّر تأكيد حفظ حالة المهمة في السجل المحلي.")
                 } else result
                 if(finished!=null)main.post{done(finished,reportedResult)}
-            }finally{synchronized(this){activeThread=null; workerActive=false; OrganismStateBus.update{state->state.copy(localTaskActive=false)}; AutomationSupervisor.release(lease)}}
+            }finally{synchronized(this){activeThread=null; workerActive=false; OrganismStateBus.update{state->state.copy(localTaskActive=false, localTaskId=null)}; AutomationSupervisor.release(lease)}}
         }
         return active
     }
@@ -128,3 +128,4 @@ internal object UnifiedTaskRuntime {
         }
     }
 }
+

@@ -10,8 +10,20 @@ data class CoreContinuitySnapshot(
     val progress: Float, val gazeX: Float, val gazeY: Float,
     val inertiaX: Float, val inertiaY: Float, val x: Float, val y: Float,
     val blend: Float, val morph: Float, val tint: Float, val pulse: Float,
-    val clockSeconds: Float
+    val clockSeconds: Float,
+    val blendVelocity: Float = 0f, val morphVelocity: Float = 0f,
+    val tintVelocity: Float = 0f, val pulseVelocity: Float = 0f,
+    val screenAnchor: CoreScreenAnchor? = null
 )
+
+/** Pixel anchors stay in memory; map into destination coordinates without moving its window. */
+data class CoreScreenAnchor(val centerX: Float, val centerY: Float, val width: Float, val height: Float) {
+    fun offsetFrom(source: CoreScreenAnchor): Pair<Float,Float> {
+        val scale = minOf(width,height).coerceAtLeast(1f) * .5f
+        return Pair(((source.centerX-centerX)/scale).coerceIn(-.25f,.25f),
+            ((centerY-source.centerY)/scale).coerceIn(-.25f,.25f))
+    }
+}
 
 enum class CoreSurface { HOME, VOICE, ISLAND }
 
@@ -42,6 +54,12 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
         return t.snapshot
     }
 
+    @Synchronized fun hasPending(): Boolean {
+        val t = pending ?: return false
+        if (nowMs()-t.created !in 0L..ttlMs) { clear("expired"); return false }
+        return true
+    }
+
     @Synchronized fun clear(reason: String) { pending = null; result = reason }
     @Synchronized fun status(): String {
         val t = pending
@@ -52,5 +70,6 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
 
 /** Monotonic process clock; recreation within this process only. */
 object SharedCoreContinuity {
+    fun safetyEpoch(): Long = com.jarvis.os.EmergencyLatch.visualEpoch() + com.jarvis.os.OrganismStateBus.visualEpoch()
     val engine = CoreContinuityEngine({ System.nanoTime() / 1_000_000L })
 }

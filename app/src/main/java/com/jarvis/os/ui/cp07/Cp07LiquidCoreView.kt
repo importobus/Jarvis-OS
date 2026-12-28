@@ -36,25 +36,41 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val state = com.jarvis.os.OrganismStateBus.current()
         val flags = com.jarvis.os.JarvisFeatureFlags.ensureLoaded(context)
         return rendererInitialized && !com.jarvis.os.EmergencyLatch.isStopped() &&
+            !com.jarvis.os.OverlayCoordinator.isHibernated() && !com.jarvis.os.CallStateObserver.isInCall() &&
             !state.screenOffHibernated && !state.callYieldActive && !state.thermalWarning &&
             !state.lowVoltageAlert && !flags.zeroGpuModeOverride &&
             flags.cp07CoreMode == com.jarvis.os.Cp07CoreMode.ON &&
             !com.jarvis.os.JarvisMotion.isReducedMotion(context)
     }
 
+    private fun screenAnchor(): CoreScreenAnchor? {
+        if (!isAttachedToWindow || width <= 0 || height <= 0) return null
+        val xy = IntArray(2)
+        getLocationOnScreen(xy)
+        return CoreScreenAnchor(xy[0]+width*.5f,xy[1]+height*.5f,width.toFloat(),height.toFloat())
+    }
+
+    fun syncRuntimeTask() {
+        val renderer = _coreRenderer ?: return
+        if (!continuityAllowed()) return
+        val st = com.jarvis.os.OrganismStateBus.current()
+        renderer.syncRuntimeTask(st.localTaskId.takeIf { st.localTaskActive })
+    }
+
     fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
         if (!continuityAllowed()) return false
-        return SharedCoreContinuity.engine.offer(from, to, renderer.exportContinuity(),
-            true, com.jarvis.os.EmergencyLatch.visualEpoch())
+        return SharedCoreContinuity.engine.offer(from, to, renderer.exportContinuity().copy(screenAnchor = screenAnchor()),
+            true, SharedCoreContinuity.safetyEpoch())
     }
 
     fun claimContinuity(surface: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
         val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(),
-            com.jarvis.os.EmergencyLatch.visualEpoch()) ?: return false
-        val restored = renderer.importContinuity(state)
-        if (restored) requestRender()
+            SharedCoreContinuity.safetyEpoch()) ?: return false
+        val offset = state.screenAnchor?.let { source -> screenAnchor()?.offsetFrom(source) }
+        val restored = renderer.importContinuity(state, offset)
+        if (restored) { syncRuntimeTask(); requestRender() }
         return restored
     }
 
@@ -102,12 +118,14 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun launchLivingChild(x: Float, y: Float): Boolean {
+        if (!continuityAllowed()) return false
         val launched = _coreRenderer?.launchLivingChild(x, y) ?: false
         if (launched) requestRender()
         return launched
     }
 
     fun launchParallelLivingChild(x: Float, y: Float): Boolean {
+        if (!continuityAllowed()) return false
         val launched = _coreRenderer?.launchParallelLivingChild(x, y) ?: false
         if (launched) requestRender()
         return launched
