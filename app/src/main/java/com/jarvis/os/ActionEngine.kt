@@ -395,7 +395,12 @@ object ActionEngine {
 
         val launchRes = launchWhatsAppForProfile(context, svc, accountProfile)
         if (launchRes == LaunchResult.FAILED) {
-            stopAll("تعذر فتح واتساب ($label) — تأكد من تثبيت واتساب أو واتساب للأعمال.")
+            try {
+                stopAll("تعذر فتح واتساب ($label) — تأكد من تثبيت واتساب أو واتساب للأعمال.")
+            } finally {
+                currentMode = Mode.IDLE
+                AutomationSupervisor.release("INDEX_GROUPS", indexLeaseToken)
+            }
             return lastStatusMessage
         }
 
@@ -1681,7 +1686,17 @@ object ActionEngine {
             stopAll("تم إيقاف فحص التصنيف يدوياً.")
         }
 
-        launchWhatsAppForProfile(context, svc, accountProfile)
+        if (launchWhatsAppForProfile(context, svc, accountProfile) == LaunchResult.FAILED) {
+            val msg = "تعذر فتح واتساب لفحص التصنيف."
+            try {
+                stopAll(msg)
+            } finally {
+                currentMode = Mode.IDLE
+                AutomationSupervisor.release("SCAN_SUPPLIER_LABEL", leaseToken)
+            }
+            mainHandler.post { onComplete(emptyList(), msg) }
+            return msg
+        }
 
         worker.execute {
             val foundNames = LinkedHashSet<String>()
