@@ -98,12 +98,7 @@ class JarvisNotificationService : NotificationListenerService() {
                 val cutoff = now - L1_DEDUP_WINDOW_MS
                 recentContentHashes.entries.removeIf { it.value < cutoff }
             }
-            var duplicate = false
-            recentContentHashes.compute(h) { _, previous ->
-                duplicate = previous != null && kotlin.math.abs(now - previous) < L1_DEDUP_WINDOW_MS
-                if (duplicate) previous else now
-            }
-            return duplicate
+            return claimNotificationDedup(recentContentHashes, h, now, L1_DEDUP_WINDOW_MS)
         }
         private val dbWriteExecutor = Executors.newSingleThreadExecutor()
 
@@ -243,12 +238,7 @@ class JarvisNotificationService : NotificationListenerService() {
             val cutoff = nowMs - CALL_DEDUP_WINDOW_MS
             recentCallKeys.entries.removeIf { it.value < cutoff }
         }
-        var duplicate = false
-        recentCallKeys.compute(dedupKey) { _, previous ->
-            duplicate = previous != null && kotlin.math.abs(nowMs - previous) < CALL_DEDUP_WINDOW_MS
-            if (duplicate) previous else nowMs
-        }
-        return duplicate
+        return claimNotificationDedup(recentCallKeys, dedupKey, nowMs, CALL_DEDUP_WINDOW_MS)
     }
 
     private fun detectAccurateGroup(n: Notification, extras: Bundle?): Boolean {
@@ -530,4 +520,14 @@ class JarvisNotificationService : NotificationListenerService() {
             (title.equals("WA Business", ignoreCase = true) && t.contains("new messages")) ||
             (title.equals("WhatsApp Business", ignoreCase = true) && t.contains("new messages"))
     }
+}
+
+/** Returns true for a duplicate without extending the original suppression window. */
+internal fun claimNotificationDedup(entries: ConcurrentHashMap<String, Long>, key: String, now: Long, window: Long): Boolean {
+    var duplicate = false
+    entries.compute(key) { _, previous ->
+        duplicate = previous != null && kotlin.math.abs(now - previous) < window
+        if (duplicate) previous else now
+    }
+    return duplicate
 }
