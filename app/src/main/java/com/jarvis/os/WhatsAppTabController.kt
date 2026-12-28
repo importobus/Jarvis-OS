@@ -646,18 +646,24 @@ class WhatsAppTabController(
         tvVoiceAccessStatus?.text = "إذن الملفات (الأساسي): $allFilesOk • مجلد المنسوخ: $twinLinked"
         tvInboxSummary?.text = "غير متعامل معها: $unhandledCnt رسالة • الذاكرة: $memCnt سجل"
 
-        val modeAr = when (ActionEngine.currentMode) {
+        val owner = AutomationSupervisor.currentOwner()
+        val stopped = EmergencyLatch.isStopped()
+        val modeAr = when {
+            stopped -> "الإيقاف الطارئ مفعّل"
+            ActionEngine.currentMode == ActionEngine.Mode.IDLE && owner != null -> "مشغول ($owner)"
+            else -> when (ActionEngine.currentMode) {
             ActionEngine.Mode.IDLE -> "جاهز"
             ActionEngine.Mode.INDEX_GROUPS -> "فهرسة القروبات"
             ActionEngine.Mode.STATUS_CAMPAIGN -> "حملة حالات"
             ActionEngine.Mode.DIRECT_WA_SEND -> "إرسال واتساب مباشر"
             ActionEngine.Mode.SCAN_SUPPLIER_LABEL -> "فحص تصنيف الموردين"
         }
+        }
         tvCampaignStatus?.text = "القروبات المفعّلة — الأساسي: $primaryCnt • المنسوخ: $twinCnt\n$campLine • المحرك: $modeAr\nآخر حالة: ${ActionEngine.lastStatusMessage}"
 
         val pct = if (totalChunks > 0) ((doneChunks * 100) / totalChunks).coerceIn(0, 100) else 0
         campaignProgressBar?.progress = pct
-        btnStopAutomation?.visibility = if (ActionEngine.currentMode != ActionEngine.Mode.IDLE) View.VISIBLE else View.GONE
+        btnStopAutomation?.visibility = if (ActionEngine.currentMode != ActionEngine.Mode.IDLE || owner != null) View.VISIBLE else View.GONE
 
         if (unhandledCnt != lastHitlCountSignature) {
             lastHitlCountSignature = unhandledCnt
