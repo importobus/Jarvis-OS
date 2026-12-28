@@ -185,6 +185,7 @@ object DynamicIslandCp07Mapper {
 
         val fpsTier = when {
             isReducedMotionOrPowerSave || renderFpsCap <= 0 || organism.thermalWarning -> Cp07FpsTier.STATIC_SLEEP_0
+            renderFpsCap <= 24 -> Cp07FpsTier.IDLE_24
             activeMotion || safeRms > 0.02f -> Cp07FpsTier.ACTIVE_60
             else -> Cp07FpsTier.IDLE_24
         }
