@@ -226,6 +226,7 @@ class CoreContinuityEngineTest {
         val e = CoreContinuityEngine({ 100L })
         val visual = snapshot(LivingDynamicsEngine()).copy(spatialOnly = true)
         assertTrue(e.offer(CoreSurface.ISLAND, CoreSurface.HOME, visual, true, 7L))
+        assertFalse(e.hasRuntimePending(7L))
         assertTrue(e.activate(CoreSurface.VOICE, 7L))
         assertEquals(visual, e.take(CoreSurface.HOME, true, 7L))
         assertTrue(e.activate(CoreSurface.VOICE, 7L))

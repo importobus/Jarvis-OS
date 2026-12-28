@@ -264,6 +264,8 @@ object JarvisDynamicIslandOverlay {
     @Volatile private var titleTv: TextView? = null
     @Volatile private var subtitleTv: TextView? = null
     @Volatile private var dotView: View? = null
+    // Main-thread only: a passive card returns to its actual foreground origin, never guesses HOME.
+    private var passiveOrigin: com.jarvis.os.ui.cp07.CoreSurface? = null
     @Volatile private var cp07CoreView: Cp07LiquidCoreView? = null
     private var livingTaskVisualActive = false
     // Tracks the last painted island geometry, not the incoming event state.
@@ -349,11 +351,17 @@ object JarvisDynamicIslandOverlay {
 
     fun handoffFromHome(source: Cp07LiquidCoreView) {
         val continuity = com.jarvis.os.ui.cp07.SharedCoreContinuity.engine
-        if (!continuity.hasPending() && visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(
+        val epoch = com.jarvis.os.ui.cp07.SharedCoreContinuity.safetyEpoch()
+        val passive = currentState == IslandState.INCOMING_NOTIFICATION
+        val pending = if (passive) continuity.hasPendingFor(com.jarvis.os.ui.cp07.CoreSurface.ISLAND, epoch, allowRuntime = false)
+            else continuity.hasRuntimePending(epoch)
+        if (!pending && visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(
                 IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS, IslandState.INCOMING_NOTIFICATION) &&
             cp07CoreView?.continuityAllowed() == true &&
             source.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.ISLAND,
                 spatialOnly = currentState == IslandState.INCOMING_NOTIFICATION)) {
+            if (currentState == IslandState.INCOMING_NOTIFICATION)
+                passiveOrigin = com.jarvis.os.ui.cp07.CoreSurface.HOME
             claimLiveContinuityOnMain()
         }
     }
@@ -682,11 +690,16 @@ object JarvisDynamicIslandOverlay {
             val overlayCtx = resolveOverlayContext(context) ?: return
             val isA11yHost = overlayCtx is AccessibilityService
             val hostChanged = visible && currentHostIsA11y != isA11yHost
+            val freshPassive = !visible && item.state == IslandState.INCOMING_NOTIFICATION && !item.title.startsWith("TEST ·")
+            val retainedOrigin = passiveOrigin.takeIf {
+                visible && currentState == IslandState.INCOMING_NOTIFICATION && item.state == IslandState.INCOMING_NOTIFICATION
+            }
+            passiveOrigin = retainedOrigin
             val samePresentation = visible && currentState == item.state && currentTitle == item.title &&
                 !currentTitle.startsWith("TEST ·") && currentState in setOf(
                     IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)
             if (samePresentation && (hostChanged || rootView?.isAttachedToWindow != true) &&
-                !com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.hasPending()) {
+                !com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.hasRuntimePending(com.jarvis.os.ui.cp07.SharedCoreContinuity.safetyEpoch())) {
                 cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND,
                     com.jarvis.os.ui.cp07.CoreSurface.ISLAND)
             }
@@ -940,6 +953,10 @@ object JarvisDynamicIslandOverlay {
             currentParams = params
             wm.addView(root, params)
             visible = true
+            passiveOrigin = retainedOrigin
+            if (freshPassive && cp07CoreView?.continuityAllowed() == true) {
+                passiveOrigin = Cp07LiquidCoreView.offerPassiveFromFocusedSurface()
+            }
             claimLiveContinuityOnMain()
 
             ensureScreenOffReceiver(overlayCtx.applicationContext)
@@ -1122,8 +1139,12 @@ object JarvisDynamicIslandOverlay {
         if (!visible || currentTitle.startsWith("TEST ·") || currentState !in setOf(
                 IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS,
                 IslandState.INCOMING_NOTIFICATION)) return
+        val target = if (currentState == IslandState.INCOMING_NOTIFICATION) {
+            passiveOrigin?.takeIf { Cp07LiquidCoreView.hasVisibleSpatialDestination(it) } ?: return
+        } else com.jarvis.os.ui.cp07.CoreSurface.HOME
         cp07CoreView?.takeIf { it.continuityAllowed() }?.offerContinuity(
-            com.jarvis.os.ui.cp07.CoreSurface.ISLAND, com.jarvis.os.ui.cp07.CoreSurface.HOME)
+            com.jarvis.os.ui.cp07.CoreSurface.ISLAND, target,
+            spatialOnly = currentState == IslandState.INCOMING_NOTIFICATION)
     }
 
     private fun dismissCurrentOrHide(context: Context) {
@@ -1413,6 +1434,7 @@ object JarvisDynamicIslandOverlay {
         cancelActiveSprings()
 
         visible = false
+        passiveOrigin = null
         expanded = false
         currentHostIsA11y = false
         currentState = IslandState.HIDDEN

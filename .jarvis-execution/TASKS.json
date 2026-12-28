@@ -12,8 +12,8 @@
     "dependencies": [],
     "acceptance": "Reference parity + original renderer across windows",
     "requirement": "Approved island geometry and renderer",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "Exact original shader geometry vs native AppCalibrationStore / 26\u201336dp slot traced; layer parity still open"
   },
   {
     "id": "CP09-C",
@@ -23,8 +23,8 @@
     ],
     "acceptance": "Instrumentation and physical device evidence",
     "requirement": "Real notification paths, reversals, cleanup",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "Real NLS\u2192router\u2192window mount now offers spatial cue from focused source and returns to actual visible origin; CI and physical journey pending"
   },
   {
     "id": "CP10-A",
@@ -32,7 +32,7 @@
     "acceptance": "Every capability maps to actual backend",
     "requirement": "Feature binding inventory including 136 contract",
     "status": "IN_PROGRESS",
-    "evidence": "32 source-backed HubCatalog routes plus direct control groups in docs/cp10; authoritative 136 contract not located"
+    "evidence": "136/136 historical IDs mapped static, 112 both/2 XML only/22 missing scanned files, 117 extra XML IDs, 32 routes; semantic coverage not yet verified"
   },
   {
     "id": "CP10-B",
@@ -58,16 +58,16 @@
     "dependencies": [],
     "acceptance": "Measured execution with safety",
     "requirement": "Action engine, benchmark phonedive",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "Existing ActionEngine and tamtom/phonedive source baseline audited; same-device benchmark pending"
   },
   {
     "id": "CP11-B",
     "dependencies": [],
     "acceptance": "Real vertical slice",
     "requirement": "Communications and relationship intelligence",
-    "status": "PENDING",
-    "evidence": ""
+    "status": "IN_PROGRESS",
+    "evidence": "Existing CommunicationIntelligence and router relationship/expression integration located; vertical slice improvements pending"
   },
   {
     "id": "CP11-C",

@@ -29,9 +29,23 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 
     var continuityRole: CoreSurface? = null
     private val continuityToken = Any()
-    private companion object {
+    companion object {
         // Main-thread, weak view registry for Island → already-visible Home and rapid route changes.
-        val mounted = mutableMapOf<CoreSurface, java.lang.ref.WeakReference<Cp07LiquidCoreView>>()
+        private val mounted = mutableMapOf<CoreSurface, java.lang.ref.WeakReference<Cp07LiquidCoreView>>()
+
+        /** Called only after a real, permitted notification island is mounted. */
+        internal fun offerPassiveFromFocusedSurface(): CoreSurface? {
+            val epoch = SharedCoreContinuity.safetyEpoch()
+            return listOf(CoreSurface.VOICE, CoreSurface.HOME).firstOrNull { role ->
+                mounted[role]?.get()?.let { view ->
+                    view.hasWindowFocus() && view.canTravel(epoch) &&
+                        view.offerContinuity(role, CoreSurface.ISLAND, spatialOnly = true)
+                } == true
+            }
+        }
+
+        internal fun hasVisibleSpatialDestination(role: CoreSurface): Boolean =
+            mounted[role]?.get()?.canTravel(SharedCoreContinuity.safetyEpoch()) == true
     }
     private fun registerForContinuity() {
         val role = continuityRole ?: return

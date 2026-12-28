@@ -120,6 +120,11 @@ class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Lon
         return pending != null || spatialPending != null
     }
 
+    @Synchronized fun hasRuntimePending(epoch: Long): Boolean {
+        revokeStale(epoch)
+        return pending != null
+    }
+
     @Synchronized fun hasPendingFor(surface: CoreSurface, epoch: Long, allowRuntime: Boolean = true): Boolean =
         hasPending(epoch) && ((allowRuntime && pending?.to == surface) || spatialPending?.to == surface)
 

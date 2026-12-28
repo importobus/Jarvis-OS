@@ -4,10 +4,10 @@
   "last_verified_commit": "af107da72b62070b9b89f649b67b8821d42966d9",
   "verified_scope": "baseline Android build CI only",
   "active_ci": [
-    52279149509,
-    52279149574
+    52279756553,
+    52279756504
   ],
-  "next_exact_action": "Resolve CI of current branch HEAD (CP09 lane and CP11 permit). Locate geometry and actual notification producer; audit full 136 contract. Obtain approval of CP10 direction before native visual changes. Continue CP11 source audit and vertical slices.",
+  "next_exact_action": "Check CI at actual HEAD; validate notification\u2192mounted CP07 transition and safety; implement approved shader-layer geometry parity without altering content/actions; review 22 historical ID gaps; request CP10 direction approval; continue CP11",
   "approval_gate": "Irreversible main app design only; island design locked",
-  "last_pushed_checkpoint": "7bddafd5a4a7eaac104d1974cdc8945a7792cc9e"
+  "last_pushed_checkpoint": "e15344dde9fec8aad60d9312bef306003e502d20"
 }
