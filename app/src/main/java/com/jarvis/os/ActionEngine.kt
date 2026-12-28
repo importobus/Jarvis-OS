@@ -248,14 +248,17 @@ object ActionEngine {
         }
     }
 
-    internal fun tryAcquireWithSkydiveHandoff(owner: String): Boolean {
+    internal fun tryAcquireWithSkydiveHandoff(owner: String): Boolean =
+        acquireWithSkydiveHandoff(owner) != null
+
+    private fun acquireWithSkydiveHandoff(owner: String): AutomationSupervisor.LeaseHandle? {
         if (AutomationSupervisor.currentOwner() == "SKYDIVE" &&
             (SkydiveEngine.state == SkydiveEngine.State.WAITING_USER || SkydiveEngine.state == SkydiveEngine.State.IDLE)
         ) {
             SkydiveEngine.stopSession(null, "تم تسليم التحكم لمهمة $owner.")
             AutomationSupervisor.release("SKYDIVE")
         }
-        return AutomationSupervisor.tryAcquire(owner)
+        return AutomationSupervisor.tryAcquireHandle(owner)
     }
 
     /**
@@ -373,10 +376,9 @@ object ActionEngine {
     // ─── Mode 1: Group Indexer (reads ONLY groups where phone_type is empty) ───
     fun startGroupIndexing(context: Context, accountProfile: String): String {
         val svc = serviceRef ?: return "فعّل إذن الحماية (Accessibility) أولاً."
-        if (currentMode != Mode.IDLE || !tryAcquireWithSkydiveHandoff("INDEX_GROUPS")) {
-            return automationUnavailableMessage()
-        }
-        val indexLeaseToken = AutomationSupervisor.currentToken()
+        if (currentMode != Mode.IDLE) return automationUnavailableMessage()
+        val indexLeaseToken = acquireWithSkydiveHandoff("INDEX_GROUPS")?.token
+            ?: return automationUnavailableMessage()
 
         cancelFlag.set(false)
         currentMode = Mode.INDEX_GROUPS
@@ -500,8 +502,9 @@ object ActionEngine {
         val db = JarvisDb.getInstance(svc)
         val campaign = db.getCampaignById(campaignId) ?: return "الحملة المحددة غير موجودة."
         if (!FunctionalSafetyPolicy.canStartCampaign(campaign.status)) return "الحملة ليست قابلة للاستئناف (${campaign.status})."
-        if (currentMode != Mode.IDLE || !tryAcquireWithSkydiveHandoff("STATUS_CAMPAIGN")) return automationUnavailableMessage()
-        val campaignLeaseToken = AutomationSupervisor.currentToken()
+        if (currentMode != Mode.IDLE) return automationUnavailableMessage()
+        val campaignLeaseToken = acquireWithSkydiveHandoff("STATUS_CAMPAIGN")?.token
+            ?: return automationUnavailableMessage()
         try {
             val recoveredUnknown = db.recoverSubmittingChunksAsUnknown()
             if (recoveredUnknown > 0) db.logAudit("SYSTEM", "RECOVER_UNKNOWN_CHUNKS", "campaign=$campaignId", "LOCAL", "WARN", "count=$recoveredUnknown")
@@ -1564,8 +1567,9 @@ object ActionEngine {
         }
         val digits = PhoneContactsHelper.formatYemenWhatsAppDigits(phone)
         if (digits.length < 8) return "رقم الواتساب غير مكتمل ($phone)."
-        if (currentMode != Mode.IDLE || !tryAcquireWithSkydiveHandoff("DIRECT_SEND")) return automationUnavailableMessage()
-        val leaseToken = AutomationSupervisor.currentToken()
+        if (currentMode != Mode.IDLE) return automationUnavailableMessage()
+        val leaseToken = acquireWithSkydiveHandoff("DIRECT_SEND")?.token
+            ?: return automationUnavailableMessage()
 
         cancelFlag.set(false)
         currentMode = Mode.DIRECT_WA_SEND
@@ -1662,10 +1666,9 @@ object ActionEngine {
         onComplete: (List<String>, String) -> Unit
     ): String {
         val svc = serviceRef ?: return "فعّل إذن الحماية (Accessibility) أولاً."
-        if (currentMode != Mode.IDLE || !tryAcquireWithSkydiveHandoff("SCAN_SUPPLIER_LABEL")) {
-            return automationUnavailableMessage()
-        }
-        val leaseToken = AutomationSupervisor.currentToken()
+        if (currentMode != Mode.IDLE) return automationUnavailableMessage()
+        val leaseToken = acquireWithSkydiveHandoff("SCAN_SUPPLIER_LABEL")?.token
+            ?: return automationUnavailableMessage()
         cancelFlag.set(false)
         currentMode = Mode.SCAN_SUPPLIER_LABEL
         lastStatusMessage = "افتح شاشة التصنيف (Labels) في واتساب للأعمال..."
