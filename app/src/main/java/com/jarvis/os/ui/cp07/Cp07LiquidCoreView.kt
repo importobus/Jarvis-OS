@@ -31,6 +31,46 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     val coreRenderer: Cp07LiquidCoreRenderer
         get() = requireNotNull(_coreRenderer) { "Cp07LiquidCoreView renderer not initialized" }
 
+    /** Explicit transitions only; notification cards cannot steal a core snapshot. */
+    fun continuityAllowed(): Boolean {
+        val state = com.jarvis.os.OrganismStateBus.current()
+        val flags = com.jarvis.os.JarvisFeatureFlags.ensureLoaded(context)
+        return rendererInitialized && !com.jarvis.os.EmergencyLatch.isStopped() &&
+            !state.screenOffHibernated && !state.callYieldActive && !state.thermalWarning &&
+            !state.lowVoltageAlert && !flags.zeroGpuModeOverride &&
+            flags.cp07CoreMode == com.jarvis.os.Cp07CoreMode.ON &&
+            !com.jarvis.os.JarvisMotion.isReducedMotion(context)
+    }
+
+    fun offerContinuity(from: CoreSurface, to: CoreSurface): Boolean {
+        val renderer = _coreRenderer ?: return false
+        if (!continuityAllowed()) return false
+        return SharedCoreContinuity.engine.offer(from, to, renderer.exportContinuity(),
+            true, com.jarvis.os.EmergencyLatch.visualEpoch())
+    }
+
+    fun claimContinuity(surface: CoreSurface): Boolean {
+        val renderer = _coreRenderer ?: return false
+        val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(),
+            com.jarvis.os.EmergencyLatch.visualEpoch()) ?: return false
+        val restored = renderer.importContinuity(state)
+        if (restored) requestRender()
+        return restored
+    }
+
+    fun launchLivingTask(id: String, x: Float, y: Float): Boolean {
+        if (!continuityAllowed()) return false
+        val launched = _coreRenderer?.launchLivingTask(id,x,y) ?: false
+        if (launched) requestRender()
+        return launched
+    }
+
+    fun completeLivingTask(id: String): Boolean {
+        val completed = _coreRenderer?.completeLivingTask(id) ?: false
+        if (completed) requestRender()
+        return completed
+    }
+
     fun coreRendererOrNull(): Cp07LiquidCoreRenderer? = _coreRenderer
     fun isRendererReady(): Boolean = rendererInitialized && _coreRenderer != null
 
@@ -191,6 +231,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     fun onResume() {
         if (!rendererInitialized) return
         paused = false
+        _coreRenderer?.resumeContinuity()
         if (attached && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0) {
             runOnUiThread {
                 Choreographer.getInstance().removeFrameCallback(frameCallback)
@@ -212,6 +253,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         currentFpsTier = tier
         if (tier == Cp07FpsTier.STATIC_SLEEP_0) {
             _coreRenderer?.stopLivingDynamics()
+            if (!continuityAllowed()) SharedCoreContinuity.engine.clear("safety sleep")
             runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         } else if (wasSleeping && attached && !paused && rendererInitialized) {
             runOnUiThread {
@@ -390,3 +432,4 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         eglDisplay = EGL14.EGL_NO_DISPLAY
     }
 }
+

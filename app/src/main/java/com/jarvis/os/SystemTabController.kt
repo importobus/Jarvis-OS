@@ -94,7 +94,7 @@ class SystemTabController(
     private fun showIslandDebugLab() {
         val act = host.activity
         val island = JarvisDynamicIslandOverlay
-        val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة")
+        val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة", "بدء كتلة TEST-A", "بدء كتلة TEST-B", "إكمال TEST-A", "إكمال TEST-B")
         AlertDialog.Builder(act).setTitle("Dynamic Island Debug Lab")
             .setItems(options) { _, index ->
                 if (index in 1..5 && EmergencyLatch.isStopped()) {
@@ -109,6 +109,11 @@ class SystemTabController(
                     3, 4, 5 -> island.showProgressBanner(act, "TEST · مهمة محلية", (index - 3) * 50)
                     6 -> if (island.isVisible()) island.toggleExpanded(act) else host.toast("شغّل اختباراً أولاً")
                     7 -> island.hide()
+                    8, 9, 10, 11 -> {
+                        val id = if (index == 8 || index == 10) "TEST-A" else "TEST-B"
+                        val ok = island.debugNamedTask(id, index >= 10)
+                        host.toast(if (ok) "تم: $id" else "افتح مهمة تجريبية وتأكد من صلاحية العارض")
+                    }
                 }
             }.setNegativeButton("إغلاق", null).show()
     }
@@ -623,3 +628,4 @@ class SystemTabController(
         deployExecutor.shutdownNow()
     }
 }
+

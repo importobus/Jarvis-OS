@@ -30,6 +30,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.jarvis.os.ui.cp07.CoreSurface
 import com.jarvis.os.ui.cp07.Cp07ContextMode
 import com.jarvis.os.ui.cp07.Cp07FpsTier
 import com.jarvis.os.ui.cp07.Cp07LiquidCoreView
@@ -133,6 +134,9 @@ class JarvisAssistActivity : AppCompatActivity() {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (!handedOffToLivePill) {
                     handedOffToLivePill = true
+                    if (cp07VoiceCore?.offerContinuity(CoreSurface.VOICE, CoreSurface.ISLAND) == true) {
+                        JarvisDynamicIslandOverlay.claimLiveContinuity(applicationContext)
+                    }
                     Toast.makeText(applicationContext, pillText, Toast.LENGTH_SHORT).show()
                     finish()
                 }
@@ -573,6 +577,7 @@ class JarvisAssistActivity : AppCompatActivity() {
         GeminiLiveClient.attachListener(liveListener)
         if (useGpuCore) {
             cp07VoiceCore?.onResume()
+            cp07VoiceCore?.claimContinuity(CoreSurface.VOICE)
         }
         refreshOverlayStatus()
     }
@@ -580,6 +585,10 @@ class JarvisAssistActivity : AppCompatActivity() {
     override fun onPause() {
         GeminiLiveClient.clearListener(liveListener)
         if (useGpuCore) {
+            if (!handedOffToLivePill) {
+                if (isChangingConfigurations) cp07VoiceCore?.offerContinuity(CoreSurface.VOICE, CoreSurface.VOICE)
+                else if (isFinishing) cp07VoiceCore?.offerContinuity(CoreSurface.VOICE, CoreSurface.HOME)
+            }
             cp07VoiceCore?.onPause()
         }
         super.onPause()
@@ -942,3 +951,4 @@ class JarvisAssistActivity : AppCompatActivity() {
         super.onDestroy()
     }
 }
+

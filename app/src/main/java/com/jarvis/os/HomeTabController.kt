@@ -168,6 +168,7 @@ class HomeTabController(
         btnChipReminders.setOnClickListener { SmartReminderEngine.showRemindersSheet(act) }
 
         val launchAssistOverlay = {
+            cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
             val mode = VoiceEngineRouter.getPreferredMode(act)
             val assistIntent = Intent(act, JarvisAssistActivity::class.java).apply {
                 putExtra("preferred_voice_mode", mode.name)
@@ -382,6 +383,7 @@ class HomeTabController(
         )
 
         val openVoiceHud = {
+            coreView.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.VOICE)
             val mode = VoiceEngineRouter.getPreferredMode(act)
             runCatching {
                 act.startActivity(
@@ -519,10 +521,14 @@ class HomeTabController(
             cp07CoreView?.onResume()
         }
         cp07OrganismBridge?.onScreenStateChanged(true)
+        cp07CoreView?.claimContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME)
         if (flags.nowContextStrip) nowContextHandle?.refresh?.invoke()
     }
 
     fun onPause() {
+        if (act.isChangingConfigurations) {
+            cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.HOME, com.jarvis.os.ui.cp07.CoreSurface.HOME)
+        }
         cp07OrganismBridge?.onScreenStateChanged(false)
         cp07CoreView?.onPause()
         GeminiLiveClient.clearListener(homeLiveListener)
@@ -909,3 +915,4 @@ class HomeTabController(
     private fun cleanMarkdownForUi(raw: String): String =
         raw.replace("**", "").replace("__", "").replace("`", "").replace(Regex("(?m)^#{1,6}\\s+"), "").trim()
 }
+

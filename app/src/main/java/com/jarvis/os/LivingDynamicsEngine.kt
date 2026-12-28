@@ -33,6 +33,44 @@ class LivingDynamicsEngine(
         var taskTime: Float = 0f, var slot: Int = 0
     )
     init { require(fixedDt.isFinite() && fixedDt > 0f && fixedDt <= 0.1f) }
+    /** Exact fixed-step checkpoint, independent of a GL surface. */
+    data class BodyState(
+        val x: Float, val y: Float, val vx: Float, val vy: Float,
+        val area: Float, val neck: Float, val detached: Boolean,
+        val birth: Float, val heading: Float, val mergeArea: Float,
+        val taskId: String?, val taskPhase: Phase, val taskTime: Float, val slot: Int
+    )
+    data class Checkpoint(
+        val phase: Phase, val elapsed: Float, val carry: Float,
+        val targetX: Float, val targetY: Float, val orbitElapsed: Float,
+        val bodies: List<BodyState>
+    )
+    fun checkpoint() = Checkpoint(phase, elapsed, carry, targetX, targetY, orbitElapsed,
+        bodies.map { BodyState(it.x, it.y, it.vx, it.vy, it.area, it.neck, it.detached,
+            it.birth, it.heading, it.mergeArea, it.taskId, it.taskPhase, it.taskTime, it.slot) })
+
+    /** Validate before mutation; never resurrect an animation in reduced motion. */
+    fun restore(s: Checkpoint): Boolean {
+        if (reducedMotion || s.bodies.size > maxChildren ||
+            listOf(s.elapsed,s.carry,s.targetX,s.targetY,s.orbitElapsed).any { !it.isFinite() } ||
+            s.elapsed < 0f || s.carry !in 0f..0.2f || s.orbitElapsed < 0f ||
+            (s.phase == Phase.IDLE) != s.bodies.isEmpty() ||
+            s.bodies.any { b -> listOf(b.x,b.y,b.vx,b.vy,b.area,b.neck,b.birth,b.heading,b.mergeArea,b.taskTime).any { !it.isFinite() } ||
+                b.area !in 0f..childArea || b.mergeArea !in 0f..childArea ||
+                b.neck !in 0f..1f || b.birth !in 0f..1f || b.taskTime < 0f ||
+                b.slot !in 0 until maxChildren } ||
+            s.bodies.mapNotNull { it.taskId }.let { ids ->
+                ids.any { it.isBlank() } || ids.distinct().size != ids.size ||
+                (ids.isNotEmpty() && ids.size != s.bodies.size)
+            }) return false
+        bodies.clear()
+        bodies += s.bodies.map { Body(it.x,it.y,it.vx,it.vy,it.area,it.neck,it.detached,
+            it.birth,it.heading,it.mergeArea,it.taskId,it.taskPhase,it.taskTime,it.slot) }
+        phase=s.phase; elapsed=s.elapsed; carry=s.carry
+        targetX=s.targetX; targetY=s.targetY; orbitElapsed=s.orbitElapsed
+        return true
+    }
+
     private val bodies = mutableListOf<Body>()
     private var phase = Phase.IDLE
     private var elapsed = 0f
@@ -59,7 +97,7 @@ class LivingDynamicsEngine(
 
     /** Launch an additional task body without resetting existing orbital work. */
     fun launchParallel(x: Float, y: Float): Boolean {
-        if (phase != Phase.ORBIT || bodies.size >= maxChildren ||
+        if (phase != Phase.ORBIT || bodies.any { it.taskId != null } || bodies.size >= maxChildren ||
             !x.isFinite() || !y.isFinite()) return false
         val index = bodies.size
         val angle = atan2(y, x) + index * 0.65f
@@ -312,3 +350,4 @@ class LivingDynamicsEngine(
             }).coerceIn(0f, 1f), error)
     }
 }
+

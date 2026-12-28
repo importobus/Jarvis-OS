@@ -54,8 +54,66 @@ class Cp07LiquidCoreRenderer(
     fun stopLivingDynamics() = synchronized(lock) {
         livingDynamics.emergencyStop()
         livingActive = false
+        continuityFrozen = false
+        handoffX = 0f; handoffY = 0f
+        inertialX = 0f; inertialY = 0f
     }
 
+
+    private var continuityFrozen = false
+    private var clockOffset = 0f
+    private var visualClock = 0f
+    private var lastMorph = 0f
+    private var lastTint = 0f
+    private var lastPulse = 0f
+    private var handoffX = 0f
+    private var handoffY = 0f
+
+    fun exportContinuity(): CoreContinuitySnapshot = synchronized(lock) {
+        continuityFrozen = true
+        val gaze = touchGaze
+        CoreContinuitySnapshot(livingDynamics.checkpoint(), systemState, morphGlyph,
+            socialExpression, personality.checkpoint(), taskProgress, gaze.first, gaze.second,
+            inertialX, inertialY, orbNormX + handoffX, orbNormY + handoffY, pillBlend,
+            lastMorph, lastTint, lastPulse, visualClock)
+    }
+
+    fun continuityDiagnostics(): String = synchronized(lock) {
+        val f = livingDynamics.snapshot()
+        "phase=${f.phase}, massError=${f.massError}, bodies=${f.children.size}, named=${f.children.count { it.taskId != null }}"
+    }
+
+    fun resumeContinuity() = synchronized(lock) { continuityFrozen = false; lastFrameNs = System.nanoTime() }
+
+    fun importContinuity(s: CoreContinuitySnapshot): Boolean = synchronized(lock) {
+        if (!livingDynamics.restore(s.dynamics)) return@synchronized false
+        livingActive = s.dynamics.phase != LivingDynamicsEngine.Phase.IDLE
+        setSystemState(s.state)
+        triggerGlyph(s.glyph)
+        socialExpression = s.social
+        personality.restore(s.eyes)
+        taskProgress = s.progress
+        touchGaze = Pair(s.gazeX, s.gazeY)
+        inertialX = s.inertiaX; inertialY = s.inertiaY
+        handoffX = (s.x - orbNormX).coerceIn(-.25f,.25f)
+        handoffY = (s.y - orbNormY).coerceIn(-.25f,.25f)
+        val destinationBlend = pillBlendSpring.target
+        pillBlendSpring.snap(s.blend)
+        pillBlendSpring.target = destinationBlend
+        pillBlend = s.blend
+        val morphTarget = morphSpring.target
+        val tintTarget = semTintSpring.target
+        morphSpring.snap(s.morph); morphSpring.target = morphTarget
+        semTintSpring.snap(s.tint); semTintSpring.target = tintTarget
+        clickPulseSpring.snap(s.pulse); clickPulseSpring.target = 0f
+        lastMorph=s.morph; lastTint=s.tint; lastPulse=s.pulse
+        clockOffset = s.clockSeconds
+        visualClock = s.clockSeconds
+        startTimeNs = System.nanoTime()
+        lastFrameNs = startTimeNs
+        continuityFrozen = false
+        true
+    }
 
     // Mutable simulation state updated from UI/Bus thread and consumed on GL thread
     private var contextMode = Cp07ContextMode.IN_APP
@@ -219,7 +277,7 @@ class Cp07LiquidCoreRenderer(
 
     fun hasActiveMotion(): Boolean {
         synchronized(lock) {
-            return !morphSpring.isSettled() || !semTintSpring.isSettled() || !clickPulseSpring.isSettled() || !pillBlendSpring.isSettled() || audioRms > 0.02f
+            return livingActive || !morphSpring.isSettled() || !semTintSpring.isSettled() || !clickPulseSpring.isSettled() || !pillBlendSpring.isSettled() || audioRms > 0.02f
         }
     }
 
@@ -256,8 +314,11 @@ class Cp07LiquidCoreRenderer(
 
         cacheUniforms(programId)
         setupFullScreenQuad()
-        startTimeNs = System.nanoTime()
-        lastFrameNs = startTimeNs
+        synchronized(lock) {
+            clockOffset = visualClock
+            startTimeNs = System.nanoTime()
+            lastFrameNs = startTimeNs
+        }
         // Automatic state re-bind after EGL context loss (screen lock / app switch)
         synchronized(lock) {
             val g = morphGlyph
@@ -277,7 +338,7 @@ class Cp07LiquidCoreRenderer(
         val elapsed = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0f, 0.1f)
         val dt = elapsed.coerceIn(0.001f, 0.033f)
         lastFrameNs = now
-        val elapsedSec = (now - startTimeNs) / 1_000_000_000f
+        val elapsedSec = clockOffset + (now - startTimeNs) / 1_000_000_000f
 
         val mode: Cp07ContextMode
         val state: Cp07SystemState
@@ -296,14 +357,20 @@ class Cp07LiquidCoreRenderer(
             state = systemState
             glyph = morphGlyph
             prog = taskProgress
-            px = orbNormX
-            py = orbNormY
+            if (!continuityFrozen) {
+                handoffX *= kotlin.math.exp(-dt * 10f)
+                handoffY *= kotlin.math.exp(-dt * 10f)
+                visualClock = elapsedSec
+            }
+            px = orbNormX + handoffX
+            py = orbNormY + handoffY
             haloScale = haloScaleOverride
             morphVal = morphSpring.step(dt).coerceIn(0f, Cp07DesignTokens.MORPH_AMT_MAX)
             tintVal = semTintSpring.step(dt).coerceIn(0f, 1f)
             pulseVal = clickPulseSpring.step(dt).coerceIn(0f, 1f)
-            blend = if (heroOrbMode) 0f else pillBlendSpring.step(dt).coerceIn(0f, 1f)
+            blend = pillBlendSpring.step(dt).coerceIn(0f, 1f)
             pillBlend = blend
+            lastMorph = morphVal; lastTint = tintVal; lastPulse = pulseVal
         }
 
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
@@ -352,7 +419,7 @@ class Cp07LiquidCoreRenderer(
         val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
 
         val livingFrame = synchronized(lock) {
-            val frame = if (livingActive) livingDynamics.step(elapsed) else livingDynamics.snapshot()
+            val frame = if (livingActive && !continuityFrozen) livingDynamics.step(elapsed) else livingDynamics.snapshot()
             if (frame.phase == LivingDynamicsEngine.Phase.IDLE) livingActive = false
             frame
         }
@@ -410,7 +477,7 @@ class Cp07LiquidCoreRenderer(
         GLES30.glUniform1f(uGlyphFlip, mode.glyphFlip)
         GLES30.glUniform1f(uProg, activeProg.coerceIn(0f, 1f))
         val gaze = touchGaze
-        val eyes = personality.step(state, rms, inertialX, inertialY, dt, t, morphVal, activeMorphType, socialExpression, gaze.first, gaze.second)
+        val eyes = synchronized(lock) { personality.step(state, rms, inertialX, inertialY, if (continuityFrozen) 0f else dt, t, morphVal, activeMorphType, socialExpression, gaze.first, gaze.second) }
         GLES30.glUniform4f(uEyePose, eyes.width, eyes.height, eyes.x, eyes.y)
         GLES30.glUniform4f(uEyeStyle, eyes.leftTilt, eyes.rightTilt, eyes.asymmetry, eyes.visibility * (1f-blend))
 
@@ -518,3 +585,4 @@ class Cp07LiquidCoreRenderer(
         return shader
     }
 }
+

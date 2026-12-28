@@ -10,6 +10,8 @@ class Cp07EyeMotion {
     data class Pose(val width: Float=1f,val height: Float=1f,val x: Float=0f,val y: Float=0f,
                     val leftTilt: Float=0f,val rightTilt: Float=0f,val asymmetry: Float=0f,val visibility: Float=1f)
     private var current = Pose()
+    fun checkpoint(): Pose = current
+    fun restore(pose: Pose) { current = pose }
     fun step(state: Cp07SystemState, rms: Float, vx: Float, vy: Float, dt: Float, time: Float, morph: Float, glyph: Float, social: Cp07SocialExpression = Cp07SocialExpression.NEUTRAL,
              touchX: Float = 0f, touchY: Float = 0f): Pose {
         fun clean(v:Float, min:Float, max:Float) = if(v.isFinite()) v.coerceIn(min,max) else 0f.coerceIn(min,max)
@@ -46,3 +48,4 @@ class Cp07EyeMotion {
         return current.copy(height=(current.height*blink).coerceAtLeast(.06f),visibility=current.visibility*glyphVisibility)
     }
 }
+

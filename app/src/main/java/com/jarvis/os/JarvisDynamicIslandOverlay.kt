@@ -305,6 +305,49 @@ object JarvisDynamicIslandOverlay {
 
     fun isVisible(): Boolean = visible
 
+    /** Only the real live/task surface can claim the explicitly addressed transfer. */
+    private const val CONTINUITY_LIVE_TITLE = "JARVIS · Live"
+    private val continuityLiveWatch = object : Runnable {
+        override fun run() {
+            if (!visible || currentTitle != CONTINUITY_LIVE_TITLE || currentState != IslandState.LIVE_VOICE) return
+            if (!GeminiLiveClient.isActive() || EmergencyLatch.isStopped() ||
+                OverlayCoordinator.isHibernated() || CallStateObserver.isInCall()) {
+                com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("live ended or safety")
+                hideInternal()
+            } else mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    fun claimLiveContinuity(context: Context) {
+        mainHandler.post {
+            if (EmergencyLatch.isStopped() || !GeminiLiveClient.isActive()) return@post
+            if (visible && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+                claimLiveContinuityOnMain()
+            } else if (!visible && canUseCp07Core(context)) {
+                // Existing live session and action ownership remain in Gemini/Skydive.
+                // This is only a second visual surface, subject to existing overlay gates.
+                show(context, IslandState.LIVE_VOICE, CONTINUITY_LIVE_TITLE, "الجلسة الحية نشطة")
+            }
+        }
+    }
+
+    private fun claimLiveContinuityOnMain() {
+        if (visible && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+            cp07CoreView?.claimContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND)
+            if (currentTitle == CONTINUITY_LIVE_TITLE) {
+                mainHandler.removeCallbacks(continuityLiveWatch)
+                mainHandler.postDelayed(continuityLiveWatch, 1000L)
+            }
+        }
+    }
+
+    fun debugNamedTask(id: String, complete: Boolean): Boolean {
+        if (!visible || currentState != IslandState.ACTIVE_TASK || !currentTitle.startsWith("TEST ·")) return false
+        val core = cp07CoreView ?: return false
+        if (!core.continuityAllowed()) return false
+        return if (complete) core.completeLivingTask(id) else core.launchLivingTask(id, 1.25f, -.42f)
+    }
+
     fun debugStatus(context: Context): String {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val flags = JarvisFeatureFlags.ensureLoaded(context)
@@ -318,7 +361,9 @@ object JarvisDynamicIslandOverlay {
             "Reduced motion: " + JarvisMotion.isReducedMotion(context),
             "Core mode: " + flags.cp07CoreMode,
             "Zero GPU override: " + flags.zeroGpuModeOverride,
-            "Emergency stop: " + EmergencyLatch.isStopped()
+            "Emergency stop: " + EmergencyLatch.isStopped(),
+            com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.status(),
+            cp07CoreView?.coreRendererOrNull()?.continuityDiagnostics() ?: "No live simulation"
         ).joinToString("\n")
     }
 
@@ -533,6 +578,9 @@ object JarvisDynamicIslandOverlay {
     fun hide() {
         mainHandler.post {
             itemQueue.clear()
+            if (visible && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
+                cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND, com.jarvis.os.ui.cp07.CoreSurface.HOME)
+            }
             hideInternal()
         }
     }
@@ -627,6 +675,7 @@ object JarvisDynamicIslandOverlay {
 
             if (visible && !hostChanged && rootView != null && rootView?.isAttachedToWindow == true) {
                 applyContentAndStyle(overlayCtx)
+                claimLiveContinuityOnMain()
                 if (item.expandImmediately && !expanded) {
                     setExpanded(overlayCtx, targetExpanded = true)
                 }
@@ -857,6 +906,7 @@ object JarvisDynamicIslandOverlay {
             currentParams = params
             wm.addView(root, params)
             visible = true
+            claimLiveContinuityOnMain()
 
             ensureScreenOffReceiver(overlayCtx.applicationContext)
 
@@ -1305,6 +1355,7 @@ object JarvisDynamicIslandOverlay {
     }
 
     private fun hideInternal() {
+        mainHandler.removeCallbacks(continuityLiveWatch)
         cancelAutoCollapse()
         unregisterScreenOffReceiver()
         contentContainer?.animate()?.cancel()
@@ -1472,7 +1523,11 @@ object JarvisDynamicIslandOverlay {
         val taskActive = organism.localTaskActive || currentState == IslandState.ACTIVE_TASK ||
             currentState == IslandState.CAMPAIGN_PROGRESS
         if (blocked) {
+            com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("island safety")
             core.stopLivingDynamics()
+            livingTaskVisualActive = false
+        } else if (currentState == IslandState.ACTIVE_TASK && currentTitle.startsWith("TEST ·")) {
+            // Named debug bodies are controlled independently by the Lab.
             livingTaskVisualActive = false
         } else if (taskActive && !livingTaskVisualActive) {
             livingTaskVisualActive = core.launchLivingChild(1.25f, -0.42f)
@@ -1528,3 +1583,4 @@ object JarvisDynamicIslandOverlay {
     private fun dp(context: Context, value: Int): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), context.resources.displayMetrics).toInt()
 }
+

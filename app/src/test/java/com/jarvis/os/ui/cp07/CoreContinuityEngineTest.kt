@@ -1,0 +1,64 @@
+package com.jarvis.os.ui.cp07
+
+import com.jarvis.os.LivingDynamicsEngine
+import org.junit.Assert.*
+import org.junit.Test
+
+class CoreContinuityEngineTest {
+    private fun snapshot(d: LivingDynamicsEngine) = CoreContinuitySnapshot(
+        d.checkpoint(), Cp07SystemState.THINKING, Cp07MorphGlyph.NONE,
+        Cp07SocialExpression.ATTENTIVE, Cp07EyeMotion.Pose(), .5f, 0f, 0f,
+        .01f, -.01f, 0f, 0f, .4f, .2f, .1f, 0f, 2f
+    )
+
+    @Test fun namedTaskCheckpointContinuesExactly() {
+        val a = LivingDynamicsEngine()
+        assertTrue(a.launchTask("A", 1f, -.4f))
+        assertTrue(a.launchTask("B", -1f, .4f))
+        repeat(100) { a.step(.016f) }
+        assertFalse(a.launchParallel(1f, 1f))
+        val b = LivingDynamicsEngine()
+        assertTrue(b.restore(a.checkpoint()))
+        assertEquals(a.checkpoint(), b.checkpoint())
+        repeat(100) { assertEquals(a.step(.016f), b.step(.016f)) }
+        assertTrue(b.completeTask("A"))
+        repeat(140) { b.step(.016f) }
+        assertEquals(listOf("B"), b.snapshot().children.map { it.taskId })
+        assertTrue(b.snapshot().massError < .0001f)
+    }
+
+    @Test fun legacyAndReducedMotion() {
+        val a = LivingDynamicsEngine()
+        assertTrue(a.launch(1f, -.4f))
+        repeat(100) { a.step(.016f) }
+        val b = LivingDynamicsEngine()
+        assertTrue(b.restore(a.checkpoint()))
+        repeat(200) { assertEquals(a.step(.016f), b.step(.016f)) }
+        assertFalse(LivingDynamicsEngine(reducedMotion = true).restore(a.checkpoint()))
+    }
+
+    @Test fun invalidCheckpointLeavesStateUntouched() {
+        val d = LivingDynamicsEngine()
+        d.launchTask("A", 1f, 0f)
+        val s = d.checkpoint()
+        assertFalse(d.restore(s.copy(carry = Float.NaN)))
+        assertEquals(s, d.checkpoint())
+    }
+
+    @Test fun handoffIsDirectedSingleUseAndRevocable() {
+        var clock = 100L
+        val e = CoreContinuityEngine({ clock }, 500L)
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.VOICE, s, true, 0L))
+        assertNull(e.take(CoreSurface.ISLAND, true, 0L))
+        assertEquals(s, e.take(CoreSurface.VOICE, true, 0L))
+        assertNull(e.take(CoreSurface.VOICE, true, 0L))
+        e.offer(CoreSurface.VOICE, CoreSurface.ISLAND, s, true, 0L)
+        assertNull(e.take(CoreSurface.ISLAND, true, 1L))
+        e.offer(CoreSurface.ISLAND, CoreSurface.HOME, s, true, 1L)
+        clock += 501
+        assertNull(e.take(CoreSurface.HOME, true, 1L))
+        e.offer(CoreSurface.VOICE, CoreSurface.VOICE, s, true, 1L)
+        assertNull(e.take(CoreSurface.VOICE, false, 1L))
+    }
+}
