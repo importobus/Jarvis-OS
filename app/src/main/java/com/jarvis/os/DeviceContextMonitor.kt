@@ -349,10 +349,15 @@ object DeviceContextMonitor {
         appCtx = ctx
         if (refCount.incrementAndGet() > 1) return
 
-        seedInitialState(ctx)
-        registerSystemBroadcasts(ctx)
-        registerNetworkObserver(ctx)
-        registerAudioObserver(ctx)
+        try {
+            seedInitialState(ctx)
+            registerSystemBroadcasts(ctx)
+            registerNetworkObserver(ctx)
+            registerAudioObserver(ctx)
+        } catch (failure: Exception) {
+            stop()
+            throw failure
+        }
     }
 
     @Synchronized fun stop() {
