@@ -26,15 +26,16 @@ object AutomationSupervisor {
     private val activeLease = AtomicReference<Lease?>(null)
 
     fun tryAcquireHandle(owner: String, ttlMs: Long = DEFAULT_TTL_MS): LeaseHandle? {
-        val now = MonotonicTtlClock.nowMs()
+        val epoch = EmergencyLatch.visualEpoch()
         while (true) {
-            if (EmergencyLatch.isStopped()) return null
+            val now = MonotonicTtlClock.nowMs()
+            if (EmergencyLatch.isStopped() || EmergencyLatch.visualEpoch() != epoch) return null
             val cur = activeLease.get()
             if (cur != null && !cur.isExpired(now)) return null
             val tok = nextToken.getAndIncrement()
             val fresh = Lease(owner = owner, token = tok, startedMs = now, ttlMs = ttlMs)
             if (activeLease.compareAndSet(cur, fresh)) {
-                if (EmergencyLatch.isStopped()) {
+                if (EmergencyLatch.isStopped() || EmergencyLatch.visualEpoch() != epoch) {
                     activeLease.compareAndSet(fresh, null)
                     return null
                 }
@@ -52,8 +53,7 @@ object AutomationSupervisor {
     }
 
     fun currentToken(): Long? {
-        val cur = activeLease.get() ?: return null
-        return if (cur.isExpired()) null else cur.token
+        return currentLease()?.token
     }
 
     fun release(owner: String, token: Long? = null) {
@@ -76,24 +76,21 @@ object AutomationSupervisor {
         activeLease.set(null)
     }
 
-    fun currentOwner(): String? {
-        val cur = activeLease.get() ?: return null
-        return if (cur.isExpired()) {
-            activeLease.compareAndSet(cur, null)
-            null
-        } else cur.owner
+    private fun currentLease(): Lease? {
+        while (true) {
+            val cur = activeLease.get() ?: return null
+            if (!cur.isExpired()) return cur
+            if (activeLease.compareAndSet(cur, null)) return null
+        }
     }
+
+    fun currentOwner(): String? = currentLease()?.owner
 
     fun isBusy(): Boolean = currentOwner() != null
 
     fun summary(): String {
-        val cur = activeLease.get() ?: return "IDLE"
-        val now = MonotonicTtlClock.nowMs()
-        if (cur.isExpired(now)) {
-            activeLease.compareAndSet(cur, null)
-            return "IDLE"
-        }
-        val sec = ((now - cur.startedMs) / 1000L).coerceAtLeast(0L)
+        val cur = currentLease() ?: return "IDLE"
+        val sec = ((MonotonicTtlClock.nowMs() - cur.startedMs) / 1000L).coerceAtLeast(0L)
         return "${cur.owner} (${sec}ث)"
     }
 }
