@@ -59,7 +59,9 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         if (!isAttachedToWindow || width <= 0 || height <= 0) return null
         val xy = IntArray(2)
         getLocationOnScreen(xy)
-        return CoreScreenAnchor(xy[0]+width*.5f,xy[1]+height*.5f,width.toFloat(),height.toFloat())
+        val w = width * scaleX
+        val h = height * scaleY
+        return CoreScreenAnchor(xy[0]+w*.5f,xy[1]+h*.5f,w,h)
     }
 
     fun syncRuntimeTask() {
@@ -131,6 +133,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val renderer = _coreRenderer ?: return false
         val epoch = SharedCoreContinuity.safetyEpoch()
         val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(), epoch) ?: return false
+        cancelScreenTransition()
         val destination = screenAnchor()
         val source = state.screenAnchor
         val offset = if (source != null && destination != null) Pair(0f,0f) else null
