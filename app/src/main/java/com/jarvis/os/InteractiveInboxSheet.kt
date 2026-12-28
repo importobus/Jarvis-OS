@@ -181,7 +181,7 @@ object InteractiveInboxSheet {
                         }
 
                         for (m in filtered) {
-                            val canReply = JarvisNotificationService.hasActiveReplyTarget(m.senderRaw, m.userHandle)
+                            val canReply = JarvisNotificationService.hasActiveReplyTarget(m.senderRaw, m.userHandle, m.packageName)
                             val isTwin = JarvisNotificationService.isTwinHandle(m.userHandle)
                             val profile = if (isTwin) "Twin" else "أساسي"
                             val decision = CommunicationPreferences.assess(activity,m.packageName,m.userHandle,m.senderRaw,m.text)
@@ -317,7 +317,8 @@ object InteractiveInboxSheet {
                     context = activity,
                     targetQuery = target.senderRaw,
                     messageText = msg,
-                    preferredUserHandle = target.userHandle
+                    preferredUserHandle = target.userHandle,
+                    preferredPackageName = target.packageName
                 )
                 statusTv.visibility = View.VISIBLE
                 statusTv.text = res.detail

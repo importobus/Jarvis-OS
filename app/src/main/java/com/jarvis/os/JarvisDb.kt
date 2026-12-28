@@ -647,7 +647,7 @@ class JarvisDb private constructor(context: Context) :
     }
 
     internal fun recallMemories(query: String, limit: Int = 15): List<MemoryItem> {
-        if (RecallPolicy.terms(query).isEmpty()) return emptyList()
+        if (limit <= 0 || RecallPolicy.terms(query).isEmpty()) return emptyList()
         val hits = (listOf(LocalSearchPolicy.query(query)) + RecallPolicy.terms(query)).distinct().take(9)
             .flatMap { searchMemories(it, 30) }.distinctBy { it.id }
         val byId = hits.associateBy { it.id }
@@ -792,13 +792,17 @@ class JarvisDb private constructor(context: Context) :
     }
 
     fun getUnhandledInbox(senderFilter: String? = null, limit: Int = 30): List<InboxMessage> {
-        val norm = if (!senderFilter.isNullOrBlank()) TextNorm.key(senderFilter) else ""
+        val boundedLimit = LocalSearchPolicy.limit(limit)
+        if (boundedLimit == 0) return emptyList()
+        val norm = if (!senderFilter.isNullOrBlank()) TextNorm.key(LocalSearchPolicy.query(senderFilter)) else ""
+        // An explicit filter that normalizes to nothing must not become an all-inbox query.
+        if (!senderFilter.isNullOrBlank() && norm.isEmpty()) return emptyList()
         val sql = if (norm.isEmpty()) {
             "SELECT id, user_handle, package_name, sender_raw, text, timestamp_ms, is_handled FROM inbox_messages WHERE is_handled = 0 ORDER BY timestamp_ms DESC LIMIT ?"
         } else {
-            "SELECT id, user_handle, package_name, sender_raw, text, timestamp_ms, is_handled FROM inbox_messages WHERE is_handled = 0 AND sender_norm LIKE ? ORDER BY timestamp_ms DESC LIMIT ?"
+            "SELECT id, user_handle, package_name, sender_raw, text, timestamp_ms, is_handled FROM inbox_messages WHERE is_handled = 0 AND sender_norm LIKE ? ESCAPE '!' ORDER BY timestamp_ms DESC LIMIT ?"
         }
-        val args = if (norm.isEmpty()) arrayOf(limit.toString()) else arrayOf("%$norm%", limit.toString())
+        val args = if (norm.isEmpty()) arrayOf(boundedLimit.toString()) else arrayOf(LocalSearchPolicy.literalLike(norm), boundedLimit.toString())
         val out = ArrayList<InboxMessage>()
         readableDatabase.rawQuery(sql, args).use { c ->
             while (c.moveToNext()) {
@@ -1854,15 +1858,22 @@ class JarvisDb private constructor(context: Context) :
     }
 
     fun searchInboxHistory(query: String = "", senderFilter: String = "", limit: Int = 20): List<InboxMessage> {
+        if (limit <= 0) return emptyList()
         val out = ArrayList<InboxMessage>()
         val where = StringBuilder("1=1")
         val args = ArrayList<String>()
         if (senderFilter.isNotBlank()) {
             val sf = LocalSearchPolicy.query(senderFilter)
-            val sfNorm = TextNorm.key(senderFilter)
-            where.append(" AND (sender_raw LIKE ? ESCAPE '!' OR sender_norm LIKE ? ESCAPE '!')")
-            args.add(LocalSearchPolicy.literalLike(sf))
-            args.add(LocalSearchPolicy.literalLike(sfNorm))
+            val sfNorm = TextNorm.key(sf)
+            if (sfNorm.isEmpty()) {
+                // Literal punctuation is valid search text; never add a match-all normalized branch.
+                where.append(" AND sender_raw LIKE ? ESCAPE '!'")
+                args.add(LocalSearchPolicy.literalLike(sf))
+            } else {
+                where.append(" AND (sender_raw LIKE ? ESCAPE '!' OR sender_norm LIKE ? ESCAPE '!')")
+                args.add(LocalSearchPolicy.literalLike(sf))
+                args.add(LocalSearchPolicy.literalLike(sfNorm))
+            }
         }
         if (query.isNotBlank()) {
             val q = LocalSearchPolicy.literalLike(LocalSearchPolicy.query(query))

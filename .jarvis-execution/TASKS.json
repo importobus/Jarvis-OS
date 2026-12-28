@@ -103,15 +103,47 @@
     "dependencies": [],
     "acceptance": "Bound both memory and inbox search, zero/negative return empty, literal wildcard matching, max 100 hits per source, Android test passes",
     "requirement": "Fix combined local search negative and excessive limit",
-    "status": "IMPLEMENTED",
-    "evidence": "SQLite reproduction: negative LIMIT returned 105, bounded 100; Android regression added, CI pending"
+    "status": "VERIFIED",
+    "evidence": "575f43c: Android XML 6/6 incl combinedSearchHonorsZeroAndNegativeLimitsAndLiteralInboxMatching"
   },
   {
     "id": "REL-CI-EVIDENCE",
     "dependencies": [],
     "acceptance": "All six required Android regressions present and passing in XML; signed release package/versionCode/certificate/SHA/source SHA verified",
     "requirement": "Fail CI on missing device regressions and incorrect APK identity",
+    "status": "VERIFIED",
+    "evidence": "575f43c: actual downloaded JUnit/Android XML and release archive, 548/548 + 6/6, SHA/source/version/certificate report match"
+  },
+  {
+    "id": "NLS-APP-IDENTITY",
+    "dependencies": [],
+    "acceptance": "Exact sender, account, package; current free-form action revalidated before dispatch; policy regressions pass; real RemoteInput device QA separate",
+    "requirement": "Prevent cross-app/stale notification replies",
     "status": "IMPLEMENTED",
-    "evidence": "Gate rejected actual prior two-test report; YAML validation and diff check passed; new CI pending"
+    "evidence": "FunctionalSafetyPolicy, JarvisNotificationService and both inbox approval paths changed; two unit tests, CI pending"
+  },
+  {
+    "id": "NLS-L1-BOUND",
+    "dependencies": [],
+    "acceptance": "L1 capacity stays at 512, SQLite persistent dedup remains authoritative, failed insert releases claim; burst regression passes",
+    "requirement": "Bound dedup cache and allow retry after DB failure",
+    "status": "IMPLEMENTED",
+    "evidence": "Bounded claim helper + burst test; CI pending"
+  },
+  {
+    "id": "MEM-DIRECT-INBOX",
+    "dependencies": [],
+    "acceptance": "Zero/negative bounds return empty; punctuation sender cannot match all; seventh Android mandatory regression passes",
+    "requirement": "Fix direct inbox queries and early return recall",
+    "status": "IMPLEMENTED",
+    "evidence": "Local SQLite reproduction PASS, DatabaseRecoveryTest and workflow required gate; CI pending"
+  },
+  {
+    "id": "TASK-RECOVERY-RECONCILE",
+    "dependencies": [],
+    "acceptance": "Same run terminal metadata wins, orphan pending interrupted without replay; unit tests pass",
+    "requirement": "Recover stale terminal records before superseding live state",
+    "status": "IMPLEMENTED",
+    "evidence": "RunRecoveryPolicy.reconcile and persistence guards, JVM regression; CI pending"
   }
 ]

@@ -52,6 +52,7 @@ jobs:
               ("com.jarvis.os.DatabaseRecoveryTest", "memorySearchReturnsStoredRecordAndRespectsZeroLimit"),
               ("com.jarvis.os.DatabaseRecoveryTest", "combinedSearchHonorsZeroAndNegativeLimitsAndLiteralInboxMatching"),
               ("com.jarvis.os.DeviceMonitorLifecycleTest", "balancedReferencesPreserveExistingOwners"),
+              ("com.jarvis.os.DatabaseRecoveryTest", "directInboxQueriesRejectInvalidLimitsAndAvoidMatchAllSenderFilters"),
           }
           reports = list(Path("app/build/outputs/androidTest-results").rglob("TEST-*.xml"))
           assert reports, "No Android instrumentation XML reports"

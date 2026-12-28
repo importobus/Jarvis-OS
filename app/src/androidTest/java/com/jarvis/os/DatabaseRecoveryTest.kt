@@ -69,4 +69,26 @@ class DatabaseRecoveryTest {
             sql.endTransaction()
         }
     }
+
+    @Test fun directInboxQueriesRejectInvalidLimitsAndAvoidMatchAllSenderFilters() {
+        val db = JarvisDb.getInstance(InstrumentationRegistry.getInstrumentation().targetContext)
+        val sql = db.writableDatabase
+        sql.beginTransaction()
+        try {
+            val marker = UUID.randomUUID().toString()
+            assertTrue(db.insertInboxMessage("test", "com.jarvis.test", "Normal $marker", "fixture", 100L))
+            assertTrue(db.insertInboxMessage("test", "com.jarvis.test", "Special ! $marker", "fixture", 101L))
+            assertTrue(db.getUnhandledInbox(limit = 0).isEmpty())
+            assertTrue(db.getUnhandledInbox(limit = -1).isEmpty())
+            assertTrue(db.getUnhandledInbox(senderFilter = "!").isEmpty())
+            assertTrue(db.searchInboxHistory(limit = 0).isEmpty())
+            assertTrue(db.searchInboxHistory(limit = -1).isEmpty())
+            val results = db.searchInboxHistory(senderFilter = "!", limit = 60)
+            assertTrue(results.any { it.senderRaw == "Special ! $marker" })
+            assertFalse(results.any { it.senderRaw == "Normal $marker" })
+            assertEquals(2, db.getUnhandledInbox(senderFilter = marker).size)
+        } finally {
+            sql.endTransaction()
+        }
+    }
 }

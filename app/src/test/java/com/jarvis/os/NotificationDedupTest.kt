@@ -33,4 +33,15 @@ class NotificationDedupTest {
             pool.shutdownNow()
         }
     }
+
+    @Test fun burstKeepsL1BoundedWithoutExtendingSuppression() {
+        val entries = ConcurrentHashMap<String, Long>()
+        repeat(1000) { index ->
+            assertFalse(claimBoundedNotificationDedup(entries, "key-$index", index.toLong(), 100L, 32))
+            assertTrue(entries.size <= 32)
+        }
+        assertTrue(claimBoundedNotificationDedup(entries, "key-999", 1000L, 100L, 32))
+        assertFalse(claimBoundedNotificationDedup(entries, "key-999", 1099L, 100L, 32))
+        assertEquals(32, entries.size)
+    }
 }

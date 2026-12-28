@@ -882,7 +882,8 @@ class WhatsAppTabController(
                     context = host.activity,
                     targetQuery = msg.senderRaw,
                     messageText = draftReply,
-                    preferredUserHandle = msg.userHandle
+                    preferredUserHandle = msg.userHandle,
+                    preferredPackageName = msg.packageName
                 )
                 if (res.ok) {
                     val ctx = host.activity.applicationContext

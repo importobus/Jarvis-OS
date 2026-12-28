@@ -29,22 +29,25 @@ internal object UnifiedTaskRuntime {
         }
         return p.edit().putString("runs",arr.toString()).commit()
     }
-    @Synchronized fun history(c:Context):List<LocalRun> {
+    @Synchronized fun history(c:Context,requirePersistedRecovery:Boolean=false):List<LocalRun> {
         val arr=runCatching{JSONArray(prefs(c).getString("runs","[]"))}.getOrElse{JSONArray()}
         var recovered=false
         val rows=(0 until arr.length()).mapNotNull { i ->
             val x=arr.optJSONObject(i)?:return@mapNotNull null
             runCatching {
-                val st=LocalRunState.valueOf(x.getString("state"))
-                val live=machine.current()
-                val state=RunRecoveryPolicy.recover(st,live?.id==x.getString("id"))
-                if(state!=st) recovered=true
-                LocalRun(x.getString("id"),LocalTool.valueOf(x.getString("tool")),state,x.getLong("started"),if(state!=st) System.currentTimeMillis() else x.optLong("finished"))
+                val stored=LocalRun(x.getString("id"),LocalTool.valueOf(x.getString("tool")),
+                    LocalRunState.valueOf(x.getString("state")),x.getLong("started"),x.optLong("finished"))
+                val reconciled=RunRecoveryPolicy.reconcile(stored,machine.current(),System.currentTimeMillis())
+                if(reconciled!=stored) recovered=true
+                reconciled
             }.getOrNull()
         }
         if(recovered) {
             val persistedRecovery = prefs(c).edit().putString("runs",JSONArray().apply{rows.forEach{put(json(it))}}.toString()).commit()
-            if(!persistedRecovery) android.util.Log.w("UnifiedTaskRuntime","Failed to persist interrupted run recovery metadata")
+            if(!persistedRecovery) {
+                android.util.Log.w("UnifiedTaskRuntime","Failed to persist interrupted run recovery metadata")
+                if(requirePersistedRecovery) throw IllegalStateException("Local run recovery was not persisted")
+            }
         }
         return rows
     }
@@ -57,7 +60,7 @@ internal object UnifiedTaskRuntime {
     @Synchronized fun cancel(c:Context,id:String):Boolean {
         val r=machine.cancel(id)?:return false
         activeThread?.interrupt()
-        val persisted = put(c,r)
+        val persisted = runCatching { put(c,r) }.getOrDefault(false)
         if(!workerActive) OrganismStateBus.update{it.copy(localTaskActive=false, localTaskId=null)}
         if(!persisted) android.util.Log.w("UnifiedTaskRuntime","Failed to persist cancelled run metadata for id=$id")
         return true
@@ -71,11 +74,16 @@ internal object UnifiedTaskRuntime {
             EmergencyLatch.isStopped(), lease.token, AutomationSupervisor.currentToken())
         if(!permit()){ AutomationSupervisor.release(lease); return null }
         val app=c.applicationContext
+        // Reconcile the previous live terminal outcome before create() supersedes it.
+        try { history(app, requirePersistedRecovery=true) } catch (failure: Exception) {
+            AutomationSupervisor.release(lease)
+            android.util.Log.w("UnifiedTaskRuntime","Unable to read local task recovery metadata",failure)
+            return null
+        }
         val r=machine.create(tool)?:run { AutomationSupervisor.release(lease); return null }
         if(!machine.start(r.id,approved)){ AutomationSupervisor.release(lease); return null }
         val active=machine.current()!!
-        history(app) // Persist older interrupted runs before adding a new entry.
-        if(!put(app,active)){
+        if(!runCatching { put(app,active) }.getOrDefault(false)){
             machine.finish(r.id,false)
             AutomationSupervisor.release(lease)
             return null
@@ -96,7 +104,7 @@ internal object UnifiedTaskRuntime {
                 var persistedTerminal = true
                 val finished=synchronized(this) {
                     machine.finish(r.id,V3TaskContract.terminal(V3TaskContract.outcomeFor(result.ok,Thread.currentThread().isInterrupted))==V3TaskContract.State.COMPLETED)?.also{
-                        persistedTerminal = put(app,it)
+                        persistedTerminal = runCatching { put(app,it) }.getOrDefault(false)
                     }
                 }
                 val reportedResult = if(finished!=null && !persistedTerminal) {

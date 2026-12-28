@@ -66,4 +66,25 @@ class FunctionalR1PolicyTest {
         assertFalse(FunctionalSafetyPolicy.canStartCampaign("CANCELLED"))
         assertTrue(FunctionalSafetyPolicy.canStartCampaign("PAUSED"))
     }
+
+    @Test fun replyTargetsRemainScopedToAppAndAccount() {
+        val wa = FunctionalSafetyPolicy.ReplyTarget("wa", "same", "primary", 1000L, "com.whatsapp")
+        val telegram = wa.copy(key = "tg", packageName = "org.telegram.messenger")
+        val twin = wa.copy(key = "twin", handle = "twin")
+        val targets = listOf(wa, telegram, twin)
+        assertEquals("wa", FunctionalSafetyPolicy.selectReply(targets, "same", "primary", 1001L, 100L, "com.whatsapp"))
+        assertEquals("tg", FunctionalSafetyPolicy.selectReply(targets, "same", "primary", 1001L, 100L, "org.telegram.messenger"))
+        assertNull(FunctionalSafetyPolicy.selectReply(targets, "same", "primary", 1001L, 100L))
+        assertNull(FunctionalSafetyPolicy.selectReply(targets, "sam", "primary", 1001L, 100L, "com.whatsapp"))
+        assertNull(FunctionalSafetyPolicy.selectReply(targets, "same", "primary", 1101L, 100L, "com.whatsapp"))
+        assertNull(FunctionalSafetyPolicy.selectReply(targets, "same", "primary", 1001L, 100L, "com.instagram.android"))
+    }
+    @Test fun repostCannotChangeReplyConversationIdentity() {
+        val target = FunctionalSafetyPolicy.ReplyTarget("key", "same", "primary", 1000L, "com.whatsapp")
+        assertTrue(FunctionalSafetyPolicy.sameReplyConversation(target, target.copy(timestamp = 1001L)))
+        assertFalse(FunctionalSafetyPolicy.sameReplyConversation(target, target.copy(sender = "different")))
+        assertFalse(FunctionalSafetyPolicy.sameReplyConversation(target, target.copy(handle = "twin")))
+        assertFalse(FunctionalSafetyPolicy.sameReplyConversation(target, target.copy(packageName = "com.whatsapp.w4b")))
+        assertFalse(FunctionalSafetyPolicy.sameReplyConversation(target, target.copy(key = "different")))
+    }
 }

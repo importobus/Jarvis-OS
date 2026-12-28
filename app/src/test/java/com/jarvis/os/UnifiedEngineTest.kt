@@ -38,6 +38,19 @@ class UnifiedEngineTest {
         m.cancel(a.id)
         assertFalse(m.start(a.id,true))
     }
+    @Test fun stalePendingHistoryReconcilesOnlyMatchingTerminalRun(){
+        val stored=LocalRun("a",LocalTool.SAVE,LocalRunState.EXECUTING,10L)
+        val completed=stored.copy(state=LocalRunState.COMPLETED,finished=12L)
+        assertEquals(completed,RunRecoveryPolicy.reconcile(stored,completed,99L))
+        val cancelled=stored.copy(state=LocalRunState.CANCELLED,finished=13L)
+        assertEquals(cancelled,RunRecoveryPolicy.reconcile(stored,cancelled,99L))
+        val expected=stored.copy(state=LocalRunState.INTERRUPTED,finished=99L)
+        assertEquals(expected,RunRecoveryPolicy.reconcile(stored,null,99L))
+        assertEquals(expected,RunRecoveryPolicy.reconcile(stored,completed.copy(id="b"),99L))
+        assertEquals(expected,RunRecoveryPolicy.reconcile(stored,completed.copy(tool=LocalTool.SEARCH),99L))
+        assertEquals(completed,RunRecoveryPolicy.reconcile(completed,stored,99L))
+        assertEquals(stored,RunRecoveryPolicy.reconcile(stored,stored,99L))
+    }
     @Test fun validation(){
         assertFalse(LocalToolPolicy.valid(LocalTool.SEARCH," "))
         assertFalse(LocalToolPolicy.valid(LocalTool.SAVE,"a".repeat(8001)))

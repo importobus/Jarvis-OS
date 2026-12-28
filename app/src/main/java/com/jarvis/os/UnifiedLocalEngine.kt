@@ -139,5 +139,13 @@ internal object AliasPolicy {
 internal object RunRecoveryPolicy {
     private val pending=setOf(LocalRunState.CREATED,LocalRunState.WAITING_APPROVAL,LocalRunState.EXECUTING)
     fun recover(state:LocalRunState,live:Boolean)=if(!live && state in pending) LocalRunState.INTERRUPTED else state
+    /** Reconcile metadata only. A same-process terminal result is newer than a stale pending row. */
+    fun reconcile(stored:LocalRun, live:LocalRun?, now:Long):LocalRun {
+        if (stored.state !in pending) return stored
+        if (live != null && live.id == stored.id && live.tool == stored.tool) {
+            return stored.copy(state=live.state,finished=live.finished)
+        }
+        return stored.copy(state=LocalRunState.INTERRUPTED,finished=now)
+    }
     fun canClear(workerActive:Boolean,state:LocalRunState?)=!workerActive && state !in pending
 }

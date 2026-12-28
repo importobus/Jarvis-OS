@@ -61,6 +61,9 @@ class JarvisNotificationService : NotificationListenerService() {
         private val recentCallKeys = ConcurrentHashMap<String, Long>()
         private val groupMsgCountSuffixRx = Regex("\\s*\\(\\d+\\s+(?:messages?|رسالة|رسائل)\\)\\s*$", RegexOption.IGNORE_CASE)
         private val whatsappPkgs = setOf("com.whatsapp", "com.whatsapp.w4b")
+        private val inboxPkgs = whatsappPkgs + setOf("org.telegram.messenger",
+            "org.telegram.messenger.web", "com.google.android.apps.messaging", "com.instagram.android")
+        private const val CONTENT_DEDUP_CAPACITY = 512
         private val carrierDialerPkgs = setOf(
             "com.android.server.telecom",
             "com.android.dialer",
@@ -91,25 +94,32 @@ class JarvisNotificationService : NotificationListenerService() {
             return snap
         }
 
-        private fun isDuplicateInL1(userStr: String, pkg: String, sender: String, text: String, tsMs: Long): Boolean {
-            val h = JarvisDb.computeContentHash(userStr, pkg, sender, text)
+        private fun insertWithL1(db: JarvisDb, userStr: String, pkg: String, sender: String,
+                                 text: String, tsMs: Long): Boolean {
+            val hash = JarvisDb.computeContentHash(userStr, pkg, sender, text)
             val now = if (tsMs > 0L) tsMs else System.currentTimeMillis()
-            if (recentContentHashes.size > 400) {
-                val cutoff = now - L1_DEDUP_WINDOW_MS
-                recentContentHashes.entries.removeIf { it.value < cutoff }
+            if (claimBoundedNotificationDedup(recentContentHashes, hash, now, L1_DEDUP_WINDOW_MS,
+                    CONTENT_DEDUP_CAPACITY)) return false
+            return try {
+                db.insertInboxMessage(userStr, pkg, sender, text, tsMs)
+            } catch (failure: Exception) {
+                // A failed database transaction must not suppress the next capture attempt.
+                recentContentHashes.remove(hash, now)
+                android.util.Log.w("JarvisNotificationService", "Inbox insert failed: ${failure.javaClass.simpleName}")
+                false
             }
-            return claimNotificationDedup(recentContentHashes, h, now, L1_DEDUP_WINDOW_MS)
         }
         private val dbWriteExecutor = Executors.newSingleThreadExecutor()
 
-        fun hasActiveReplyTarget(senderRaw: String, userHandle: String? = null): Boolean {
+        private fun CachedReplyTarget.identity() = FunctionalSafetyPolicy.ReplyTarget(
+            sbnKey, senderNorm, userHandle, timestampMs, packageName
+        )
+
+        fun hasActiveReplyTarget(senderRaw: String, userHandle: String? = null, packageName: String? = null): Boolean {
+            if (activeInstance == null) return false
             val qNorm = TextNorm.key(cleanGroupTitle(senderRaw))
-            if (qNorm.isBlank()) return false
-            return replyTargets.values.any { t ->
-                val senderMatch = t.senderNorm == qNorm || t.senderNorm.contains(qNorm) || qNorm.contains(t.senderNorm)
-                val profileMatch = userHandle.isNullOrBlank() || t.userHandle == userHandle
-                senderMatch && profileMatch
-            }
+            return FunctionalSafetyPolicy.selectReply(replyTargets.values.map { it.identity() },
+                qNorm, userHandle, System.currentTimeMillis(), REPLY_TARGET_TTL_MS, packageName) != null
         }
 
         fun isTwinHandle(userHandle: String): Boolean {
@@ -127,6 +137,7 @@ class JarvisNotificationService : NotificationListenerService() {
                     try {
                         val list = svc.activeNotifications ?: return@submit 0
                         for (sbn in list) {
+                            svc.cacheLiveReplyAction(sbn)
                             inserted += svc.captureSbn(context, sbn)
                         }
                     } catch (_: Throwable) {
@@ -144,26 +155,26 @@ class JarvisNotificationService : NotificationListenerService() {
             context: Context,
             targetQuery: String,
             messageText: String,
-            preferredUserHandle: String? = null
+            preferredUserHandle: String? = null,
+            preferredPackageName: String? = null
         ): ReplyResult {
             val svc = activeInstance
                 ?: return ReplyResult(false, "خدمة الإشعارات (NLS) غير متصلة حالياً — فعّلها وحاول مجدداً.")
             if (messageText.isBlank()) {
                 return ReplyResult(false, "نص الرسالة فارغ.")
             }
-            if (replyTargets.isEmpty()) {
-                syncActiveNotifications(context)
-            }
-            val qNorm = TextNorm.key(targetQuery)
+            val qNorm = TextNorm.key(cleanGroupTitle(targetQuery))
             if (qNorm.isBlank()) {
                 return ReplyResult(false, "لم يُحدد اسم المستلم للرد عبر RemoteInput.")
             }
 
-            val key = FunctionalSafetyPolicy.selectReply(replyTargets.values.map {
-                FunctionalSafetyPolicy.ReplyTarget(it.sbnKey, it.senderNorm, it.userHandle, it.timestampMs)
-            }, qNorm, preferredUserHandle, System.currentTimeMillis(), REPLY_TARGET_TTL_MS)
-                ?: return ReplyResult(false, "لا يوجد هدف رد حديث وفريد مطابق تمامًا للاسم والحساب المحدد. لم أرسل شيئًا.")
-            return replyToSbn(key, messageText)
+            // Use the current platform snapshot rather than blocking on an inbox/database sync.
+            val live = runCatching { svc.activeNotifications.orEmpty().mapNotNull(svc::extractReplyTarget) }
+                .getOrDefault(emptyList())
+            val key = FunctionalSafetyPolicy.selectReply(live.map { it.identity() },
+                qNorm, preferredUserHandle, System.currentTimeMillis(), REPLY_TARGET_TTL_MS, preferredPackageName)
+                ?: return ReplyResult(false, "لا يوجد هدف رد حديث وفريد مطابق تمامًا للاسم والحساب والتطبيق المحدد. لم أرسل شيئًا.")
+            return sendCurrentReply(svc, live.first { it.sbnKey == key }, messageText)
         }
 
         /**
@@ -177,11 +188,20 @@ class JarvisNotificationService : NotificationListenerService() {
             }
             val target = replyTargets[sbnKey]
                 ?: return ReplyResult(false, "لا يوجد هدف رد نشط للمفتاح المحدد.")
-            if (runCatching { svc.activeNotifications?.any { it.key == sbnKey } == true }.getOrDefault(false).not())
-                return ReplyResult(false, "الإشعار لم يعد نشطًا.")
+            return sendCurrentReply(svc, target, messageText)
+        }
+
+        private fun sendCurrentReply(svc: JarvisNotificationService, expected: CachedReplyTarget, messageText: String): ReplyResult {
+            // Android can replace the action for the same notification key after a repost.
+            // Never dispatch the cached PendingIntent: revalidate identity and use the current action.
+            val target = runCatching {
+                svc.activeNotifications?.firstOrNull { it.key == expected.sbnKey }?.let(svc::extractReplyTarget)
+            }.getOrNull() ?: return ReplyResult(false, "الإشعار لم يعد نشطًا أو لا يقبل الرد النصي.")
+            if (activeInstance !== svc || !FunctionalSafetyPolicy.sameReplyConversation(expected.identity(), target.identity()))
+                return ReplyResult(false, "تغير هدف الرد أو الحساب أو التطبيق؛ لم أرسل شيئًا.")
             val ageMs = System.currentTimeMillis() - target.timestampMs
             if (ageMs < 0L || ageMs > REPLY_TARGET_TTL_MS) {
-                replyTargets.remove(sbnKey)
+                replyTargets.remove(expected.sbnKey, expected)
                 return ReplyResult(false, "انتهت صلاحية إشعار الرد (>12 ساعة).")
             }
             return try {
@@ -217,7 +237,10 @@ class JarvisNotificationService : NotificationListenerService() {
             try {
                 val list = activeNotifications ?: return@execute
                 var inserted = 0
-                for (sbn in list) inserted += captureSbn(this, sbn)
+                for (sbn in list) {
+                    cacheLiveReplyAction(sbn)
+                    inserted += captureSbn(this, sbn)
+                }
                 if (inserted > 0) inboxVersion.incrementAndGet()
             } catch (_: Throwable) {
             }
@@ -226,8 +249,10 @@ class JarvisNotificationService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        if (activeInstance !== this) return
         activeInstance = null
         replyTargets.clear()
+        latestNotif = null
         lastDisconnectedAtMs = System.currentTimeMillis()
         JarvisState.nlsLiveConnected = false
         requestRebindSafe(this)
@@ -288,10 +313,8 @@ class JarvisNotificationService : NotificationListenerService() {
         val title = cleanGroupTitle(extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty())
         val text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
 
-        // 1) Cache RemoteInput reply action SYNCHRONOUSLY at the top before any engine dispatch
-        if (!isGroupSummary && title.isNotEmpty() && pkg in whatsappPkgs) {
-            cacheReplyAction(sbn, userStr, pkg, title, n)
-        }
+        // Cache the current text action before engine dispatch; remove obsolete actions on repost.
+        cacheLiveReplyAction(sbn)
 
         // 2) CATEGORY_CALL fast-path for WhatsApp packages BEFORE !sbn.isOngoing & isNoise()
         if (n.category == Notification.CATEGORY_CALL && pkg in whatsappPkgs && title.isNotEmpty()) {
@@ -425,46 +448,45 @@ class JarvisNotificationService : NotificationListenerService() {
         replyTargets.remove(sbn.key)
     }
 
-    private fun cacheReplyAction(sbn: StatusBarNotification, userStr: String, pkg: String, senderRaw: String, n: Notification) {
-        val actions = n.actions ?: return
-        val cleanSender = cleanGroupTitle(senderRaw)
-        if (cleanSender.isBlank()) return
-        for (act in actions) {
-            val inputs = act.remoteInputs ?: continue
-            val pi = act.actionIntent ?: continue
-            if (inputs.isNotEmpty()) {
-                val norm = TextNorm.key(cleanSender)
-                if (norm.isNotEmpty()) {
-                    if (replyTargets.size > 100) {
-                        val cutoff = System.currentTimeMillis() - 6L * 3600L * 1000L
-                        replyTargets.entries.removeIf { it.value.timestampMs < cutoff }
-                    }
-                    replyTargets[sbn.key] = CachedReplyTarget(
-                        sbnKey = sbn.key,
-                        userHandle = userStr,
-                        packageName = pkg,
-                        senderRaw = cleanSender,
-                        senderNorm = norm,
-                        remoteInput = inputs[0],
-                        pendingIntent = pi,
-                        timestampMs = sbn.postTime
-                    )
-                    return
-                }
-            }
+    private fun supportsInbox(context: Context, pkg: String, n: Notification): Boolean =
+        pkg in inboxPkgs ||
+            (CommunicationPreferences.genericEnabled(context) && n.category == Notification.CATEGORY_MESSAGE)
+
+    private fun extractReplyTarget(sbn: StatusBarNotification): CachedReplyTarget? {
+        val n = sbn.notification ?: return null
+        val pkg = sbn.packageName ?: return null
+        if (!supportsInbox(applicationContext, pkg, n) ||
+            (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return null
+        val sender = cleanGroupTitle(n.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty())
+        val norm = TextNorm.key(sender)
+        if (norm.isBlank()) return null
+        for (action in n.actions.orEmpty()) {
+            val pending = action.actionIntent ?: continue
+            val input = action.remoteInputs?.firstOrNull { it.allowFreeFormInput } ?: continue
+            return CachedReplyTarget(sbn.key, sbn.user?.toString() ?: "UserHandle{0}", pkg, sender,
+                norm, input, pending, sbn.postTime)
         }
+        return null
+    }
+
+    private fun cacheLiveReplyAction(sbn: StatusBarNotification) {
+        if (activeInstance !== this) return
+        val target = extractReplyTarget(sbn)
+        if (target == null) {
+            replyTargets.remove(sbn.key)
+            return
+        }
+        if (replyTargets.size > 100) {
+            val cutoff = System.currentTimeMillis() - REPLY_TARGET_TTL_MS
+            replyTargets.entries.removeIf { it.value.timestampMs < cutoff }
+        }
+        replyTargets[sbn.key] = target
     }
 
     private fun captureSbn(context: Context, sbn: StatusBarNotification): Int {
         val pkg = sbn.packageName ?: return 0
-        val supportedPkgs = setOf(
-            "com.whatsapp", "com.whatsapp.w4b",
-            "org.telegram.messenger", "org.telegram.messenger.web",
-            "com.google.android.apps.messaging", "com.instagram.android"
-        )
         val n = sbn.notification ?: return 0
-        if (pkg !in supportedPkgs && (!CommunicationPreferences.genericEnabled(context) ||
-                n.category != Notification.CATEGORY_MESSAGE)) return 0
+        if (!supportsInbox(context, pkg, n)) return 0
         val extras = n.extras ?: return 0
         val userStr = sbn.user?.toString() ?: "UserHandle{0}"
         val db = JarvisDb.getInstance(context)
@@ -473,11 +495,6 @@ class JarvisNotificationService : NotificationListenerService() {
         val isGroupSummary = (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0
         val rawTitle = cleanGroupTitle(extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty())
         val rawText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-
-        // Cache active RemoteInput reply target (for PolicyGate-confirmed silent WhatsApp replies!)
-        if (!isGroupSummary && rawTitle.isNotEmpty()) {
-            cacheReplyAction(sbn, userStr, pkg, rawTitle, n)
-        }
 
         // 1) Parse MessagingStyle EXTRA_MESSAGES if present
         val msgsArray = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -492,17 +509,15 @@ class JarvisNotificationService : NotificationListenerService() {
                 val msgText = b.getCharSequence("text")?.toString()?.trim().orEmpty()
                 val sender = cleanGroupTitle(b.getCharSequence("sender")?.toString()?.trim().orEmpty().ifEmpty { rawTitle })
                 val ts = b.getLong("time", sbn.postTime)
-                if (msgText.isNotEmpty() && !isNoise(sender, msgText) && !isDuplicateInL1(userStr, pkg, sender, msgText, ts)) {
-                    if (db.insertInboxMessage(userStr, pkg, sender, msgText, ts)) added++
-                }
+                if (msgText.isNotEmpty() && sender.isNotEmpty() && !isNoise(sender, msgText) &&
+                    insertWithL1(db, userStr, pkg, sender, msgText, ts)) added++
             }
             return added
         }
 
         // 2) Fallback to single notification text
-        if (!isGroupSummary && rawTitle.isNotEmpty() && rawText.isNotEmpty() && !isNoise(rawTitle, rawText) && !isDuplicateInL1(userStr, pkg, rawTitle, rawText, sbn.postTime)) {
-            if (db.insertInboxMessage(userStr, pkg, rawTitle, rawText, sbn.postTime)) added++
-        }
+        if (!isGroupSummary && rawTitle.isNotEmpty() && rawText.isNotEmpty() && !isNoise(rawTitle, rawText) &&
+            insertWithL1(db, userStr, pkg, rawTitle, rawText, sbn.postTime)) added++
         return added
     }
 
@@ -530,4 +545,17 @@ internal fun claimNotificationDedup(entries: ConcurrentHashMap<String, Long>, ke
         if (duplicate) previous else now
     }
     return duplicate
+}
+
+
+/** Size-bound L1 is only an optimization: the persisted SQLite dedup remains authoritative. */
+internal fun claimBoundedNotificationDedup(entries: ConcurrentHashMap<String, Long>, key: String,
+        now: Long, window: Long, capacity: Int): Boolean = synchronized(entries) {
+    require(capacity > 0)
+    val duplicate = claimNotificationDedup(entries, key, now, window)
+    while (entries.size > capacity) {
+        val oldest = entries.entries.asSequence().filter { it.key != key }.minByOrNull { it.value } ?: break
+        entries.remove(oldest.key, oldest.value)
+    }
+    duplicate
 }

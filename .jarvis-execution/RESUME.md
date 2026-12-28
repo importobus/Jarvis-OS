@@ -5,3 +5,5 @@ CP10 review: docs/cp10/directions.html, route-inventory.json, README.md. Living 
 
 
 Latest package: combined DB memory/inbox search limit regression + CI evidence enforcement. Read STATE.json for last observed verified artifact. Check actual HEAD and both push workflows. Confirm artifact XML contains all required six tests (workflow enforces this), no JUnit regression; check signed artifact cert/package/version/hash/source commit. If failure, capture job logs and fix. Then continue original CP09 geometry parity, and CP11 actual capability slices while native CP10 redesign awaits explicit approval. Physical notification, actual phone motion/thermal and external app operations remain DEVICE_REQUIRED.
+
+Latest hardening: baseline 575f43c verified from actual XML and signed archive as recorded in STATE.json. Check current branch run status (new package includes 4 JVM regressions and seventh mandatory Android regression). If CI fails, read job logs and fix. Do not treat policy regression as evidence of actual physical RemoteInput delivery; validate on phone. CP09 original geometry and CP10 binding/design review remain separate; no redesign occurred.
