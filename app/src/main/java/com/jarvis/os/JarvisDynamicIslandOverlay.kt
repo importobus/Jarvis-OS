@@ -604,9 +604,7 @@ object JarvisDynamicIslandOverlay {
     fun hide() {
         mainHandler.post {
             itemQueue.clear()
-            if (visible && !currentTitle.startsWith("TEST ·") && currentState in setOf(IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS)) {
-                cp07CoreView?.offerContinuity(com.jarvis.os.ui.cp07.CoreSurface.ISLAND, com.jarvis.os.ui.cp07.CoreSurface.HOME)
-            }
+            offerReturnToHome()
             hideInternal()
         }
     }
@@ -1119,6 +1117,14 @@ object JarvisDynamicIslandOverlay {
         }
     }
 
+    private fun offerReturnToHome() {
+        if (!visible || currentTitle.startsWith("TEST ·") || currentState !in setOf(
+                IslandState.LIVE_VOICE, IslandState.ACTIVE_TASK, IslandState.CAMPAIGN_PROGRESS,
+                IslandState.INCOMING_NOTIFICATION)) return
+        cp07CoreView?.takeIf { it.continuityAllowed() }?.offerContinuity(
+            com.jarvis.os.ui.cp07.CoreSurface.ISLAND, com.jarvis.os.ui.cp07.CoreSurface.HOME)
+    }
+
     private fun dismissCurrentOrHide(context: Context) {
         cancelAutoCollapse()
         while (itemQueue.isNotEmpty()) {
@@ -1128,6 +1134,7 @@ object JarvisDynamicIslandOverlay {
                 return
             }
         }
+        offerReturnToHome()
         hideInternal()
     }
 
@@ -1574,7 +1581,10 @@ object JarvisDynamicIslandOverlay {
                 com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.clear("island safety")
             core.stopLivingDynamics()
             livingTaskVisualActive = false
-        } else if (organism.localTaskId != null && taskActive && currentState != IslandState.INCOMING_NOTIFICATION) {
+        } else if (currentState == IslandState.INCOMING_NOTIFICATION) {
+            if (livingTaskVisualActive) core.stopLivingDynamics()
+            livingTaskVisualActive = false
+        } else if (organism.localTaskId != null && taskActive) {
             core.syncRuntimeTask()
             livingTaskVisualActive = false
         } else if (currentState == IslandState.ACTIVE_TASK && currentTitle.startsWith("TEST ·")) {
