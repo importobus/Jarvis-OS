@@ -224,7 +224,13 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val destination = baseScreenAnchor()
         val source = state.screenAnchor
         val offset = if (source != null && destination != null) Pair(0f,0f) else null
-        val restored = renderer.importContinuity(state, offset)
+        // Passive presentations receive spatial continuity only, never another surface's
+        // task bodies, progress, expression or runtime ownership.
+        val restored = if (runtimeBindingEnabled) renderer.importContinuity(state, offset)
+            else {
+                renderer.resumeContinuity()
+                true
+            }
         if (!restored || !canTravel(epoch)) {
             renderer.stopLivingDynamics()
             engine.deactivate(surface, continuityToken)
@@ -236,7 +242,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
                 state.travelVelocityX ?: state.inertiaX / .00018f,
                 state.travelVelocityY ?: -state.inertiaY / .00018f)
         }
-        syncRuntimeTask()
+        if (runtimeBindingEnabled) syncRuntimeTask()
+        else engine.deactivate(surface, continuityToken)
         requestRender()
         return true
     }
