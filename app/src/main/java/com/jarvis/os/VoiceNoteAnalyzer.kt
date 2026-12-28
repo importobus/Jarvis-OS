@@ -113,6 +113,7 @@ object VoiceNoteAnalyzer {
         return try {
             val bytes = readBytesLimited(context, uri)
                 ?: return CommandResponse("تعذّر قراءة ملف الصوت المشارَك (أو حجمه يتجاوز 8 MB).")
+            if (bytes.isEmpty()) return CommandResponse("ملف التسجيل المشارَك فارغ.")
             val displayName = uri.lastPathSegment?.substringAfterLast('/') ?: "voice_note.opus"
             val mime = guessMimeType(displayName, mimeHint ?: context.contentResolver.getType(uri))
             val prompt = "هذا تسجيل صوتي تمت مشاركته من واتساب أو الهاتف. " +
@@ -122,7 +123,7 @@ object VoiceNoteAnalyzer {
             val res = GeminiClient.analyzeAudio(context, bytes, mime, prompt)
             val fullText = "🎙️ تحليل التسجيل المشارَك ($displayName):\n\n${res.message}"
             GeminiClient.recordExternalTurn("تحليل تسجيل صوتي مشارَك ($displayName)", fullText)
-            JarvisDb.getInstance(context).logAudit("USER", "ANALYZE_SHARED_VOICE", displayName, "READ", "EXECUTE", "bytes=${bytes.size}")
+            runCatching { JarvisDb.getInstance(context).logAudit("USER", "ANALYZE_SHARED_VOICE", displayName, "READ", "EXECUTE", "bytes=${bytes.size}") }
             CommandResponse(fullText)
         } catch (t: Throwable) {
             CommandResponse("فشل تحليل التسجيل المشارَك: ${t.message}")
@@ -148,7 +149,7 @@ object VoiceNoteAnalyzer {
                     append("• للواتساب الأساسي والعادي: اضغط «📂 إذن الملفات (أساسي)» في تبويب الواتساب.\n")
                 }
                 if (twinTree == null) {
-                    append("• لواتساب المنسوخ (Twin): جرّب «🔗 ربط مجلد Twin»، أو اضغط مطوّلاً على التسجيل في واتساب ← مشاركة ← JARVIS OS (يعمل فوراً 100%).")
+                    append("• لواتساب المنسوخ (Twin): جرّب «🔗 ربط مجلد Twin»، أو اضغط مطوّلاً على التسجيل في واتساب ← مشاركة ← JARVIS OS (بديل عند تعذر الوصول للمجلد).")
                 } else {
                     append("• تأكد أن التنزيل التلقائي للصوتيات مفعّل في واتساب، أو شارك التسجيل مباشرة إلى JARVIS OS.")
                 }
@@ -180,7 +181,7 @@ object VoiceNoteAnalyzer {
             val bytes = try {
                 when {
                     item.file != null -> {
-                        if (item.file.length() > MAX_AUDIO_BYTES) null else item.file.readBytes()
+                        if (item.file.length() > MAX_AUDIO_BYTES) null else item.file.inputStream().use { readStreamLimited(it) }
                     }
                     item.uri != null -> readBytesLimited(context, item.uri)
                     else -> null
@@ -202,7 +203,7 @@ object VoiceNoteAnalyzer {
                 "2) لخّصه في سطر أو سطرين. " +
                 "3) حدد المطلوب من المستخدم إن وجد."
             val res = GeminiClient.analyzeAudio(context, bytes, mime, prompt)
-            JarvisDb.getInstance(context).logAudit("USER", "ANALYZE_VOICE_AUTO", item.sourceLabel, "READ", "EXECUTE", "${item.name} (${bytes.size}B)")
+            runCatching { JarvisDb.getInstance(context).logAudit("USER", "ANALYZE_VOICE_AUTO", item.sourceLabel, "READ", "EXECUTE", "${item.name} (${bytes.size}B)") }
             val labelIdx = spec.offset + idx + 1
             val header = "🎙️ تسجيل #$labelIdx [${item.sourceLabel} | $timeTag$senderTag]:"
             outputs.add("$header\n${res.message}")
@@ -339,7 +340,10 @@ object VoiceNoteAnalyzer {
     }
 
     private fun readBytesLimited(context: Context, uri: Uri): ByteArray? {
-        return context.contentResolver.openInputStream(uri)?.use { ins ->
+        return context.contentResolver.openInputStream(uri)?.use { readStreamLimited(it) }
+    }
+
+    private fun readStreamLimited(ins: java.io.InputStream): ByteArray? {
             val out = java.io.ByteArrayOutputStream()
             val buf = ByteArray(16 * 1024)
             var total = 0
@@ -349,7 +353,6 @@ object VoiceNoteAnalyzer {
                 if (total > MAX_AUDIO_BYTES) return null
                 out.write(buf, 0, read)
             }
-            out.toByteArray()
-        }
+            return out.toByteArray()
     }
 }
