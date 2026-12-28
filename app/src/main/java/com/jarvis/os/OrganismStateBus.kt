@@ -228,6 +228,7 @@ object OverlayCoordinator {
         islandOwners.clear()
         val invoked = ArrayList<OverlayId>()
         val runner = Runnable {
+            com.jarvis.os.ui.cp07.Cp08TravelOverlay.cancelAll("emergency teardown")
             for (id in order) {
                 val hook = teardownHooks[id]
                 if (hook != null) {

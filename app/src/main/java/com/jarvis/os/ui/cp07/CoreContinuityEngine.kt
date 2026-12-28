@@ -13,11 +13,16 @@ data class CoreContinuitySnapshot(
     val clockSeconds: Float,
     val blendVelocity: Float = 0f, val morphVelocity: Float = 0f,
     val tintVelocity: Float = 0f, val pulseVelocity: Float = 0f,
-    val screenAnchor: CoreScreenAnchor? = null
+    val screenAnchor: CoreScreenAnchor? = null,
+    val travelVelocityX: Float? = null, val travelVelocityY: Float? = null
 )
 
 /** Pixel anchors stay in memory; map into destination coordinates without moving its window. */
 data class CoreScreenAnchor(val centerX: Float, val centerY: Float, val width: Float, val height: Float) {
+    fun isValid(): Boolean = centerX.isFinite() && centerY.isFinite() &&
+        width.isFinite() && height.isFinite() && width in .01f..100_000f &&
+        height in .01f..100_000f && kotlin.math.abs(centerX) <= 100_000f &&
+        kotlin.math.abs(centerY) <= 100_000f
     fun offsetFrom(source: CoreScreenAnchor): Pair<Float,Float> {
         val scale = minOf(width,height).coerceAtLeast(1f) * .5f
         return Pair(((source.centerX-centerX)/scale).coerceIn(-.25f,.25f),
@@ -39,52 +44,80 @@ object CoreContinuityPolicy {
 /** Single-use, destination-bound handoff. No background work and no persistence of stale tasks. */
 class CoreContinuityEngine(private val nowMs: () -> Long, private val ttlMs: Long = 8_000L) {
     private data class Transfer(val from: CoreSurface, val to: CoreSurface,
-        val snapshot: CoreContinuitySnapshot, val created: Long, val epoch: Long)
+        val snapshot: CoreContinuitySnapshot, val created: Long, val epoch: Long, val token: Any)
     private var pending: Transfer? = null
     private var owner: CoreSurface? = null
+    private var ownerToken: Any? = null
+    private var ownerEpoch = 0L
     private var sequence = 0L
     private var result = "idle"
 
+    private fun revokeStale(epoch: Long) {
+        val t = pending
+        if (t != null && (t.epoch != epoch || nowMs()-t.created !in 0L..ttlMs)) {
+            pending = null
+            result = "expired or revoked"
+        }
+        if (owner != null && ownerEpoch != epoch) {
+            owner = null; ownerToken = null
+            result = "owner revoked"
+        }
+    }
+
     @Synchronized fun offer(from: CoreSurface, to: CoreSurface, state: CoreContinuitySnapshot,
-                            allowed: Boolean, epoch: Long): Boolean {
-        if (!allowed) { clear("blocked"); return false }
-        if (owner != null && owner != from) return false
-        if (hasPending() && pending?.from != from) return false
-        owner = null
-        pending = Transfer(from,to,state,nowMs(),epoch)
+                            allowed: Boolean, epoch: Long, token: Any = from): Boolean {
+        revokeStale(epoch)
+        if (!allowed) {
+            if (ownerToken === token || pending?.token === token) clear("blocked")
+            return false
+        }
+        if (owner != null && (owner != from || ownerToken !== token)) return false
+        if (pending != null && pending?.token !== token) return false
+        owner = null; ownerToken = null
+        pending = Transfer(from,to,state,nowMs(),epoch,token)
         sequence++
         result = "offered"
         return true
     }
 
-    @Synchronized fun take(to: CoreSurface, allowed: Boolean, epoch: Long): CoreContinuitySnapshot? {
-        if (!allowed) { clear("blocked"); return null }
+    @Synchronized fun take(to: CoreSurface, allowed: Boolean, epoch: Long,
+                           token: Any = to): CoreContinuitySnapshot? {
+        revokeStale(epoch)
         val t = pending ?: return null
-        if (t.epoch != epoch || nowMs()-t.created !in 0L..ttlMs) { clear("expired or revoked"); return null }
+        // A classic/offscreen/unrelated window cannot invalidate another window's transfer.
         if (t.to != to) return null
+        if (!allowed) { clear("blocked"); return null }
         pending = null
-        owner = to
+        owner = to; ownerToken = token; ownerEpoch = epoch
         result = "claimed"
         return t.snapshot
     }
 
-    @Synchronized fun hasPending(): Boolean {
+    @Synchronized fun hasPending(epoch: Long? = null): Boolean {
+        if (epoch != null) revokeStale(epoch)
         val t = pending ?: return false
-        if (nowMs()-t.created !in 0L..ttlMs) { clear("expired"); return false }
+        if (nowMs()-t.created !in 0L..ttlMs) { pending = null; result = "expired"; return false }
         return true
     }
 
-    @Synchronized fun activate(surface: CoreSurface): Boolean {
-        if (hasPending()) return false
-        if (owner == null) owner = surface
-        return owner == surface
+    @Synchronized fun hasPendingFor(surface: CoreSurface, epoch: Long): Boolean =
+        hasPending(epoch) && pending?.to == surface
+
+    @Synchronized fun activate(surface: CoreSurface, epoch: Long = 0L, token: Any = surface): Boolean {
+        revokeStale(epoch)
+        if (pending != null) return false
+        if (owner == null) { owner = surface; ownerToken = token; ownerEpoch = epoch }
+        return owner == surface && ownerToken === token
     }
 
-    @Synchronized fun deactivate(surface: CoreSurface) {
-        if (owner == surface) owner = null
+    @Synchronized fun deactivate(surface: CoreSurface, token: Any = surface) {
+        if (owner == surface && ownerToken === token) { owner = null; ownerToken = null }
     }
 
-    @Synchronized fun clear(reason: String) { pending = null; owner = null; result = reason }
+    @Synchronized fun clear(reason: String) {
+        pending = null; owner = null; ownerToken = null; result = reason
+    }
+
     @Synchronized fun status(): String {
         val t = pending
         return "Continuity #$sequence: $result, owner=${owner ?: "-"}" + if(t == null) "" else

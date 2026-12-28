@@ -364,6 +364,14 @@ object JarvisDynamicIslandOverlay {
         return if (complete) core.completeLivingTask(id) else core.launchLivingTask(id, 1.25f, -.42f)
     }
 
+    /** Visible synthetic TEST card only; no runtime task, network or live voice action. */
+    fun debugTravel(interrupt: Boolean): Boolean {
+        if (!visible || !currentTitle.startsWith("TEST ·")) return false
+        val core = cp07CoreView ?: return false
+        if (interrupt) { core.debugInterruptTravel(); return true }
+        return core.debugTravelFromScreenCenter()
+    }
+
     fun debugStatus(context: Context): String {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         val flags = JarvisFeatureFlags.ensureLoaded(context)
@@ -379,7 +387,9 @@ object JarvisDynamicIslandOverlay {
             "Zero GPU override: " + flags.zeroGpuModeOverride,
             "Emergency stop: " + EmergencyLatch.isStopped(),
             com.jarvis.os.ui.cp07.SharedCoreContinuity.engine.status(),
-            cp07CoreView?.coreRendererOrNull()?.continuityDiagnostics() ?: "No live simulation"
+            cp07CoreView?.coreRendererOrNull()?.continuityDiagnostics() ?: "No live simulation",
+            cp07CoreView?.frameDiagnostics() ?: "No GL frame samples",
+            com.jarvis.os.ui.cp07.Cp08TravelDiagnostics.status()
         ).joinToString("\n")
     }
 
@@ -1371,6 +1381,14 @@ object JarvisDynamicIslandOverlay {
             } catch (_: Throwable) {
             }
         }
+    }
+
+    /** CP08 reuses the existing trusted overlay host; never requests a new permission. */
+    internal fun continuityTravelHost(context: Context): AccessibilityService? {
+        if (!JarvisFeatureFlags.ensureLoaded(context).dynamicIslandMaster ||
+            EmergencyLatch.isStopped() || OverlayCoordinator.isHibernated() ||
+            CallStateObserver.isInCall()) return null
+        return a11yServiceRef?.get()
     }
 
     private fun resolveOverlayContext(fallback: Context?): Context? {

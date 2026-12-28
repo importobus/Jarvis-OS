@@ -28,15 +28,45 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
 ) : TextureView(context, attrs), TextureView.SurfaceTextureListener {
 
     var continuityRole: CoreSurface? = null
+    private val continuityToken = Any()
+    private companion object {
+        // Main-thread, weak view registry for Island → already-visible Home and rapid route changes.
+        val mounted = mutableMapOf<CoreSurface, java.lang.ref.WeakReference<Cp07LiquidCoreView>>()
+    }
+    private fun registerForContinuity() {
+        val role = continuityRole ?: return
+        if (runtimeBindingEnabled && isAttachedToWindow && !paused) mounted[role] = java.lang.ref.WeakReference(this)
+    }
+    private fun unregisterForContinuity() {
+        val role = continuityRole ?: return
+        if (mounted[role]?.get() === this) mounted.remove(role)
+    }
+    private fun notifyDestination(role: CoreSurface) {
+        mainHandler.post {
+            mounted[role]?.get()?.takeIf { it.runtimeBindingEnabled && !it.paused && it.isAttachedToWindow }
+                ?.claimContinuity(role)
+        }
+    }
+    private var deferredClaim: CoreSurface? = null
+    private var layoutClaimListener: android.view.View.OnLayoutChangeListener? = null
+    private var localTravelFrame: Cp08TransitionPath.Frame? = null
+    private val frameMetrics = Cp08FrameMetrics()
+    var onFirstRenderedFrame: (() -> Unit)? = null
+    @Volatile private var firstSwapReported = false
+    fun frameDiagnostics(): String = frameMetrics.diagnostics()
+    internal fun canTravel(epoch: Long): Boolean =
+        isAttachedToWindow && !paused && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0 &&
+            continuityAllowed() && SharedCoreContinuity.safetyEpoch() == epoch
     private var runtimeBindingEnabled = true
 
     fun bindRuntimeTasks(enabled: Boolean) {
         if (runtimeBindingEnabled == enabled) return
         runtimeBindingEnabled = enabled
         if (!enabled) {
+            unregisterForContinuity()
             _coreRenderer?.syncRuntimeTask(null)
-            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
-        }
+            continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
+        } else registerForContinuity()
     }
     private var _coreRenderer: Cp07LiquidCoreRenderer? = null
     val coreRenderer: Cp07LiquidCoreRenderer
@@ -55,19 +85,23 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
                 com.jarvis.os.JarvisMotion.isReducedMotion(context))
     }
 
-    private fun screenAnchor(): CoreScreenAnchor? {
+    internal fun baseScreenAnchor(): CoreScreenAnchor? {
         if (!isAttachedToWindow || width <= 0 || height <= 0) return null
         val xy = IntArray(2)
         getLocationOnScreen(xy)
         val w = width * scaleX
         val h = height * scaleY
-        return CoreScreenAnchor(xy[0]+w*.5f,xy[1]+h*.5f,w,h)
+        return CoreScreenAnchor(xy[0]+w*.5f,xy[1]+h*.5f,w,h).takeIf { it.isValid() }
     }
 
     fun syncRuntimeTask() {
         val renderer = _coreRenderer ?: return
         if (!runtimeBindingEnabled || !continuityAllowed() || paused || currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0) return
-        if (continuityRole?.let { !SharedCoreContinuity.engine.activate(it) } == true) {
+        registerForContinuity()
+        val role = continuityRole
+        if (role != null && SharedCoreContinuity.engine.hasPendingFor(role, SharedCoreContinuity.safetyEpoch()) &&
+            claimContinuity(role)) return
+        if (continuityRole?.let { !SharedCoreContinuity.engine.activate(it, SharedCoreContinuity.safetyEpoch(), continuityToken) } == true) {
             renderer.syncRuntimeTask(null)
             return
         }
@@ -80,73 +114,123 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val renderer = _coreRenderer ?: return false
         if (!continuityAllowed()) return false
         val epoch = SharedCoreContinuity.safetyEpoch()
-        val snapshot = renderer.exportContinuity().copy(screenAnchor = screenAnchor())
+        val travel = Cp08TravelOverlay.frameFor(this) ?: localTravelFrame
+        val snapshot = renderer.exportContinuity().copy(
+            screenAnchor = travel?.anchor ?: baseScreenAnchor(),
+            travelVelocityX = travel?.velocityX, travelVelocityY = travel?.velocityY)
         val offered = continuityAllowed() && epoch == SharedCoreContinuity.safetyEpoch() &&
-            SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch)
+            SharedCoreContinuity.engine.offer(from, to, snapshot, true, epoch, continuityToken)
         if (!offered) renderer.resumeContinuity()
+        else { cancelScreenTransition("handoff"); notifyDestination(to) }
         return offered
     }
 
     private var transitionAnimator: android.animation.ValueAnimator? = null
-    private fun cancelScreenTransition() {
-        transitionAnimator?.cancel()
+    private fun cancelScreenTransition(reason: String = "cancelled") {
+        Cp08TravelOverlay.cancelFor(this, reason)
+        val previous = transitionAnimator
         transitionAnimator = null
+        localTravelFrame = null
+        previous?.cancel()
         translationX = 0f
         translationY = 0f
         scaleX = 1f
         scaleY = 1f
     }
 
-    /** Animate the existing texture, never substitute a different material. Parent clipping may limit travel. */
-    private fun startScreenTransition(source: CoreScreenAnchor, destination: CoreScreenAnchor, epoch: Long, inertiaX: Float, inertiaY: Float) {
-        cancelScreenTransition()
-        val path = Cp08TransitionPath(source, destination,
-            inertiaX * source.width / .00018f / 1000f,
-            -inertiaY * source.height / .00018f / 1000f, epoch = epoch)
+    /** Unclipped trusted window when available; same-renderer local fallback otherwise. */
+    private fun startScreenTransition(source: CoreScreenAnchor, destination: CoreScreenAnchor,
+                                      epoch: Long, vx: Float, vy: Float) {
+        cancelScreenTransition("replaced")
+        if (!canTravel(epoch) || !source.isValid() || !destination.isValid() || !vx.isFinite() || !vy.isFinite()) return
+        if (Cp08TravelOverlay.start(this, source, destination, epoch, vx, vy)) return
+        Cp08TravelDiagnostics.record("fallback", 0L)
+        val path = Cp08TransitionPath(source, destination, vx, vy, epoch = epoch)
+        fun apply(frame: Cp08TransitionPath.Frame) {
+            localTravelFrame = frame
+            translationX = frame.anchor.centerX - destination.centerX
+            translationY = frame.anchor.centerY - destination.centerY
+            scaleX = (frame.anchor.width / destination.width).coerceIn(.1f, 8f)
+            scaleY = (frame.anchor.height / destination.height).coerceIn(.1f, 8f)
+        }
         val animator = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 420L
             interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener { animation ->
-                val frame = path.sample(animation.currentPlayTime,
-                    isAttachedToWindow && !paused && continuityAllowed() &&
-                        currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0,
-                    SharedCoreContinuity.safetyEpoch())
-                if (frame == null || frame.finished) {
-                    cancelScreenTransition()
-                } else {
-                    translationX = frame.anchor.centerX - destination.centerX
-                    translationY = frame.anchor.centerY - destination.centerY
-                    scaleX = (frame.anchor.width / destination.width).coerceIn(.1f, 8f)
-                    scaleY = (frame.anchor.height / destination.height).coerceIn(.1f, 8f)
-                }
+                val frame = path.sample(animation.currentPlayTime, canTravel(epoch), SharedCoreContinuity.safetyEpoch())
+                if (frame == null || frame.finished) cancelScreenTransition()
+                else apply(frame)
             }
         }
         transitionAnimator = animator
-        translationX = source.centerX - destination.centerX
-        translationY = source.centerY - destination.centerY
-        scaleX = (source.width / destination.width).coerceIn(.1f, 8f)
-        scaleY = (source.height / destination.height).coerceIn(.1f, 8f)
+        path.sample(0, true, epoch)?.let { apply(it) }
         animator.start()
     }
 
+    private fun clearDeferredClaim() {
+        deferredClaim = null
+        layoutClaimListener?.let { removeOnLayoutChangeListener(it) }
+        layoutClaimListener = null
+    }
+
+    /** Do not consume a checkpoint before the destination has a real screen-space rectangle. */
     fun claimContinuity(surface: CoreSurface): Boolean {
         val renderer = _coreRenderer ?: return false
+        val engine = SharedCoreContinuity.engine
         val epoch = SharedCoreContinuity.safetyEpoch()
-        val state = SharedCoreContinuity.engine.take(surface, continuityAllowed(), epoch) ?: return false
-        cancelScreenTransition()
-        val destination = screenAnchor()
+        if (!runtimeBindingEnabled || !engine.hasPendingFor(surface, epoch)) return false
+        if (!continuityAllowed()) {
+            engine.take(surface, false, epoch, continuityToken)
+            clearDeferredClaim()
+            return false
+        }
+        if (baseScreenAnchor() == null || !isLaidOut || paused || currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0) {
+            if (deferredClaim != surface) {
+                clearDeferredClaim()
+                deferredClaim = surface
+                layoutClaimListener = android.view.View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    deferredClaim?.let { claimContinuity(it) }
+                }.also { addOnLayoutChangeListener(it) }
+            }
+            return false
+        }
+        clearDeferredClaim()
+        val state = engine.take(surface, true, epoch, continuityToken) ?: return false
+        cancelScreenTransition("reclaim")
+        val destination = baseScreenAnchor()
         val source = state.screenAnchor
         val offset = if (source != null && destination != null) Pair(0f,0f) else null
         val restored = renderer.importContinuity(state, offset)
-        if (!restored || !continuityAllowed() || epoch != SharedCoreContinuity.safetyEpoch()) {
+        if (!restored || !canTravel(epoch)) {
             renderer.stopLivingDynamics()
-            SharedCoreContinuity.engine.deactivate(surface)
+            engine.deactivate(surface, continuityToken)
             return false
         }
-        if (source != null && destination != null) startScreenTransition(source, destination, epoch, state.inertiaX, state.inertiaY)
+        if (source != null && destination != null && source != destination) {
+            // Renderer inertia is normalized from px/s by 0.00018; invert it exactly.
+            startScreenTransition(source, destination, epoch,
+                state.travelVelocityX ?: state.inertiaX / .00018f,
+                state.travelVelocityY ?: -state.inertiaY / .00018f)
+        }
         syncRuntimeTask()
         requestRender()
         return true
+    }
+
+    internal fun debugTravelFromScreenCenter(): Boolean {
+        val target = baseScreenAnchor() ?: return false
+        val epoch = SharedCoreContinuity.safetyEpoch()
+        if (!canTravel(epoch)) return false
+        val metrics = resources.displayMetrics
+        val size = maxOf(target.height * 1.4f, 72f * metrics.density)
+        val source = CoreScreenAnchor(metrics.widthPixels * .5f, metrics.heightPixels * .55f, size, size)
+        startScreenTransition(source, target, epoch, 0f, 0f)
+        return true
+    }
+
+    internal fun debugInterruptTravel() {
+        cancelScreenTransition("debug interrupt")
+        stopLivingDynamics()
     }
 
     fun launchLivingTask(id: String, x: Float, y: Float): Boolean {
@@ -165,10 +249,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     fun coreRendererOrNull(): Cp07LiquidCoreRenderer? = _coreRenderer
     fun isRendererReady(): Boolean = rendererInitialized && _coreRenderer != null
 
-    private var currentFpsTier = Cp07FpsTier.IDLE_24
+    @Volatile private var currentFpsTier = Cp07FpsTier.IDLE_24
     private val framePacer = Cp07FramePacer()
     private var attached = false
-    private var paused = false
+    @Volatile private var paused = false
     @Volatile private var rendererInitialized = false
     @Volatile private var renderPending = false
 
@@ -179,10 +263,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
     private var eglSurface: EGLSurface = EGL14.EGL_NO_SURFACE
-    private var lastSurfaceTexture: SurfaceTexture? = null
-    private var surfaceReady = false
-    private var surfaceW = 1
-    private var surfaceH = 1
+    @Volatile private var lastSurfaceTexture: SurfaceTexture? = null
+    @Volatile private var surfaceReady = false
+    @Volatile private var surfaceW = 1
+    @Volatile private var surfaceH = 1
 
     private fun runOnUiThread(block: () -> Unit) {
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
@@ -315,16 +399,18 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         if (!rendererInitialized || !surfaceReady || paused) return
         if (renderPending) return
         renderPending = true
-        glHandler?.post {
-            renderPending = false
-            drawFrameOnGlThread()
-        }
+        if (glHandler?.post {
+            try { drawFrameOnGlThread() } finally { renderPending = false }
+        } != true) renderPending = false
     }
 
     fun onResume() {
         if (!rendererInitialized) return
         paused = false
+        registerForContinuity()
+        frameMetrics.resetCadence()
         _coreRenderer?.resumeContinuity()
+        deferredClaim?.let { claimContinuity(it) }
         if (attached && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0) {
             runOnUiThread {
                 Choreographer.getInstance().removeFrameCallback(frameCallback)
@@ -335,9 +421,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun onPause() {
-        runOnUiThread { cancelScreenTransition() }
-        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
+        runOnUiThread { cancelScreenTransition(); clearDeferredClaim(); unregisterForContinuity() }
+        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
         framePacer.reset()
+        frameMetrics.resetCadence()
         paused = true
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
     }
@@ -347,7 +434,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val wasSleeping = (currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0)
         currentFpsTier = tier
         if (tier == Cp07FpsTier.STATIC_SLEEP_0) {
-            runOnUiThread { cancelScreenTransition() }
+            runOnUiThread { cancelScreenTransition("safety sleep"); clearDeferredClaim() }
+            frameMetrics.resetCadence()
             _coreRenderer?.stopLivingDynamics()
             if (!continuityAllowed()) SharedCoreContinuity.engine.clear("safety sleep")
             runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
@@ -356,14 +444,15 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
                 Choreographer.getInstance().removeFrameCallback(frameCallback)
                 Choreographer.getInstance().postFrameCallback(frameCallback)
             }
+            deferredClaim?.let { claimContinuity(it) }
             syncRuntimeTask()
             requestRender()
         }
     }
 
     fun release() {
-        runOnUiThread { cancelScreenTransition() }
-        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it) }
+        runOnUiThread { cancelScreenTransition(); clearDeferredClaim(); unregisterForContinuity() }
+        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
         _coreRenderer?.stopLivingDynamics()
         paused = true
         attached = false
@@ -374,6 +463,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         glThread = null
         lastSurfaceTexture = null
         rendererInitialized = false
+        renderPending = false
+        onFirstRenderedFrame = null
         if (h != null) {
             h.post {
                 teardownEglOnGlThread()
@@ -387,6 +478,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached = true
+        registerForContinuity()
+        deferredClaim?.let { post { claimContinuity(it) } }
         if (rendererInitialized && !paused && currentFpsTier != Cp07FpsTier.STATIC_SLEEP_0) {
             runOnUiThread {
                 Choreographer.getInstance().removeFrameCallback(frameCallback)
@@ -396,7 +489,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
-        runOnUiThread { cancelScreenTransition() }
+        runOnUiThread { cancelScreenTransition("detached"); clearDeferredClaim(); unregisterForContinuity() }
+        continuityRole?.let { SharedCoreContinuity.engine.deactivate(it, continuityToken) }
         attached = false
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
         super.onDetachedFromWindow()
@@ -407,8 +501,10 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         surfaceW = width.coerceAtLeast(1)
         surfaceH = height.coerceAtLeast(1)
         glHandler?.post {
-            initEglOnGlThread(surface, surfaceW, surfaceH)
-            drawFrameOnGlThread()
+            if (rendererInitialized && lastSurfaceTexture === surface) {
+                initEglOnGlThread(surface, surfaceW, surfaceH)
+                drawFrameOnGlThread()
+            }
         }
     }
 
@@ -494,17 +590,35 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     private fun drawFrameOnGlThread() {
-        if (!surfaceReady || !makeCurrentOnGlThread()) return
-        runCatching {
-            _coreRenderer?.onDrawFrameInternal()
+        if (!rendererInitialized || paused || currentFpsTier == Cp07FpsTier.STATIC_SLEEP_0 ||
+            !surfaceReady) return
+        val start = System.nanoTime()
+        var success = false
+        try {
+            if (!makeCurrentOnGlThread()) return
+            val renderer = _coreRenderer ?: return
+            renderer.onDrawFrameInternal()
             val swapped = EGL14.eglSwapBuffers(eglDisplay, eglSurface)
+            success = swapped && renderer.hasRenderableProgram()
+            if (success && !firstSwapReported) {
+                firstSwapReported = true
+                mainHandler.post {
+                    if (rendererInitialized && isAttachedToWindow) {
+                        val callback = onFirstRenderedFrame
+                        onFirstRenderedFrame = null
+                        callback?.invoke()
+                    }
+                }
+            }
             if (!swapped && EGL14.eglGetError() == EGL14.EGL_CONTEXT_LOST) {
                 teardownEglOnGlThread()
                 val st = lastSurfaceTexture
-                if (st != null && rendererInitialized) {
-                    initEglOnGlThread(st, surfaceW, surfaceH)
-                }
+                if (st != null && rendererInitialized && !paused) initEglOnGlThread(st, surfaceW, surfaceH)
             }
+        } catch (_: Throwable) {
+            // Failure is captured in bounded metrics; never crash or spin the render thread.
+        } finally {
+            frameMetrics.record(start, System.nanoTime(), success)
         }
     }
 

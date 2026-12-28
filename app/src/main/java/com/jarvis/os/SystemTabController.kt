@@ -94,10 +94,10 @@ class SystemTabController(
     private fun showIslandDebugLab() {
         val act = host.activity
         val island = JarvisDynamicIslandOverlay
-        val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة", "بدء كتلة TEST-A", "بدء كتلة TEST-B", "إكمال TEST-A", "إكمال TEST-B")
+        val options = arrayOf("تشخيص الحالة", "واتساب تجريبي", "OTP تجريبي", "مهمة 0%", "مهمة 50%", "مهمة 100%", "تمديد / طي", "إخفاء الجزيرة", "بدء كتلة TEST-A", "بدء كتلة TEST-B", "إكمال TEST-A", "إكمال TEST-B", "رحلة CP08 تجريبية", "مقاطعة رحلة CP08")
         AlertDialog.Builder(act).setTitle("Dynamic Island Debug Lab")
             .setItems(options) { _, index ->
-                if (index != 0 && index != 7 && EmergencyLatch.isStopped()) {
+                if (index != 0 && index != 7 && index != 13 && EmergencyLatch.isStopped()) {
                     host.toast("الطوارئ مفعلة — الاختبار متوقف")
                     return@setItems
                 }
@@ -109,6 +109,9 @@ class SystemTabController(
                     3, 4, 5 -> island.showProgressBanner(act, "TEST · مهمة محلية", (index - 3) * 50)
                     6 -> if (island.isVisible()) island.toggleExpanded(act) else host.toast("شغّل اختباراً أولاً")
                     7 -> island.hide()
+                    12, 13 -> host.toast(if (island.debugTravel(index == 13))
+                        "CP08: ${if (index == 13) "تم الإلغاء" else "بدأ الانتقال"}"
+                        else "افتح بطاقة TEST أولاً وتأكد من صلاحية العارض")
                     8, 9, 10, 11 -> {
                         val id = if (index == 8 || index == 10) "TEST-A" else "TEST-B"
                         val ok = island.debugNamedTask(id, index >= 10)

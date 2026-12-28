@@ -74,6 +74,11 @@ class Cp07LiquidCoreRenderer(
 
     fun exportContinuity(): CoreContinuitySnapshot = synchronized(lock) {
         continuityFrozen = true
+        sampleContinuity()
+    }
+
+    /** Non-freezing mirror of the authoritative destination; the transit has no task authority. */
+    fun sampleContinuity(): CoreContinuitySnapshot = synchronized(lock) {
         val gaze = touchGaze
         CoreContinuitySnapshot(livingDynamics.checkpoint(), systemState, morphGlyph,
             socialExpression, personality.checkpoint(), taskProgress, gaze.first, gaze.second,
@@ -81,6 +86,30 @@ class Cp07LiquidCoreRenderer(
             morphSpring.value, semTintSpring.value, clickPulseSpring.value, visualClock,
             pillBlendSpring.velocity, morphSpring.velocity, semTintSpring.velocity, clickPulseSpring.velocity)
     }
+
+    /** Mirror actual C7 state and geometry using the same shader; never re-render task actions. */
+    fun mirrorFrom(source: Cp07LiquidCoreRenderer): Boolean {
+        if (source === this) return false
+        val config = synchronized(source.lock) {
+            TravelRenderConfig(source.contextMode, source.heroOrbMode, source.haloScaleOverride,
+                source.pillBlendSpring.target, source.audioRms, source.sampleContinuity())
+        }
+        synchronized(lock) {
+            setContextMode(config.mode)
+            setHeroOrbMode(config.hero)
+            setHaloScaleOverride(config.halo)
+            setPillBlendTarget(config.blendTarget)
+            setAudioRms(config.rms)
+            setOrbNormalizedPosition(config.snapshot.x, config.snapshot.y)
+            return importContinuity(config.snapshot, Pair(0f, 0f))
+        }
+    }
+
+    private data class TravelRenderConfig(val mode: Cp07ContextMode, val hero: Boolean,
+        val halo: Float, val blendTarget: Float, val rms: Float, val snapshot: CoreContinuitySnapshot)
+
+    /** Read only on the EGL thread. */
+    fun hasRenderableProgram(): Boolean = programId != 0 && vaoId != 0
 
     /** Reconcile authoritative local runtime IDs, never infer them from notification text. */
     private var desiredRuntimeTask: String? = null
@@ -119,7 +148,13 @@ class Cp07LiquidCoreRenderer(
     }
 
     fun importContinuity(s: CoreContinuitySnapshot, screenOffset: Pair<Float,Float>? = null): Boolean = synchronized(lock) {
-        if (com.jarvis.os.EmergencyLatch.isStopped() || !livingDynamics.restore(s.dynamics)) return@synchronized false
+        if (com.jarvis.os.EmergencyLatch.isStopped() ||
+            listOf(s.progress,s.gazeX,s.gazeY,s.inertiaX,s.inertiaY,s.x,s.y,s.blend,s.morph,s.tint,s.pulse,
+                s.clockSeconds,s.blendVelocity,s.morphVelocity,s.tintVelocity,s.pulseVelocity,
+                s.eyes.width,s.eyes.height,s.eyes.x,s.eyes.y,s.eyes.leftTilt,s.eyes.rightTilt,
+                s.eyes.asymmetry,s.eyes.visibility).any { !it.isFinite() } ||
+            screenOffset?.let { !it.first.isFinite() || !it.second.isFinite() } == true ||
+            !livingDynamics.restore(s.dynamics)) return@synchronized false
         livingActive = s.dynamics.phase != LivingDynamicsEngine.Phase.IDLE
         setSystemState(s.state)
         triggerGlyph(s.glyph)

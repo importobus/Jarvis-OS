@@ -23,3 +23,57 @@ Ownership: a single surface owns authoritative runtime body updates. Explicit of
 The Home navigation CP07 mode OFF_CLASSIC_NAV is not an instruction to turn off the independent Voice or Island core. These surfaces retain their original GPU visual path unless static-vector, zero-GPU or reduced-motion is explicitly selected.
 
 - Final code commit `28af12d0c69fc5f0067373cca269135f087a7fd3`: [Actions run 52200299550](https://github.com/importobus/Jarvis-OS/actions/runs/52200299550) verify job completed successfully, including Verify and compile and Upload debug and test evidence. [Artifact 18011983231](https://github.com/importobus/Jarvis-OS/actions/runs/52200299550/artifacts/18011983231), 15,319,313 bytes, SHA-256 `b7f9b65b71754dbe1ad85e10ac579cf8aa360915cfddf36db4a81e61fa7509e6`. Signed release skipped. Final individual JUnit counts not independently inspected in this checkpoint. Physical device visual acceptance remains pending. This documentation-only update does not change the verified application source.
+
+## CP08 — cross-window transit completion (baseline `0134834`)
+
+The preceding CP07 notes describe the earlier local/clipped path. CP08 now attempts a single
+temporary **trusted accessibility overlay** using the actual CP07 TextureView, existing
+GLSL materials and C7 eye state. It follows the same screen-space Hermite-style path across
+Home, Voice and the actual Island. The bridge mirrors the destination's visual state only;
+it never claims runtime authority, sends messages, reads screen contents, or intercepts touch.
+It reuses the already-connected AccessibilityService, requests no extra permissions, and
+does not change the Island's original cards, controls, materials or geometry. Without the
+trusted host, it uses the prior local path (which can be parent-clipped). A failed GL warmup
+or revoked window reveals the real destination instead of leaving a blocking overlay.
+
+Ownership is scoped to a view instance and a safety epoch. A stale instance can't release
+the new instance's owner. A wrong/disabled target can't consume another target's offer.
+Claims wait for destination layout and notify an already-mounted destination; rapid reversals
+inherit the measured trajectory's current screen anchor and velocity. The transient window
+is bounded by 500 ms warmup and 900 ms maximum travel watchdog; emergency teardown, screen
+off, calls, thermal/voltage guards, reduced motion, zero-GPU, detach and layout changes cancel
+it. Device motion settings remain authoritative. The non-authoritative renderer mirrors a
+non-freezing snapshot; no new network API or persistent queue.
+
+Physics: the legacy parent retains its full area at launch, with gradual fixed-step transfer;
+connected growth computes velocities; pinch-off inherits momentum and drag; named orbits have
+slot-separated headings and bounded collision separation/closing velocity. Invalid or unsafe
+finite checkpoints are rejected without changing live state. Existing shaders, resources,
+CP07 eyes, and Gemini Live are untouched.
+
+Debug Lab additions: TEST-card-only transit and visual interruption; diagnostics expose GL
+swap count, failed swaps, rolling cadence, p95 draw+swap duration, transit completion/cancel/
+fallback counts and last transit metrics. These are measured **swap** statistics, not Android
+compositor FPS, battery temperature, or instrumental frame-timing proof.
+
+### Acceptance on an actual Android phone (not established by JVM/CI)
+
+1. With Accessibility active and Dynamic Island enabled, repeat Home → Voice → live Island →
+   Home and Island → Voice, 20 cycles including rapid reverse, rotate and background/return.
+   Record 60fps screen video: no parent clipping, stuck overlay, visible flash or wrong anchor.
+2. Repeat with Accessibility disconnected, static vector, zero GPU and reduced motion;
+   verify deliberate local/static fallback and no leaked trusted window.
+3. Start TEST-A and TEST-B, interrupt during neck thinning, pinch-off, orbit, and return.
+   Complete one while the other stays active. Trigger the real emergency stop, screen-off,
+   call and thermal/voltage event in controlled circumstances; verify no stale replay on resume.
+4. Confirm touch delivery to underlying controls while transit is active and that the
+   Island notification/OTP/task/Live controls and Gemini audio/approval flows are unchanged.
+5. Record Debug Lab swap metrics and Android compositor frame timings (adb shell dumpsys
+   gfxinfo / Perfetto), GPU temperature and memory baseline before/after repeated journeys.
+   Do not report 60 FPS as proven until the handset measurements support it.
+
+CI on the branch runs the complete debug unit suite and APK assembly. For branch pushes only,
+the existing signed-release job now attempts signing **only** when the original keystore
+inputs and expected certificate fingerprint are provided; it never creates another key.
+The output must match the original SHA-256 certificate or release verification fails.
+Actual fresh CI results and signing status are pending for this implementation.

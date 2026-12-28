@@ -93,4 +93,49 @@ class CoreContinuityEngineTest {
         e.offer(CoreSurface.VOICE, CoreSurface.VOICE, s, true, 1L)
         assertNull(e.take(CoreSurface.VOICE, false, 1L))
     }
+
+    @Test fun oldInstanceCannotReleaseNewOwnerAfterRecreation() {
+        val e = CoreContinuityEngine({ 10L })
+        val old = Any()
+        val new = Any()
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.activate(CoreSurface.HOME, 8L, old))
+        assertTrue(e.offer(CoreSurface.HOME, CoreSurface.HOME, s, true, 8L, old))
+        assertEquals(s,e.take(CoreSurface.HOME,true,8L,new))
+        e.deactivate(CoreSurface.HOME,old)
+        assertFalse(e.activate(CoreSurface.ISLAND,8L,Any()))
+        assertTrue(e.activate(CoreSurface.HOME,8L,new))
+        assertFalse(e.offer(CoreSurface.HOME,CoreSurface.VOICE,s,true,8L,old))
+    }
+
+    @Test fun unrelatedBlockedWindowCannotConsumeDirectedTransfer() {
+        val e = CoreContinuityEngine({ 10L })
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.offer(CoreSurface.VOICE,CoreSurface.ISLAND,s,true,5L))
+        assertNull(e.take(CoreSurface.HOME,false,5L))
+        assertTrue(e.hasPendingFor(CoreSurface.ISLAND,5L))
+        assertEquals(s,e.take(CoreSurface.ISLAND,true,5L))
+    }
+
+    @Test fun emergencyThenResumeCannotReplayPendingOrRetainOldOwner() {
+        val e = CoreContinuityEngine({ 10L })
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.activate(CoreSurface.HOME,3L))
+        assertTrue(e.offer(CoreSurface.HOME,CoreSurface.VOICE,s,true,3L))
+        assertFalse(e.hasPendingFor(CoreSurface.VOICE,4L))
+        assertNull(e.take(CoreSurface.VOICE,true,4L))
+        assertTrue(e.activate(CoreSurface.ISLAND,4L))
+        assertTrue(e.activate(CoreSurface.VOICE,5L))
+    }
+
+    @Test fun rapidReversalRetainsTravelAnchorAndVelocity() {
+        val e = CoreContinuityEngine({ 10L })
+        val s = snapshot(LivingDynamicsEngine())
+        assertTrue(e.offer(CoreSurface.HOME,CoreSurface.VOICE,s,true,2L))
+        assertEquals(s,e.take(CoreSurface.VOICE,true,2L))
+        val mid = s.copy(screenAnchor=CoreScreenAnchor(120f,400f,200f,120f), travelVelocityX=500f, travelVelocityY=-200f)
+        assertTrue(e.offer(CoreSurface.VOICE,CoreSurface.ISLAND,mid,true,2L))
+        assertEquals(mid,e.take(CoreSurface.ISLAND,true,2L))
+        assertNull(e.take(CoreSurface.ISLAND,true,2L))
+    }
 }

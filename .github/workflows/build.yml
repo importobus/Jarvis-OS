@@ -50,7 +50,9 @@ jobs:
           if-no-files-found: warn
   signed-release:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && inputs.build_signed_release
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_signed_release) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/reengineering/living-interface')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -69,15 +71,25 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0' 
       - name: Validate signing secrets
+        id: signing
         env:
           STORE_B64: ${{ secrets.KEYSTORE_B64 }}
           STORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
+          EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
         run: |
-          test -n "$STORE_B64" && test -n "$STORE_PASS" && test -n "$ALIAS" && test -n "$KEY_PASS"
+          if [ -z "$STORE_B64" ] || [ -z "$STORE_PASS" ] || [ -z "$ALIAS" ] || [ -z "$KEY_PASS" ] || [ -z "$EXPECTED_CERT_SHA256" ]; then
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo '::warning::Original release signing inputs or expected certificate are unavailable; no signed APK produced.'
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then exit 1; fi
+            exit 0
+          fi
+          umask 077
           printf '%s' "$STORE_B64" | base64 --decode > "$RUNNER_TEMP/jarvis-release.jks"
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
       - name: Assemble signed release
+        if: steps.signing.outputs.ready == 'true'
         env:
           JARVIS_KEYSTORE_PATH: ${{ runner.temp }}/jarvis-release.jks
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
@@ -87,6 +99,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleRelease
       - name: Verify fixed release certificate
+        if: steps.signing.outputs.ready == 'true'
         env:
           EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
         run: |
@@ -97,6 +110,7 @@ jobs:
           test -n "$actual" && test "$actual" = "$expected"
           sha256sum app/build/outputs/apk/release/app-release.apk > apk-sha256.txt
       - name: Upload release artifact
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-signed-release
@@ -105,3 +119,6 @@ jobs:
             apk-sha256.txt
             cert.txt
           if-no-files-found: error
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/jarvis-release.jks"

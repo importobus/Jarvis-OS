@@ -115,4 +115,42 @@ class LivingDynamicsEngineTest {
         repeat(240) { engine.step(1f / 120f) }
         assertEquals(LivingDynamicsEngine.Phase.IDLE, engine.snapshot().phase)
     }
+
+    @Test fun firstLaunchHasNoAreaJumpAndPinchInheritsMotion() {
+        val d = LivingDynamicsEngine()
+        assertTrue(d.launch(2f,-.3f))
+        assertEquals(1f,d.snapshot().parentRadius,.00001f)
+        assertEquals(0f,d.snapshot().children.single().radius,.00001f)
+        var detachedWithVelocity = false
+        repeat(190) {
+            val f = d.step(1f/120f)
+            assertTrue(f.massError < .0001f)
+            val b = f.children.single()
+            if (b.detached && kotlin.math.hypot(b.vx,b.vy) > .01f) detachedWithVelocity = true
+        }
+        assertTrue(detachedWithVelocity)
+    }
+
+    @Test fun interruptionInEveryBirthStageReturnsMassAndClears() {
+        for (steps in listOf(0,10,40,80,120,150,190)) {
+            val d = LivingDynamicsEngine()
+            assertTrue(d.launchTask("A",1f,0f))
+            assertTrue(d.launchTask("B",1f,0f))
+            repeat(steps) { d.step(1f/120f) }
+            assertTrue(d.completeTask("A"))
+            repeat(230) { assertTrue(d.step(1f/120f).massError < .0001f) }
+            assertEquals(listOf("B"),d.snapshot().children.map { it.taskId })
+            d.emergencyStop()
+            assertEquals(1f,d.snapshot().parentRadius,.00001f)
+            assertTrue(d.snapshot().children.isEmpty())
+        }
+    }
+
+    @Test fun rejectsFiniteButUnsafeCheckpointWithoutMutation() {
+        val d = LivingDynamicsEngine()
+        d.launchTask("A",1f,0f)
+        val s = d.checkpoint()
+        assertFalse(d.restore(s.copy(bodies=listOf(s.bodies.single().copy(vx=Float.MAX_VALUE)))))
+        assertEquals(s,d.checkpoint())
+    }
 }

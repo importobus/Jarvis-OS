@@ -54,14 +54,16 @@ class LivingDynamicsEngine(
         if (reducedMotion || s.bodies.size > maxChildren ||
             listOf(s.elapsed,s.carry,s.targetX,s.targetY,s.orbitElapsed).any { !it.isFinite() } ||
             s.elapsed < 0f || s.carry !in 0f..0.2f || s.orbitElapsed < 0f ||
+            s.targetX !in -3f..3f || s.targetY !in -3f..3f ||
             (s.phase == Phase.IDLE) != s.bodies.isEmpty() ||
             s.bodies.any { b -> listOf(b.x,b.y,b.vx,b.vy,b.area,b.neck,b.birth,b.heading,b.mergeArea,b.taskTime).any { !it.isFinite() } ||
+                b.x !in -20f..20f || b.y !in -20f..20f || b.vx !in -100f..100f || b.vy !in -100f..100f ||
                 b.area !in 0f..childArea || b.mergeArea !in 0f..childArea ||
                 b.neck !in 0f..1f || b.birth !in 0f..1f || b.taskTime < 0f ||
                 b.slot !in 0 until maxChildren } ||
             s.bodies.mapNotNull { it.taskId }.let { ids ->
                 ids.any { it.isBlank() } || ids.distinct().size != ids.size ||
-                (ids.isNotEmpty() && ids.size != s.bodies.size)
+                (ids.isNotEmpty() && (ids.size != s.bodies.size || s.bodies.map { it.slot }.distinct().size != ids.size))
             }) return false
         bodies.clear()
         bodies += s.bodies.map { Body(it.x,it.y,it.vx,it.vy,it.area,it.neck,it.detached,
@@ -83,11 +85,11 @@ class LivingDynamicsEngine(
     private val maxChildren = 3
 
     fun launch(x: Float, y: Float): Boolean {
-        if (phase != Phase.IDLE || !x.isFinite() || !y.isFinite()) return false
+        if (reducedMotion || phase != Phase.IDLE || !x.isFinite() || !y.isFinite()) return false
         targetX = x.coerceIn(-3f, 3f)
         targetY = y.coerceIn(-3f, 3f)
         bodies.clear()
-        bodies += Body(0f, 0f, area = childArea)
+        bodies += Body(0f, 0f, area = 0f, birth = 0f)
         phase = Phase.ACCUMULATE
         elapsed = 0f
         carry = 0f
@@ -113,7 +115,7 @@ class LivingDynamicsEngine(
         if (reducedMotion || taskId.isBlank() || !x.isFinite() || !y.isFinite() ||
             bodies.size >= maxChildren || bodies.any { it.taskId == taskId || it.taskId == null }) return false
         val slot = (0 until maxChildren).first { candidate -> bodies.none { it.slot == candidate } }
-        bodies += Body(0f, 0f, area = 0f, birth = 0f, heading = atan2(y, x),
+        bodies += Body(0f, 0f, area = 0f, birth = 0f, heading = atan2(y, x) + slot * 2.094395f,
             taskId = taskId, slot = slot)
         phase = Phase.ACCUMULATE
         return true
@@ -136,8 +138,13 @@ class LivingDynamicsEngine(
                     body.birth = (body.birth + dt / 1.28f).coerceAtMost(1f)
                     val q = body.birth * body.birth * (3f - 2f * body.birth)
                     body.area = childArea * q
-                    body.x = cos(body.heading) * 1.32f * q
-                    body.y = sin(body.heading) * 1.32f * q
+                    val nextX = cos(body.heading) * 1.32f * q
+                    val nextY = sin(body.heading) * 1.32f * q
+                    // The first free frame inherits the last connected motion, not zero velocity.
+                    body.vx = (nextX - body.x) / dt
+                    body.vy = (nextY - body.y) / dt
+                    body.x = nextX
+                    body.y = nextY
                     body.neck = (1f - q).coerceAtLeast(0f)
                     body.taskPhase = when {
                         body.birth >= 1f -> Phase.ORBIT
@@ -153,7 +160,7 @@ class LivingDynamicsEngine(
                     }
                 }
                 Phase.ORBIT -> {
-                    val angle = body.heading + body.taskTime * 1.45f + body.slot * 2.094395f
+                    val angle = body.heading + body.taskTime * 1.45f
                     spring(body, cos(angle) * 1.48f, sin(angle) * 1.48f, dt, 13f, 6.5f)
                 }
                 Phase.RETURN -> {
@@ -177,6 +184,7 @@ class LivingDynamicsEngine(
                 Phase.IDLE -> Unit
             }
         }
+        separateOrbitingBodies(named = true)
         bodies.removeAll { it.taskPhase == Phase.IDLE }
         phase = bodies.firstOrNull()?.taskPhase ?: Phase.IDLE
     }
@@ -233,6 +241,20 @@ class LivingDynamicsEngine(
         }
         val t = (elapsed / duration).coerceIn(0f, 1f)
         val eased = t * t * (3f - 2f * t)
+        // Continuous area transfer over the entire connected growth, not a jump on launch.
+        val birthStart = when (phase) {
+            Phase.ACCUMULATE -> 0f
+            Phase.PROTRUDE -> .24f
+            Phase.STRETCH -> .54f
+            Phase.NECK_THINNING -> .86f
+            Phase.PINCH_OFF -> 1.12f
+            else -> -1f
+        }
+        if (birthStart >= 0f) {
+            b.birth = ((birthStart + elapsed) / 1.28f).coerceIn(0f, 1f)
+            val q = b.birth * b.birth * (3f - 2f * b.birth)
+            b.area = childArea * q
+        }
         when (phase) {
             Phase.ACCUMULATE -> { b.x = 0f; b.y = 0f; b.neck = 1f }
             Phase.PROTRUDE, Phase.STRETCH, Phase.NECK_THINNING -> {
@@ -242,15 +264,26 @@ class LivingDynamicsEngine(
                     else -> 1f + 0.18f * eased
                 }
                 val angle = atan2(targetY, targetX)
-                b.x = cos(angle) * distance
-                b.y = sin(angle) * distance
+                val nextX = cos(angle) * distance
+                val nextY = sin(angle) * distance
+                b.vx = (nextX - b.x) / dt
+                b.vy = (nextY - b.y) / dt
+                b.x = nextX
+                b.y = nextY
                 b.neck = if (phase == Phase.NECK_THINNING) (1f - eased).coerceAtLeast(0.015f) else 1f
             }
             Phase.PINCH_OFF -> {
                 b.detached = true
                 b.neck = 0f
-                b.vx = (targetX - b.x) * 0.85f
-                b.vy = (targetY - b.y) * 0.85f
+                // Ease into free motion with an impulse only at detachment entry.
+                if (elapsed <= dt * 1.01f) {
+                    b.vx += (targetX - b.x) * .85f
+                    b.vy += (targetY - b.y) * .85f
+                }
+                b.x += b.vx * dt
+                b.y += b.vy * dt
+                val drag = exp(-dt * 1.8f)
+                b.vx *= drag; b.vy *= drag
             }
             Phase.ORBIT -> {
                 orbitElapsed += dt
@@ -263,8 +296,12 @@ class LivingDynamicsEngine(
                         val q = body.birth * body.birth * (3f - 2f * body.birth)
                         body.area = childArea * q
                         body.neck = 1f - q
-                        body.x = cos(body.heading) * 1.25f * q
-                        body.y = sin(body.heading) * 1.25f * q
+                        val nextX = cos(body.heading) * 1.25f * q
+                        val nextY = sin(body.heading) * 1.25f * q
+                        body.vx = (nextX - body.x) / dt
+                        body.vy = (nextY - body.y) / dt
+                        body.x = nextX
+                        body.y = nextY
                         body.detached = body.birth >= 1f
                         return@forEachIndexed
                     }
@@ -273,28 +310,7 @@ class LivingDynamicsEngine(
                     val desiredY = centerY + (0.48f + index * 0.08f) * sin(angle)
                     spring(body, desiredX, desiredY, dt, 13f, 6.5f)
                 }
-                // Bounded pairwise separation; no allocations or unbounded solver.
-                for (i in 0 until bodies.size) {
-                    for (j in i + 1 until bodies.size) {
-                        val a = bodies[i]
-                        val b2 = bodies[j]
-                        if (!a.detached || !b2.detached) continue
-                        val dx = b2.x - a.x
-                        val dy = b2.y - a.y
-                        val distance = sqrt(dx * dx + dy * dy)
-                        val minimum = sqrt(a.area / PI.toFloat()) +
-                            sqrt(b2.area / PI.toFloat()) + 0.04f
-                        if (distance < minimum) {
-                            val nx = if (distance > 0.0001f) dx / distance else 1f
-                            val ny = if (distance > 0.0001f) dy / distance else 0f
-                            val correction = (minimum - distance) * 0.5f
-                            a.x -= nx * correction
-                            a.y -= ny * correction
-                            b2.x += nx * correction
-                            b2.y += ny * correction
-                        }
-                    }
-                }
+                separateOrbitingBodies(named = false)
             }
             Phase.RETURN -> bodies.forEach { spring(it, 0f, 0f, dt, 23f, 9.2f) }
             Phase.MERGE -> bodies.forEach {
@@ -320,8 +336,37 @@ class LivingDynamicsEngine(
                 Phase.MERGE -> Phase.SETTLE
                 Phase.SETTLE -> Phase.IDLE
             }
+            if (phase == Phase.ORBIT) b.birth = 1f
             if (phase == Phase.MERGE) bodies.forEach { it.mergeArea = it.area }
             if (phase == Phase.IDLE) bodies.clear()
+        }
+    }
+
+    /** Bounded positional separation and damped closing velocity for every detached orbit. */
+    private fun separateOrbitingBodies(named: Boolean) {
+        for (i in 0 until bodies.size) {
+            for (j in i + 1 until bodies.size) {
+                val a = bodies[i]
+                val b = bodies[j]
+                if (!a.detached || !b.detached ||
+                    (named && (a.taskPhase != Phase.ORBIT || b.taskPhase != Phase.ORBIT))) continue
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                val distance = hypot(dx, dy)
+                val minimum = sqrt(a.area / PI.toFloat()) + sqrt(b.area / PI.toFloat()) + .04f
+                if (distance >= minimum) continue
+                val nx = if (distance > .0001f) dx / distance else 1f
+                val ny = if (distance > .0001f) dy / distance else 0f
+                val correction = (minimum - distance) * .5f
+                a.x -= nx * correction; a.y -= ny * correction
+                b.x += nx * correction; b.y += ny * correction
+                val closing = (b.vx-a.vx)*nx+(b.vy-a.vy)*ny
+                if (closing < 0f) {
+                    val impulse = -closing * .55f
+                    a.vx -= nx * impulse; a.vy -= ny * impulse
+                    b.vx += nx * impulse; b.vy += ny * impulse
+                }
+            }
         }
     }
 

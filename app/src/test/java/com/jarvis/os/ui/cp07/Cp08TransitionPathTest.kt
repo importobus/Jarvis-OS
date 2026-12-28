@@ -26,4 +26,21 @@ class Cp08TransitionPathTest {
     @Test fun negativeTimeClamps() {
         assertEquals(a,path().sample(-100,true,7)!!.anchor)
     }
+
+    @Test fun rapidRetargetStartsAtExactCurrentAnchorAndStopsAtRest() {
+        val mid = path(100f).sample(150,true,7)!!
+        val reverse = Cp08TransitionPath(mid.anchor,a,mid.velocityX,mid.velocityY,420L,7L)
+        assertEquals(mid.anchor,reverse.sample(0,true,7)!!.anchor)
+        val end = reverse.sample(420,true,7)!!
+        assertEquals(a.centerX,end.anchor.centerX,.001f)
+        assertEquals(a.centerY,end.anchor.centerY,.001f)
+        assertEquals(0f,end.velocityX,.001f)
+        assertEquals(0f,end.velocityY,.001f)
+    }
+
+    @Test fun extremeFiniteMomentumRemainsFinite() {
+        val f = Cp08TransitionPath(a,b,Float.MAX_VALUE,-Float.MAX_VALUE,420L,7L).sample(120,true,7)!!
+        assertTrue(f.anchor.isValid())
+        assertTrue(f.velocityX.isFinite() && f.velocityY.isFinite())
+    }
 }
