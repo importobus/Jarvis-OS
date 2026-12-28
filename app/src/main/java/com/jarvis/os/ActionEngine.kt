@@ -478,9 +478,10 @@ object ActionEngine {
                 lastStatusMessage = "توقف سحب القروبات: ${t.message}"
             } finally {
                 val finalMsg = lastStatusMessage
-                TouchShieldOverlay.hide(svc)
-                currentMode = Mode.IDLE
-                AutomationSupervisor.release("INDEX_GROUPS", indexLeaseToken)
+                try { TouchShieldOverlay.hide(svc) } finally {
+                    currentMode = Mode.IDLE
+                    AutomationSupervisor.release("INDEX_GROUPS", indexLeaseToken)
+                }
                 try {
                     android.os.Handler(android.os.Looper.getMainLooper()).post {
                         try {
@@ -650,10 +651,11 @@ object ActionEngine {
                 db.updateCampaignStatus(campaign.id, "PAUSED")
                 lastStatusMessage = "توقفت الحملة مؤقتاً: ${t.message}"
             } finally {
-                TouchShieldOverlay.hide(svc)
-                currentMode = Mode.IDLE
-                activeCampaignId = -1L
-                AutomationSupervisor.release("STATUS_CAMPAIGN", campaignLeaseToken)
+                try { TouchShieldOverlay.hide(svc) } finally {
+                    currentMode = Mode.IDLE
+                    activeCampaignId = -1L
+                    AutomationSupervisor.release("STATUS_CAMPAIGN", campaignLeaseToken)
+                }
             }
         }
         return "انطلقت حملة الحالات (#$campaignId) ✅ — اضغط خفض الصوت مرتين للإيقاف الفوري في أي وقت."
@@ -1621,9 +1623,10 @@ object ActionEngine {
                 JarvisDb.getInstance(svc).logCrash("DirectSend", "${t.javaClass.simpleName}: ${t.message}")
                 lastStatusMessage = "فشل الإرسال المباشر: ${t.message}"
             } finally {
-                TouchShieldOverlay.hide(svc)
-                currentMode = Mode.IDLE
-                AutomationSupervisor.release("DIRECT_SEND", leaseToken)
+                try { TouchShieldOverlay.hide(svc) } finally {
+                    currentMode = Mode.IDLE
+                    AutomationSupervisor.release("DIRECT_SEND", leaseToken)
+                }
             }
         }
         return "جاري فتح المحادثة وإرسال الرسالة..."
@@ -1711,9 +1714,10 @@ object ActionEngine {
                 lastStatusMessage = msg
                 mainHandler.post { onComplete(emptyList(), msg) }
             } finally {
-                TouchShieldOverlay.hide(svc)
-                currentMode = Mode.IDLE
-                AutomationSupervisor.release("SCAN_SUPPLIER_LABEL", leaseToken)
+                try { TouchShieldOverlay.hide(svc) } finally {
+                    currentMode = Mode.IDLE
+                    AutomationSupervisor.release("SCAN_SUPPLIER_LABEL", leaseToken)
+                }
             }
         }
         return lastStatusMessage
