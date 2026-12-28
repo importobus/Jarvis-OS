@@ -1,15 +1,12 @@
 {
   "branch": "reengineering/living-interface",
   "base_head": "af107da72b62070b9b89f649b67b8821d42966d9",
-  "last_verified_commit": "2ed5adf971ee49a9ead1b1e4c5cfe896e924d3d6",
-  "verified_scope": "Android build/signing and emulator CI at 2ed5adf; subsequent automation changes pending",
-  "active_ci": [
-    52284648910,
-    52284648865
-  ],
-  "next_exact_action": "Check latest HEAD CI; verify automation cleanup and startup failure paths, then resume CP09 geometry and CP10/CP11 independent tasks.",
+  "last_verified_commit": "1beb444e294ec088d26ba9d61f53eedb6be54626",
+  "verified_scope": "Android verification and CP08 emulator workflows succeeded",
+  "active_ci": [],
+  "next_exact_action": "Add isolated database recovery and memory tests, audit device monitor lifecycle, verify latest CI; physical device acceptance remains pending.",
   "approval_gate": "Irreversible main app design only; island design locked",
-  "last_pushed_checkpoint": "8de19e430e530545611cd1af82e72d4fdb1dadea",
+  "last_pushed_checkpoint": "1beb444e294ec088d26ba9d61f53eedb6be54626",
   "automation_patch": {
     "status": "IMPLEMENTED",
     "commits": [
@@ -20,5 +17,10 @@
       "8de19e4"
     ],
     "device_required": "reproduce IDLE rejection and campaign pause/resume on phone"
+  },
+  "latest_verification": {
+    "build": 52287269028,
+    "emulator": 52287269016,
+    "conclusion": "success"
   }
 }
