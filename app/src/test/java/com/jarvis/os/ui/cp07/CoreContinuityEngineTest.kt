@@ -168,4 +168,26 @@ class CoreContinuityEngineTest {
             if (wasStopped) com.jarvis.os.EmergencyLatch.stop() else com.jarvis.os.EmergencyLatch.resume()
         }
     }
+    @Test fun passiveReturnRetainsSpatialMarkerAndReleasesOwner() {
+        val e = CoreContinuityEngine({ 100L })
+        val token = Any()
+        val home = Any()
+        val s = snapshot(LivingDynamicsEngine()).copy(
+            spatialOnly = true, screenAnchor = CoreScreenAnchor(100f, 200f, 36f, 36f))
+        assertTrue(e.offer(CoreSurface.ISLAND, CoreSurface.HOME, s, true, 7L, token))
+        val received = e.take(CoreSurface.HOME, true, 7L, home)!!
+        assertTrue(received.spatialOnly)
+        assertEquals(s.screenAnchor, received.screenAnchor)
+        assertNull(e.take(CoreSurface.HOME, true, 7L, home))
+        e.deactivate(CoreSurface.HOME, home)
+        assertTrue(e.activate(CoreSurface.VOICE, 7L, Any()))
+    }
+
+    @Test fun passiveCheckpointCannotReplayAfterEmergency() {
+        val e = CoreContinuityEngine({ 100L })
+        val s = snapshot(LivingDynamicsEngine()).copy(spatialOnly = true)
+        assertTrue(e.offer(CoreSurface.ISLAND, CoreSurface.HOME, s, true, 7L))
+        assertNull(e.take(CoreSurface.HOME, true, 8L))
+        assertFalse(e.hasPending(8L))
+    }
 }
