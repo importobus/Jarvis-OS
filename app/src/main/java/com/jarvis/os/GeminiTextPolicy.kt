@@ -114,6 +114,8 @@ object GeminiTextPolicy {
     /** The limit is inclusive: usage == limit must not start another request. */
     fun isDailyQuotaExhausted(used: Long, limit: Long): Boolean = used >= limit
 
+    fun isDailyQuotaExhausted(used: Int, limit: Int): Boolean = used >= limit
+
     fun normalizeArabicDigits(text: String): String {
         val result = StringBuilder(text.length)
         for (character in text) {
