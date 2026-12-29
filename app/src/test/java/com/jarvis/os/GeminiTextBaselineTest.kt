@@ -13,6 +13,7 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.Source
 import okio.Timeout
+import okio.buffer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
