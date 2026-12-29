@@ -225,7 +225,23 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Run unit tests and debug APK build
-        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -euo pipefail
+          GRADLE_LOG="$RUNNER_TEMP/jarvis-gradle.log"
+          set +e
+          gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace > "$GRADLE_LOG" 2>&1
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            while IFS= read -r line; do
+              clean="${line//$'\r'/}"
+              clean="${clean//%/\\%25}"
+              echo "::error::$clean"
+            done < <(grep -E '(^e:|\.kt:[0-9]+:|error:|FAILURE:|What went wrong|Execution failed)' "$GRADLE_LOG" | head -80)
+            echo "::error::Gradle exited with status $status"
+            exit "$status"
+          fi
       - name: Verify R21 debug APK and JUnit outputs
         shell: bash
         run: |
