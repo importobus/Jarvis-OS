@@ -1,0 +1,11 @@
+# JARVIS OS R8/ProGuard Rules (ready for release minification)
+-keep class com.jarvis.os.** { *; }
+-keep class jarvis.core.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn org.json.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

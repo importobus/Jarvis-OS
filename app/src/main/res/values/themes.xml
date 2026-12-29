@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.JarvisOS" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/jarvis_accent_primary</item>
+        <item name="colorPrimaryVariant">@color/jarvis_nav_active</item>
+        <item name="colorOnPrimary">@color/jarvis_ink_on_accent</item>
+        <item name="colorSecondary">@color/jarvis_accent_ai</item>
+        <item name="colorOnSecondary">@color/jarvis_ink_primary</item>
+        <item name="colorSurface">@color/jarvis_surface_1</item>
+        <item name="colorOnSurface">@color/jarvis_ink_primary</item>
+        <item name="colorError">@color/jarvis_accent_error</item>
+        <item name="colorOnError">@color/jarvis_ink_primary</item>
+        <item name="android:textColorPrimary">@color/jarvis_ink_primary</item>
+        <item name="android:textColorSecondary">@color/jarvis_ink_secondary</item>
+        <item name="android:textColorHint">@color/jarvis_ink_muted</item>
+        <item name="android:textAppearance">@style/TextAppearance.Jarvis.Body</item>
+        <item name="android:windowBackground">@color/jarvis_surface_0</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="alertDialogTheme">@style/Theme.JarvisOS.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.JarvisOS.Dialog</item>
+    </style>
+
+    <style name="Theme.JarvisOS.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">@color/jarvis_accent_primary</item>
+        <item name="colorOnPrimary">@color/jarvis_ink_on_accent</item>
+        <item name="colorSurface">@color/jarvis_surface_3</item>
+        <item name="colorOnSurface">@color/jarvis_ink_primary</item>
+        <item name="android:windowBackground">@drawable/bg_dialog_obsidian</item>
+        <item name="android:textColorPrimary">@color/jarvis_ink_primary</item>
+        <item name="android:textColorSecondary">@color/jarvis_ink_secondary</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.64</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.JarvisOS.DialogButton.Positive</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.JarvisOS.DialogButton.Negative</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/Widget.JarvisOS.DialogButton.Negative</item>
+    </style>
+
+    <style name="Widget.JarvisOS.DialogButton.Positive" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.Jarvis.Label</item>
+        <item name="android:textColor">@color/jarvis_accent_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">@dimen/jarvis_touch_target</item>
+        <item name="android:minWidth">@dimen/jarvis_touch_target</item>
+    </style>
+
+    <style name="Widget.JarvisOS.DialogButton.Negative" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textAppearance">@style/TextAppearance.Jarvis.Label</item>
+        <item name="android:textColor">@color/jarvis_ink_secondary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">@dimen/jarvis_touch_target</item>
+        <item name="android:minWidth">@dimen/jarvis_touch_target</item>
+    </style>
+
+    <style name="Theme.JarvisOS.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.64</item>
+        <item name="android:navigationBarColor">@color/jarvis_surface_3</item>
+        <item name="bottomSheetStyle">@style/Widget.JarvisOS.BottomSheet</item>
+    </style>
+
+    <style name="Widget.JarvisOS.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="android:background">@drawable/bg_glass_sheet</item>
+        <item name="backgroundTint">@null</item>
+    </style>
+
+    <style name="Theme.JarvisOS.AssistOverlay" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/jarvis_accent_primary</item>
+        <item name="colorPrimaryVariant">@color/jarvis_nav_active</item>
+        <item name="colorOnPrimary">@color/jarvis_ink_on_accent</item>
+        <item name="colorSurface">@color/jarvis_surface_1</item>
+        <item name="colorOnSurface">@color/jarvis_ink_primary</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.58</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/jarvis_surface_0</item>
+        <item name="alertDialogTheme">@style/Theme.JarvisOS.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.JarvisOS.Dialog</item>
+    </style>
+</resources>

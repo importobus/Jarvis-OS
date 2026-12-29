@@ -182,12 +182,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Extract selected R21 source archive
+      - name: Verify direct Android source
         run: |
           set -euo pipefail
-          rm -rf _build_src
-          mkdir -p _build_src
-          unzip -oq "${{ needs.select.outputs.zip }}" -d _build_src
+          test -f app/build.gradle.kts
+          test -f settings.gradle.kts
+          echo "Building Android source directly from repository root"
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -225,10 +225,8 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Run unit tests and debug APK build
-        working-directory: _build_src
         run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
       - name: Verify R21 debug APK and JUnit outputs
-        working-directory: _build_src
         shell: bash
         run: |
           set -euo pipefail
@@ -264,7 +262,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jarvis-r21-debug-apk-${{ github.run_id }}-${{ github.run_attempt }}
-          path: _build_src/app/build/outputs/apk/debug/
+          path: app/build/outputs/apk/debug/
           if-no-files-found: error
       - name: Upload R21 JUnit evidence
         if: always()
@@ -272,6 +270,6 @@ jobs:
         with:
           name: jarvis-r21-junit-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            _build_src/app/build/test-results/testDebugUnitTest/**/*.xml
-            _build_src/app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**/*.xml
+            app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: error

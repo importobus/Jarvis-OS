@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JARVIS OS</string>
+    <string name="nls_label">JARVIS Silent Inbox</string>
+    <string name="a11y_label">JARVIS Safety Kill-Switch</string>
+    <string name="a11y_description">يُستخدم للإيقاف الفوري (خفض الصوت مرتين) ولحماية أمان جارفيس على itel OS.</string>
+</resources>
