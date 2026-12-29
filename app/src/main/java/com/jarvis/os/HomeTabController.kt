@@ -674,7 +674,7 @@ class HomeTabController(
         if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
             btnConfirmPending.visibility = View.GONE
             JarvisExecutors.cloudNet.execute {
-                val response = GeminiClient.ask(act.applicationContext, trimmed)
+                val response = GeminiClient.askCloud(act.applicationContext, trimmed)
                 host.runUiSafe { showResponse(response); host.refreshDashboard() }
             }
             return
@@ -751,7 +751,7 @@ class HomeTabController(
         showThinking("جارٍ تجهيز الرد...")
         btnConfirmPending.visibility = View.GONE
         JarvisExecutors.cloudNet.execute {
-            val aiRes = GeminiClient.ask(act.applicationContext, trimmed)
+            val aiRes = GeminiClient.askCloud(act.applicationContext, trimmed)
             host.runUiSafe {
                 showResponse(aiRes)
                 host.refreshDashboard()

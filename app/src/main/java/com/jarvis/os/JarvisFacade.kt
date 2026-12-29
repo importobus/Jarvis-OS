@@ -14,8 +14,6 @@ object JarvisFacade {
     }
 
     fun executeHybridCommand(context: Context, input: String): CommandResponse {
-        val local = CommandGrammar.handleLocalOnly(context, input)
-        if (local != null) return local
         return GeminiClient.ask(context, input)
     }
 

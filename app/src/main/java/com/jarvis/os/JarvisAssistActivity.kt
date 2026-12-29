@@ -767,7 +767,7 @@ class JarvisAssistActivity : AppCompatActivity() {
         if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
             setVoiceOrbState(AiVoiceOrbView.OrbState.THINKING)
             assistExecutor.execute {
-                val response = GeminiClient.ask(applicationContext, trimmed)
+                val response = GeminiClient.askCloud(applicationContext, trimmed)
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
@@ -852,7 +852,7 @@ class JarvisAssistActivity : AppCompatActivity() {
             trimmed
         }
         assistExecutor.execute {
-            val res = GeminiClient.ask(applicationContext, finalPrompt)
+            val res = GeminiClient.askCloud(applicationContext, finalPrompt)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)

@@ -59,6 +59,21 @@ class GeminiTextPolicyTest {
     }
 
     @Test
+    fun knownLocalCommandResolvesBeforeModelCall() {
+        var cloudCalls = 0
+        val result = CommandDispatch.localFirst(
+            local = { "CommandGrammar response" },
+            cloud = {
+                cloudCalls++
+                "model response"
+            }
+        )
+
+        assertEquals("CommandGrammar response", result)
+        assertEquals(0, cloudCalls)
+    }
+
+    @Test
     fun historyBudgetRetainsOnlyCompleteRecentTurnsAndHonorsTtl() {
         val history = (1..6).map { index ->
             "مستخدم-$index-" + "u".repeat(300) to "مساعد-$index-" + "a".repeat(300)
