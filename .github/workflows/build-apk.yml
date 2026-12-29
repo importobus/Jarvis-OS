@@ -234,6 +234,11 @@ jobs:
           status=$?
           set -e
           if [ "$status" -ne 0 ]; then
+            echo '::warning::Gradle output is retained in this step; showing failing tests and summary below.'
+            find app/build/test-results/testDebugUnitTest -type f -name '*.xml' -print0 2>/dev/null | while IFS= read -r -d '' result; do
+              grep -E '<(failure|error)|<testsuite |<testcase ' "$result" | head -20 || true
+            done
+            tail -120 "$GRADLE_LOG"
             while IFS= read -r line; do
               clean="${line//$'\r'/}"
               clean="${clean//%/\\%25}"
