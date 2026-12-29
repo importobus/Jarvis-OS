@@ -238,7 +238,7 @@ jobs:
               clean="${line//$'\r'/}"
               clean="${clean//%/\\%25}"
               echo "::error::$clean"
-            done < <(grep -E '(^e:|\.kt:[0-9]+:|error:|FAILURE:|What went wrong|Execution failed)' "$GRADLE_LOG" | head -80)
+            done < <(grep -E '(^e:|^.*error:|FAILURE:|What went wrong|Execution failed)' "$GRADLE_LOG" | head -80)
             echo "::error::Gradle exited with status $status"
             exit "$status"
           fi
