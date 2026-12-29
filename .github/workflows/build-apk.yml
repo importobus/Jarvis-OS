@@ -248,6 +248,15 @@ jobs:
               exit 1
             fi
           done
+          mapfile -t v240_results < <(find app/build/test-results/testDebugUnitTest -type f -name 'TEST-com.jarvis.os.V240OrganismUiTest.xml' -print)
+          if [ "${#v240_results[@]}" -ne 1 ]; then
+            echo "::error::Expected one V240OrganismUiTest JUnit result."
+            exit 1
+          fi
+          if ! grep -q 'audioRmsSmoother_resetSilenceClearsStaleVoiceEnergy' "${v240_results[0]}"; then
+            echo "::error::V240 silence-reset regression test did not run."
+            exit 1
+          fi
           sha256sum "${apks[0]}" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
           find app/build/test-results/testDebugUnitTest -name '*.xml' -type f -print
       - name: Upload R21 debug APK

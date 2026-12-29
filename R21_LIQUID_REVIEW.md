@@ -18,6 +18,7 @@ The selected approach is gradual **Compose (hybrid)**, Liquid styling, phased sc
 - Deferred CP07 renderer creation until the view is attached and the activity is resumed. Compose starts with `resumed = false` during `onCreate`; XML flag changes while paused cannot create an EGL thread.
 - Added a conservative OpenGL ES 3.0 hardware gate to both Compose and the legacy CP07 path. Unsupported devices stay on Vector/static rendering.
 - Hardened asynchronous EGL/shader fallback: surface generation checks prevent stale SurfaceTexture callbacks, EGL initialization is coalesced, render requests are cancelled safely on pause/release, and fallback listeners survive pause but are invalidated on release. Shader/quad allocation and missing-attribute failures are surfaced to the fallback path.
+- Audited and corrected SurfaceTexture replacement ordering: EGL initialization verifies the current surface generation, stale size callbacks cannot resize a replacement, and destroyed surfaces are released on the GL thread after any required EGL teardown. View shutdown waits for both EGL teardown and owned SurfaceTexture release.
 - Added a read-only `LiquidLocalRepository` over the existing `JarvisDb` and `SystemHealthGuard`; SQLite and health reads run on `JarvisExecutors.uiDb`, not the UI thread. Health latch snapshots are synchronized because XML and Compose can request them concurrently.
 - Connected Compose to the existing Home command pipeline through observation events for chat, thinking, voice text, approvals, core state, streaming status, errors, and audio RMS. The original command and approval execution paths remain authoritative.
 - Kept audio RMS in a separate Compose state. Audio events carry a lifecycle generation; paused and stale events are ignored, RMS resets at pause/resume, and the smoother is synchronized across voice callbacks.
@@ -39,13 +40,13 @@ If Compose mounting throws during initialization, `MainActivity` logs the failur
 
 ## Validation performed in this sandbox
 
-- Parsed all **108** Android XML resource files successfully.
-- Ran delimiter checks on **157** Kotlin source files with no mismatches; checked project imports and `R.id` references used by the Compose/bridge code against extracted resources.
+- Parsed all **108** app XML files (including the manifest) successfully.
+- Ran delimiter checks on **202** app Kotlin source files with no mismatches; checked project imports and `R.id` references used by the Compose/bridge code against extracted resources.
 - Compiled `Cp07LiquidCoreView.kt`, `Cp07LiquidCoreRenderer.kt`, and their CP07 dependencies with Kotlin **2.4.21**, JRE **17**, and a real API-36 `android.jar` (27,768,026 bytes; SHA-256 `d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a`). This is an Android-class compilation check, not a Gradle/APK build.
 - Compiled `SecureVault.kt` and `SystemHealthGuard.kt` against the same Android classes with a temporary database stub; no temporary stubs were added to the app source tree.
 - Executed all **10** `LiquidComposePolicyTest` methods successfully with temporary Kotlin **2.4.21**, JRE **17**, a lightweight JUnit shim, and temporary stubs for Android-backed row types. This was a standalone JVM policy run, not a Gradle Android test task.
 - Ran a standalone audio-smoother attack/release/reset check successfully, including explicit silence after `resetSilence()`.
-- Added a debug-only R21 CI path in `.github/workflows/build-apk.yml`: it runs `testDebugUnitTest assembleDebug` and uploads debug/test evidence. The signed-release and prerelease-publishing path is skipped for R21 until device QA is complete; other archives retain the existing release path.
+- Added a debug-only R21 CI path in `.github/workflows/build-apk.yml`: it runs `testDebugUnitTest assembleDebug`, requires a non-empty debug APK and JUnit XML, checks that the V240 silence-reset regression test ran, and uploads separate debug/test evidence. The signed-release and prerelease-publishing path is skipped for R21 until device QA is complete; other archives retain the existing release path.
 
 ## Not validated / release gate
 
@@ -58,7 +59,7 @@ No full Gradle build, Android unit-test task, APK generation, shader compilation
 3. Verify Dynamic/Core in vector and OpenGL modes, including drag, audio RMS, semantic states, and 60/24/0 fps transitions.
 4. Enable reduced motion and power saving; confirm the vector fallback is static and the old hidden CP07 renderer is paused.
 5. Test a device without OpenGL ES 3.0 and force EGL, shader-compilation, link, and quad-allocation failures; confirm both Compose and legacy XML switch to static/vector rendering and log the failure.
-6. Pause/resume repeatedly, rotate, and destroy/recreate the view; check that no EGL thread is created while paused, stale SurfaceTexture callbacks are ignored, and no EGL/Choreographer/audio listeners leak.
+6. Pause/resume repeatedly, rotate, and destroy/recreate the view; check that no EGL thread is created while paused, replacement/stale SurfaceTexture callbacks are reconciled in order, destroyed surfaces are released after EGL teardown, and no EGL/Choreographer/audio listeners leak.
 7. Start and stop voice capture across pause/resume; confirm stale RMS events are ignored and silence resets the visualizer.
 8. Save, edit, delete, and search a local memory; verify Compose counts and recent-activity rows update after sheet mutations.
 9. Create and complete a reminder; verify the Compose task count and recent-activity rows update after the sheet closes.
