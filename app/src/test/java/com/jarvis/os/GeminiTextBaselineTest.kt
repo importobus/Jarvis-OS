@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicLong
+import sun.misc.Unsafe
 
 /**
  * Deterministic local baseline for the existing text HTTP path. This is not a cloud or
@@ -32,11 +33,20 @@ class GeminiTextBaselineTest {
 
     @After
     fun restoreClient() {
-        val field = delegateField ?: return
-        field.isAccessible = true
-        field.set(GeminiClient, originalDelegate)
+        if (delegateField == null) return
+        setDelegate(originalDelegate)
         delegateField = null
         originalDelegate = null
+    }
+
+    /** JVM-only test hook; production code remains unchanged. */
+    private fun setDelegate(value: Any?) {
+        val field = delegateField ?: return
+        val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe").run {
+            isAccessible = true
+            get(null) as Unsafe
+        }
+        unsafe.putObject(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), value)
     }
 
     @Test
@@ -94,8 +104,7 @@ class GeminiTextBaselineTest {
         field.isAccessible = true
         delegateField = field
         originalDelegate = field.get(GeminiClient)
-        field.set(
-            GeminiClient,
+        setDelegate(
             object : Lazy<OkHttpClient> {
                 override val value: OkHttpClient get() = client
                 override fun isInitialized(): Boolean = true
