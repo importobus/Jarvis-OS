@@ -1296,12 +1296,30 @@ object JarvisDynamicIslandOverlay {
             lowVoltageStartedMs = 0L
         }
         val spec = OrganismFrameGovernor.mapStateToVisualSpec(st, lowVoltageStartedMs, nowMs)
+        val ctx = resolveOverlayContext(appContextRef)
+        val sharedSpec = ctx?.let {
+            DynamicIslandCp07Mapper.resolveShared(
+                islandState = currentState,
+                organism = st,
+                progressPct = currentProgressPct,
+                audioRms = lastAudioRms,
+                isReducedMotionOrPowerSave = !canUseCp07Core(it),
+                renderFpsCap = spec.renderFpsCap,
+                nowMs = nowMs
+            )
+        }
 
         (dotView?.background as? GradientDrawable)?.setColor(spec.accentColor)
 
         glyphTv?.let { g ->
-            if (spec.quickGlyph.isNotBlank()) {
-                g.text = spec.quickGlyph
+            val sharedGlyph = when (sharedSpec?.morphGlyph) {
+                Cp07MorphGlyph.QUESTION_AR -> "?"
+                Cp07MorphGlyph.EXCLAMATION -> "!"
+                else -> null
+            }
+            val glyph = sharedGlyph ?: spec.quickGlyph
+            if (glyph.isNotBlank()) {
+                g.text = glyph
                 g.setTextColor(spec.accentColor)
                 g.visibility = View.VISIBLE
             } else {
@@ -1333,9 +1351,8 @@ object JarvisDynamicIslandOverlay {
             }?.start()
         }
 
-        val ctx = resolveOverlayContext(appContextRef)
         if (ctx != null) {
-            syncCp07Expression(ctx, st, spec.renderFpsCap)
+            syncCp07Expression(ctx, st, spec.renderFpsCap, sharedSpec)
         }
     }
 
@@ -1349,10 +1366,11 @@ object JarvisDynamicIslandOverlay {
     private fun syncCp07Expression(
         context: Context,
         organism: OrganismStateBus.State,
-        renderFpsCap: Int = 60
+        renderFpsCap: Int = 60,
+        sharedSpec: CoreC7PresentationSpec? = null
     ) {
         val core = cp07CoreView ?: return
-        val mapped = DynamicIslandCp07Mapper.resolveShared(
+        val mapped = sharedSpec ?: DynamicIslandCp07Mapper.resolveShared(
             islandState = currentState,
             organism = organism,
             progressPct = currentProgressPct,

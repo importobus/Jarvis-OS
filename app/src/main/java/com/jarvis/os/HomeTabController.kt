@@ -66,7 +66,7 @@ class HomeTabController(
         private set
     private var featureFlagsListener: ((FeatureFlagKey, FeatureFlagsSnapshot) -> Unit)? = null
     private var cp07FeatureFlagsApplier: ((FeatureFlagsSnapshot, Boolean) -> Unit)? = null
-    private var cp07StaticFallbackView: View? = null
+    private var cp07StaticFallbackView: TextView? = null
     private var nowContextHandle: NowContextStrip.Handle? = null
     private val cp07AudioSmoother = OrganismFrameGovernor.AudioRmsSmoother()
     internal var audioGeneration: Long = 0L
@@ -459,6 +459,7 @@ class HomeTabController(
                             fpsTier
                         )
                         cp07LastPresentation = spec
+                        applyCp07FallbackPresentation(spec)
                         runCatching { coreView.applyPresentation(spec) }
                         liquidEventListener?.invoke(
                             LiquidHomeEvent(
@@ -686,11 +687,26 @@ class HomeTabController(
         )
     }
 
+    private fun applyCp07FallbackPresentation(spec: CoreC7PresentationSpec) {
+        val fallback = cp07StaticFallbackView ?: return
+        val glyph = when (spec.morphGlyph) {
+            com.jarvis.os.ui.cp07.Cp07MorphGlyph.QUESTION_AR -> "?"
+            com.jarvis.os.ui.cp07.Cp07MorphGlyph.EXCLAMATION -> "!"
+            else -> null
+        }
+        val text = glyph ?: "تحدث مع جارفيس"
+        if (fallback.text != text) fallback.text = text
+    }
+
     private fun applyCp07Presentation(
         spec: CoreC7PresentationSpec,
         notifyCompose: Boolean = true
     ) {
-        val core = cp07CoreView ?: return
+        val core = cp07CoreView
+        if (core == null) {
+            applyCp07FallbackPresentation(spec)
+            return
+        }
         val bridge = cp07OrganismBridge
         var effective = spec
         applyingCp07Presentation = true
@@ -707,6 +723,7 @@ class HomeTabController(
         } finally {
             applyingCp07Presentation = false
         }
+        applyCp07FallbackPresentation(effective)
         val semanticChanged = cp07LastPresentation?.let {
             it.systemState != effective.systemState || it.morphGlyph != effective.morphGlyph
         } != false

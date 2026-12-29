@@ -42,8 +42,8 @@ object VoiceOutputManager {
         if (!ttsPresentationPublished) return
         ttsPresentationPublished = false
         val current = OrganismStateBus.current().presentation
-        // Do not overwrite a newer listening/thinking event from another trigger source.
-        if (current.voiceState != CoreC7VoiceState.SPEAKING) return
+        // Do not overwrite a newer command/listening/thinking event from another trigger source.
+        if (current.voiceState != CoreC7VoiceState.SPEAKING || current.voiceStateFromCommand) return
         val liveState = when (GeminiLiveClient.getState()) {
             GeminiLiveClient.LiveState.CONNECTING -> CoreC7VoiceState.THINKING
             GeminiLiveClient.LiveState.ACTIVE -> CoreC7VoiceState.LISTENING
@@ -271,14 +271,17 @@ object VoiceOutputManager {
         }
         requestDuckFocus(appCtx)
         publishTtsSpeaking(true)
+        var accepted = false
         chunks.forEachIndexed { idx, chunk ->
             val queueMode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             val uid = "${baseId}_$idx"
             try {
-                engine?.speak(chunk, queueMode, null, uid)
+                val result = engine?.speak(chunk, queueMode, null, uid) ?: TextToSpeech.ERROR
+                if (result != TextToSpeech.ERROR) accepted = true
             } catch (_: Throwable) {
             }
         }
+        if (!accepted) publishTtsSpeaking(false)
     }
 
     private fun resolveDesiredEnginePkg(appCtx: Context): String? {
@@ -391,10 +394,12 @@ object VoiceOutputManager {
                 }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    isSpeakingNow = false
-                    lastSpeakEndedMs = System.currentTimeMillis()
-                    abandonDuckFocus(utteranceId)
-                    publishTtsSpeaking(false)
+                    if (utteranceId == null || activeUtteranceId == null || utteranceId == activeUtteranceId) {
+                        isSpeakingNow = false
+                        lastSpeakEndedMs = System.currentTimeMillis()
+                        abandonDuckFocus(utteranceId)
+                        publishTtsSpeaking(false)
+                    }
                 }
             })
             val voices = engine.voices ?: emptySet()

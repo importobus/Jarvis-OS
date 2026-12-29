@@ -98,13 +98,33 @@ object CoreC7PresentationCommands {
         state: CoreC7VoiceState,
         source: CoreC7PresentationSource = CoreC7PresentationSource.SYSTEM_EVENT
     ) {
+        updateVoiceState(state, source, commandOwned = false)
+    }
+
+    /** Publishes an Orb transient expression while retaining its command ownership. */
+    @Synchronized
+    fun setCommandOwnedVoiceState(
+        state: CoreC7VoiceState,
+        commandOwned: Boolean,
+        source: CoreC7PresentationSource = CoreC7PresentationSource.SYSTEM_EVENT
+    ) {
+        updateVoiceState(state, source, commandOwned)
+    }
+
+    private fun updateVoiceState(
+        state: CoreC7VoiceState,
+        source: CoreC7PresentationSource,
+        commandOwned: Boolean
+    ) {
         updatePresentation { current ->
-            if (current.voiceState == state && current.source == source && !current.voiceStateFromCommand) {
+            if (current.voiceState == state && current.source == source &&
+                current.voiceStateFromCommand == commandOwned
+            ) {
                 current
             } else current.copy(
                 source = source,
                 voiceState = state,
-                voiceStateFromCommand = false,
+                voiceStateFromCommand = commandOwned,
                 revision = current.revision + 1L
             )
         }

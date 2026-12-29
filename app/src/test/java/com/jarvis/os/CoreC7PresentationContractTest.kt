@@ -142,6 +142,10 @@ class CoreC7PresentationContractTest {
     fun commandCompletionPreservesActualSpeechButClearsCommandOwnedSpeech() {
         CoreC7PresentationCommands.submit("اكتب لي ملخصًا", CoreC7PresentationSource.TEXT_COMMAND)
         CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.SPEAKING)
+        assertEquals(
+            Cp07SystemState.SPEAKING,
+            CoreC7PresentationPolicy.resolve(OrganismStateBus.current()).systemState
+        )
         CoreC7PresentationCommands.complete(approvalPending = false)
         assertEquals(
             CoreC7VoiceState.SPEAKING,
@@ -155,6 +159,25 @@ class CoreC7PresentationContractTest {
             OrganismStateBus.current().presentation.voiceState
         )
         CoreC7PresentationCommands.complete(approvalPending = false)
+        assertEquals(
+            CoreC7VoiceState.NONE,
+            OrganismStateBus.current().presentation.voiceState
+        )
+        assertEquals(
+            Cp07SystemState.IDLE,
+            CoreC7PresentationPolicy.resolve(OrganismStateBus.current()).systemState
+        )
+    }
+
+    @Test
+    fun commandOwnedOrbThinkingDoesNotSurviveCompletion() {
+        CoreC7PresentationCommands.submit("اكتب لي ملخصًا", CoreC7PresentationSource.TEXT_COMMAND)
+        CoreC7PresentationCommands.setCommandOwnedVoiceState(
+            CoreC7VoiceState.THINKING,
+            commandOwned = true
+        )
+        CoreC7PresentationCommands.complete(approvalPending = false)
+
         assertEquals(
             CoreC7VoiceState.NONE,
             OrganismStateBus.current().presentation.voiceState

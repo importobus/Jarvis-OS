@@ -175,30 +175,40 @@ object CoreC7PresentationPolicy {
                 activeMotion = true
             }
             presentation.commandPending -> {
-                when (presentation.commandIntent) {
-                    CoreC7CommandIntent.STOP,
-                    CoreC7CommandIntent.WAIT,
-                    CoreC7CommandIntent.SILENCE,
-                    CoreC7CommandIntent.COMPLETE -> {
-                        state = Cp07SystemState.IDLE
-                        glyph = Cp07MorphGlyph.NONE
-                    }
-                    CoreC7CommandIntent.CONTINUE -> {
-                        state = Cp07SystemState.LISTENING
-                        glyph = Cp07MorphGlyph.NONE
-                    }
-                    CoreC7CommandIntent.SPEAK -> {
-                        state = Cp07SystemState.SPEAKING
-                        glyph = Cp07MorphGlyph.NONE
-                    }
-                    CoreC7CommandIntent.APPROVAL -> {
-                        state = Cp07SystemState.APPROVAL
-                        glyph = Cp07MorphGlyph.QUESTION_AR
-                    }
-                    CoreC7CommandIntent.SUBMIT,
-                    CoreC7CommandIntent.NONE -> {
-                        state = Cp07SystemState.THINKING
-                        glyph = Cp07MorphGlyph.QUESTION_AR
+                val actualSpeech = presentation.voiceState == CoreC7VoiceState.SPEAKING &&
+                    !presentation.voiceStateFromCommand &&
+                    presentation.commandIntent != CoreC7CommandIntent.STOP &&
+                    presentation.commandIntent != CoreC7CommandIntent.WAIT &&
+                    presentation.commandIntent != CoreC7CommandIntent.SILENCE
+                if (actualSpeech) {
+                    state = Cp07SystemState.SPEAKING
+                    glyph = Cp07MorphGlyph.NONE
+                } else {
+                    when (presentation.commandIntent) {
+                        CoreC7CommandIntent.STOP,
+                        CoreC7CommandIntent.WAIT,
+                        CoreC7CommandIntent.SILENCE,
+                        CoreC7CommandIntent.COMPLETE -> {
+                            state = Cp07SystemState.IDLE
+                            glyph = Cp07MorphGlyph.NONE
+                        }
+                        CoreC7CommandIntent.CONTINUE -> {
+                            state = Cp07SystemState.LISTENING
+                            glyph = Cp07MorphGlyph.NONE
+                        }
+                        CoreC7CommandIntent.SPEAK -> {
+                            state = Cp07SystemState.SPEAKING
+                            glyph = Cp07MorphGlyph.NONE
+                        }
+                        CoreC7CommandIntent.APPROVAL -> {
+                            state = Cp07SystemState.APPROVAL
+                            glyph = Cp07MorphGlyph.QUESTION_AR
+                        }
+                        CoreC7CommandIntent.SUBMIT,
+                        CoreC7CommandIntent.NONE -> {
+                            state = Cp07SystemState.THINKING
+                            glyph = Cp07MorphGlyph.QUESTION_AR
+                        }
                     }
                 }
                 activeMotion = state != Cp07SystemState.IDLE

@@ -421,7 +421,16 @@ class JarvisAssistActivity : AppCompatActivity() {
     private fun setVoiceOrbState(state: AiVoiceOrbView.OrbState) {
         assistOrbState = state
         orbAssist?.setState(state)
-        CoreC7PresentationCommands.setVoiceState(
+        val current = OrganismStateBus.current().presentation
+        // Orb IDLE/THINKING are transient UI expressions. Do not erase an actual TTS event
+        // which is still playing; Live has its own RMS-driven ownership while it is active.
+        val preserveTtsSpeech = !GeminiLiveClient.isActive() &&
+            current.voiceState == CoreC7VoiceState.SPEAKING &&
+            !current.voiceStateFromCommand &&
+            current.source == CoreC7PresentationSource.SYSTEM_EVENT
+        val nextVoice = if (preserveTtsSpeech) {
+            CoreC7VoiceState.SPEAKING
+        } else {
             when (state) {
                 AiVoiceOrbView.OrbState.LISTENING -> CoreC7VoiceState.LISTENING
                 AiVoiceOrbView.OrbState.THINKING -> CoreC7VoiceState.THINKING
@@ -433,6 +442,10 @@ class JarvisAssistActivity : AppCompatActivity() {
                 AiVoiceOrbView.OrbState.SPEAKING -> CoreC7VoiceState.SPEAKING
                 AiVoiceOrbView.OrbState.IDLE -> CoreC7VoiceState.NONE
             }
+        }
+        CoreC7PresentationCommands.setCommandOwnedVoiceState(
+            nextVoice,
+            commandOwned = !preserveTtsSpeech && state != AiVoiceOrbView.OrbState.LIVE
         )
         applyAssistPresentation(OrganismStateBus.current())
     }
@@ -981,10 +994,11 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        assistAudioRms = 0f
+        // Release only Assist-owned transient expressions; TTS may outlive this Activity.
+        setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
         organismPresentationListener?.let { OrganismStateBus.removeListener(it) }
         organismPresentationListener = null
-        CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.NONE)
-        assistAudioRms = 0f
         approvalCancellationRegistration?.invoke()
         approvalCancellationRegistration = null
         GeminiLiveClient.clearListener(liveListener)
