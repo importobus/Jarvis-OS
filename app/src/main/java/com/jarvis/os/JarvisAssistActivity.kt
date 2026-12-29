@@ -65,6 +65,7 @@ class JarvisAssistActivity : AppCompatActivity() {
     private lateinit var offlineVoiceManager: VoiceInputManager
     private val assistExecutor = Executors.newSingleThreadExecutor()
     private var pendingApproval: PendingApproval? = null
+    private var approvalCancellationRegistration: (() -> Unit)? = null
     private var capturedScreenContext: String? = null
     private var handedOffToLivePill: Boolean = false
 
@@ -224,6 +225,12 @@ class JarvisAssistActivity : AppCompatActivity() {
         tvAssistResponse = findViewById(R.id.tvAssistResponse)
         btnAssistConfirm = findViewById(R.id.btnAssistConfirm)
         assistInputBarHost = findViewById(R.id.assistInputBarHost)
+        approvalCancellationRegistration = InstantCommandRuntime.registerApprovalCancellation {
+            runOnUiThread {
+                pendingApproval = null
+                if (::btnAssistConfirm.isInitialized) btnAssistConfirm.visibility = View.GONE
+            }
+        }
 
         val btnBack = findViewById<ImageButton?>(R.id.btnVoiceBack)
         val btnMore = findViewById<ImageButton?>(R.id.btnVoiceMore)
@@ -761,6 +768,11 @@ class JarvisAssistActivity : AppCompatActivity() {
         etAssistInput.setText("")
         btnAssistConfirm.visibility = View.GONE
 
+        InstantCommandRuntime.handle(this, trimmed)?.let { response ->
+            showAssistResponse(response)
+            return
+        }
+
         val screenCtx = capturedScreenContext
         capturedScreenContext = null
 
@@ -879,6 +891,13 @@ class JarvisAssistActivity : AppCompatActivity() {
 
     private fun showAssistResponse(res: CommandResponse) {
         renderTwoToneTranscript(cleanMd(res.message), "")
+        when (res.uiAction) {
+            "INSTANT_STOP", "INSTANT_WAIT", "INSTANT_SILENT" -> {
+                VoiceOutputManager.stop()
+                if (res.uiAction == "INSTANT_STOP") setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
+            }
+            "INSTANT_SPEAK" -> VoiceOutputManager.speakAlways(this, res.message)
+        }
         pendingApproval = res.pending
         if (res.pending != null) {
             btnAssistConfirm.text = res.pending.promptText
@@ -894,6 +913,8 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        approvalCancellationRegistration?.invoke()
+        approvalCancellationRegistration = null
         GeminiLiveClient.clearListener(liveListener)
         if (!handedOffToLivePill && !isChangingConfigurations && GeminiLiveClient.isActive()) {
             GeminiLiveClient.stop()

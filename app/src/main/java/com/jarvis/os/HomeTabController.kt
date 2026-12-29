@@ -49,6 +49,7 @@ class HomeTabController(
 
     private var voiceInput: VoiceInputManager? = null
     private var pendingApproval: PendingApproval? = null
+    private var approvalCancellationRegistration: (() -> Unit)? = null
     private val chatDedupPolicy = ChatBubbleDedupPolicy()
     private var lastUserCommand: String = ""
 
@@ -261,6 +262,14 @@ class HomeTabController(
                     appendChatBubble(cleanMarkdownForUi(out), isUser = false)
                     host.refreshDashboard()
                 }
+            }
+        }
+
+        approvalCancellationRegistration?.invoke()
+        approvalCancellationRegistration = InstantCommandRuntime.registerApprovalCancellation {
+            host.runUiSafe {
+                pendingApproval = null
+                if (::btnConfirmPending.isInitialized) btnConfirmPending.visibility = View.GONE
             }
         }
 
@@ -671,6 +680,12 @@ class HomeTabController(
         appendChatBubble(trimmed, isUser = true)
         showThinking("جارٍ التفكير...")
 
+        InstantCommandRuntime.handle(act, trimmed)?.let { response ->
+            showResponse(response)
+            host.refreshDashboard()
+            return
+        }
+
         if (OfflineLlmPolicy.extractExplicitLocalPrompt(trimmed) != null) {
             btnConfirmPending.visibility = View.GONE
             JarvisExecutors.cloudNet.execute {
@@ -1036,7 +1051,11 @@ class HomeTabController(
         tvResponse.visibility = View.GONE
         tvResponse.setOnClickListener(null)
         appendChatBubble(clean, isUser = false, isError = isErrorOrTimeout)
-        VoiceOutputManager.speakIfHeadset(act, res.message, isSentinelAlert = false)
+        when (res.uiAction) {
+            "INSTANT_STOP", "INSTANT_WAIT", "INSTANT_SILENT" -> VoiceOutputManager.stop()
+            "INSTANT_SPEAK" -> VoiceOutputManager.speakAlways(act, res.message)
+            else -> VoiceOutputManager.speakIfHeadset(act, res.message, isSentinelAlert = false)
+        }
         pendingApproval = res.pending
         btnConfirmPending.visibility = if (res.pending != null) View.VISIBLE else View.GONE
         if (res.pending != null) btnConfirmPending.text = res.pending.promptText
@@ -1063,6 +1082,8 @@ class HomeTabController(
 
     fun release() {
         activityResumed = false
+        approvalCancellationRegistration?.invoke()
+        approvalCancellationRegistration = null
         liquidEventListener = null
         featureFlagsListener?.let { JarvisFeatureFlags.removeListener(it) }
         featureFlagsListener = null

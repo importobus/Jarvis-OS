@@ -215,10 +215,13 @@ object GeminiClient {
         GeminiTextPolicy.restorePhoneNumbers(text, tokenMap)
 
     /** Public entry point: local commands never consume a cloud request. */
-    fun ask(context: Context, userInput: String): CommandResponse = CommandDispatch.localFirst(
-        local = { CommandGrammar.handleLocalOnly(context, userInput) },
-        cloud = { askCloud(context, userInput) }
-    )
+    fun ask(context: Context, userInput: String): CommandResponse {
+        InstantCommandRuntime.handle(context, userInput)?.let { return it }
+        return CommandDispatch.localFirst(
+            local = { CommandGrammar.handleLocalOnly(context, userInput) },
+            cloud = { askCloud(context, userInput) }
+        )
+    }
 
     /** Cloud path for callers that already completed the local grammar pass. */
     internal fun askCloud(context: Context, userInput: String): CommandResponse {

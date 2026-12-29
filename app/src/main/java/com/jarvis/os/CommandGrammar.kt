@@ -39,6 +39,14 @@ object CommandGrammar {
     @Volatile private var pendingCallCarrierHint: String? = null
     private val consumedApprovalTokens = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** Clears interactive pending state without replaying or consuming approval tokens. */
+    fun cancelPendingApprovals() {
+        pendingAliasQuery = null
+        pendingAliasExpiresAtMs = 0L
+        pendingCallSimSlot = null
+        pendingCallCarrierHint = null
+    }
+
     private fun pruneConsumedApprovals(nowMs: Long) {
         val it = consumedApprovalTokens.entries.iterator()
         while (it.hasNext()) {
@@ -94,6 +102,7 @@ object CommandGrammar {
         if (text.isEmpty()) {
             return CommandResponse("اكتب أمرًا أولًا (مثال: رسائل، غير مقروءة، تذكر ..., ابحث عن ..., افتح ..., حالة الجوال).")
         }
+        InstantCommandRuntime.handle(context, text)?.let { return it }
         val norm = TextNorm.key(text)
         val cmdNorm = PhoneContactsHelper.normalizeForCmd(text)
         val db = JarvisDb.getInstance(context)
