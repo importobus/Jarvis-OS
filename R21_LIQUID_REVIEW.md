@@ -48,9 +48,17 @@ If Compose mounting throws during initialization, `MainActivity` logs the failur
 - Ran a standalone audio-smoother attack/release/reset check successfully, including explicit silence after `resetSilence()`.
 - Added a debug-only R21 CI path in `.github/workflows/build-apk.yml`: it runs `testDebugUnitTest assembleDebug`, requires a non-empty debug APK and JUnit XML, checks that the V240 silence-reset regression test ran, and uploads separate debug/test evidence. The signed-release and prerelease-publishing path is skipped for R21 until device QA is complete; other archives retain the existing release path.
 
+## CI evidence (debug only)
+
+- Exact source ZIP: `jarvis-r21-liquid.zip`, SHA-256 `b466d320cd56ae0624f9a4a1a852a22120fa541f18b3f8ea8c1b4262d4516413`.
+- GitHub Actions run [`52499294036`](https://github.com/importobus/Jarvis-OS/actions/runs/52499294036) completed successfully on commit `f659901356a6d2e239fc44a1ce780e58218e08d5`.
+- `testDebugUnitTest assembleDebug` passed; the CI step also verified a non-empty debug APK, JUnit XML, and the V240 `audioRmsSmoother_resetSilenceClearsStaleVoiceEnergy` testcase.
+- Uploaded artifacts: `jarvis-r21-debug-apk-52499294036-1` (ID `18134794788`) and `jarvis-r21-junit-52499294036-1` (ID `18135162726`). Download them from the Actions run; this sandbox cannot fetch the external artifact blob host.
+- The signed-release/prerelease `build` job was skipped. This is debug build evidence, not release or device acceptance.
+
 ## Not validated / release gate
 
-No full Gradle build, Android unit-test task, APK generation, shader compilation on a device, emulator/physical-device QA, or release signing has been completed in this sandbox. The browser reference, standalone policy tests, API-class compilation, and static source checks are not substitutes for Android acceptance. **Do not package or publish an R21 release until the CI debug build and the device checklist below pass.**
+The sandbox did not run a full Gradle build, Android unit-test task, APK generation, shader compilation on a device, emulator/physical-device QA, or release signing. The external debug CI run above did complete the unit-test and debug-APK tasks for the exact source ZIP. The browser reference, standalone policy tests, API-class compilation, static source checks, and CI build are not substitutes for device acceptance. **Do not publish an R21 release until the device checklist below passes.**
 
 ## Device QA checklist
 
