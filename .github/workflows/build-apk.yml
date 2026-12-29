@@ -265,6 +265,8 @@ jobs:
             echo "::error::Gradle exited with status $status"
             exit "$status"
           fi
+      - name: Publish Gemini latency metrics
+        run: python3 .github/scripts/report_jarvis_metrics.py
       - name: Verify R21 debug APK and JUnit outputs
         shell: bash
         run: |
