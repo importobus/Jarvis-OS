@@ -6,7 +6,40 @@ on:
   workflow_dispatch:
 
 jobs:
+  select:
+    runs-on: ubuntu-latest
+    outputs:
+      zip: ${{ steps.select.outputs.zip }}
+      r21: ${{ steps.select.outputs.r21 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select the newest source archive
+        id: select
+        run: |
+          set -euo pipefail
+          ZIP=$(for f in jarvis-*.zip; do
+            [ -f "$f" ] || continue
+            ts=$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)
+            echo "$ts $f"
+          done | sort -k1,1nr -k2,2Vr | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$ZIP" ]; then
+            echo "::error::No jarvis-*.zip file found in repository root!"
+            exit 1
+          fi
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          if [ "$ZIP" = "jarvis-r21-liquid.zip" ]; then
+            echo "r21=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "r21=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: select
+    # R21 is debug-verified below until physical-device QA is complete. Do not sign or publish it.
+    if: needs.select.outputs.r21 != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -137,3 +170,49 @@ jobs:
           TAG="r20-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" release-evidence/* --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Engineering build; device upgrade not yet validated."
           gh release view "$TAG" --json assets,url
+
+  verify-r21-debug:
+    needs: select
+    if: needs.select.outputs.r21 == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract selected R21 source archive
+        run: |
+          set -euo pipefail
+          rm -rf _build_src
+          mkdir -p _build_src
+          unzip -oq "${{ needs.select.outputs.zip }}" -d _build_src
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android 36 platform and build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Run unit tests and debug APK build
+        working-directory: _build_src
+        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
+      - name: Upload R21 debug and JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-r21-debug-and-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            _build_src/app/build/outputs/apk/debug/*.apk
+            _build_src/app/build/test-results/testDebugUnitTest/**/*.xml
+            _build_src/app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: error
