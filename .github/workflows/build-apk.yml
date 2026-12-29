@@ -227,13 +227,42 @@ jobs:
       - name: Run unit tests and debug APK build
         working-directory: _build_src
         run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
-      - name: Upload R21 debug and JUnit evidence
+      - name: Verify R21 debug APK and JUnit outputs
+        working-directory: _build_src
+        shell: bash
+        run: |
+          set -euo pipefail
+          apks=(app/build/outputs/apk/debug/*.apk)
+          if [ "${#apks[@]}" -ne 1 ] || [ ! -s "${apks[0]}" ]; then
+            echo "::error::Expected exactly one non-empty debug APK."
+            exit 1
+          fi
+          mapfile -t test_results < <(find app/build/test-results/testDebugUnitTest -type f -name '*.xml' -print)
+          if [ "${#test_results[@]}" -eq 0 ]; then
+            echo "::error::Expected JUnit XML test results."
+            exit 1
+          fi
+          for result in "${test_results[@]}"; do
+            if [ ! -s "$result" ]; then
+              echo "::error::Empty JUnit result: $result"
+              exit 1
+            fi
+          done
+          sha256sum "${apks[0]}" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          find app/build/test-results/testDebugUnitTest -name '*.xml' -type f -print
+      - name: Upload R21 debug APK
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-r21-debug-and-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          name: jarvis-r21-debug-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: _build_src/app/build/outputs/apk/debug/
+          if-no-files-found: error
+      - name: Upload R21 JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-r21-junit-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            _build_src/app/build/outputs/apk/debug/*.apk
             _build_src/app/build/test-results/testDebugUnitTest/**/*.xml
             _build_src/app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: error
