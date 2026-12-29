@@ -28,6 +28,29 @@ object VoiceOutputManager {
         private set
     @Volatile var lastSpeakEndedMs: Long = 0L
         private set
+    /** Whether this manager currently owns the shared SPEAKING presentation event. */
+    @Volatile private var ttsPresentationPublished: Boolean = false
+
+    private fun publishTtsSpeaking(speaking: Boolean) {
+        if (speaking) {
+            // Live owns its own microphone/playback expression while a session is active.
+            if (GeminiLiveClient.isActive()) return
+            ttsPresentationPublished = true
+            CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.SPEAKING)
+            return
+        }
+        if (!ttsPresentationPublished) return
+        ttsPresentationPublished = false
+        val current = OrganismStateBus.current().presentation
+        // Do not overwrite a newer listening/thinking event from another trigger source.
+        if (current.voiceState != CoreC7VoiceState.SPEAKING) return
+        val liveState = when (GeminiLiveClient.getState()) {
+            GeminiLiveClient.LiveState.CONNECTING -> CoreC7VoiceState.THINKING
+            GeminiLiveClient.LiveState.ACTIVE -> CoreC7VoiceState.LISTENING
+            else -> CoreC7VoiceState.NONE
+        }
+        CoreC7PresentationCommands.setVoiceState(liveState)
+    }
 
     fun isHeadsetConnected(context: Context): Boolean {
         val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
@@ -94,6 +117,7 @@ object VoiceOutputManager {
 
     fun stop() {
         val engine: TextToSpeech?
+        val publishStopped = ttsPresentationPublished
         synchronized(stateLock) {
             pendingHeadsetChunks = null
             pendingAlwaysChunks = null
@@ -107,6 +131,7 @@ object VoiceOutputManager {
             engine?.stop()
         } catch (_: Throwable) {
         }
+        if (publishStopped) publishTtsSpeaking(false)
     }
 
     /**
@@ -136,6 +161,7 @@ object VoiceOutputManager {
             oldEngine?.shutdown()
         } catch (_: Throwable) {
         }
+        publishTtsSpeaking(false)
         initTts(appCtx)
     }
 
@@ -244,6 +270,7 @@ object VoiceOutputManager {
             activeUtteranceId = lastId
         }
         requestDuckFocus(appCtx)
+        publishTtsSpeaking(true)
         chunks.forEachIndexed { idx, chunk ->
             val queueMode = if (idx == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
             val uid = "${baseId}_$idx"
@@ -332,12 +359,18 @@ object VoiceOutputManager {
         engine ?: return
         try {
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) { isSpeakingNow = true }
+                override fun onStart(utteranceId: String?) {
+                    // A callback from an engine stopped during rebind must not resurrect SPEAKING.
+                    if (activeUtteranceId == null) return
+                    isSpeakingNow = true
+                    publishTtsSpeaking(true)
+                }
                 override fun onDone(utteranceId: String?) {
                     if (utteranceId == null || activeUtteranceId == null || utteranceId == activeUtteranceId) {
                         isSpeakingNow = false
                         lastSpeakEndedMs = System.currentTimeMillis()
                         abandonDuckFocus(utteranceId)
+                        publishTtsSpeaking(false)
                     }
                 }
                 override fun onStop(utteranceId: String?, interrupted: Boolean) {
@@ -345,6 +378,7 @@ object VoiceOutputManager {
                         isSpeakingNow = false
                         lastSpeakEndedMs = System.currentTimeMillis()
                         abandonDuckFocus(utteranceId)
+                        publishTtsSpeaking(false)
                     }
                 }
                 override fun onError(utteranceId: String?, errorCode: Int) {
@@ -352,6 +386,7 @@ object VoiceOutputManager {
                         isSpeakingNow = false
                         lastSpeakEndedMs = System.currentTimeMillis()
                         abandonDuckFocus(utteranceId)
+                        publishTtsSpeaking(false)
                     }
                 }
                 @Deprecated("Deprecated in Java")
@@ -359,6 +394,7 @@ object VoiceOutputManager {
                     isSpeakingNow = false
                     lastSpeakEndedMs = System.currentTimeMillis()
                     abandonDuckFocus(utteranceId)
+                    publishTtsSpeaking(false)
                 }
             })
             val voices = engine.voices ?: emptySet()
@@ -396,5 +432,6 @@ object VoiceOutputManager {
             oldEngine?.shutdown()
         } catch (_: Throwable) {
         }
+        publishTtsSpeaking(false)
     }
 }

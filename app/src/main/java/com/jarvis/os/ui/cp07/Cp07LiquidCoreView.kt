@@ -15,6 +15,7 @@ import android.util.AttributeSet
 import android.view.Choreographer
 import android.view.TextureView
 import androidx.annotation.RawRes
+import com.jarvis.os.CoreC7PresentationSpec
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -43,6 +44,8 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     @Volatile private var _coreRenderer: Cp07LiquidCoreRenderer? = null
+    /** Retains the shared snapshot while EGL is paused or not initialized yet. */
+    @Volatile private var pendingPresentation: CoreC7PresentationSpec? = null
     val coreRenderer: Cp07LiquidCoreRenderer
         get() = requireNotNull(_coreRenderer) { "Cp07LiquidCoreView renderer not initialized" }
 
@@ -183,7 +186,29 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     }
 
     fun setAudioRms(rms: Float) {
-        _coreRenderer?.setAudioRms(rms)
+        val safeRms = if (rms.isFinite()) rms.coerceIn(0f, 1f) else 0f
+        pendingPresentation = pendingPresentation?.copy(audioRms = safeRms)
+        _coreRenderer?.setAudioRms(safeRms)
+    }
+
+    /**
+     * Applies one shared Core C7 snapshot to this view. The snapshot is cached until the GL
+     * renderer exists, so a state emitted during mount is not lost when EGL starts later.
+     */
+    fun applyPresentation(spec: CoreC7PresentationSpec) {
+        pendingPresentation = spec
+        applyPresentationToRenderer(spec)
+        updatePowerTier(spec.fpsTier)
+        requestRender()
+    }
+
+    private fun applyPresentationToRenderer(spec: CoreC7PresentationSpec) {
+        val renderer = _coreRenderer ?: return
+        renderer.setSystemState(spec.systemState)
+        renderer.triggerGlyph(spec.morphGlyph)
+        renderer.setOrbNormalizedPosition(0f, spec.orbNormY)
+        renderer.setTaskProgress(spec.progress)
+        renderer.setAudioRms(spec.audioRms)
     }
 
     fun setInertialVelocity(vx: Float, vy: Float) {
@@ -253,6 +278,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         val frag = requestedFragShaderRes ?: return
         try {
             _coreRenderer = Cp07LiquidCoreRenderer(context.applicationContext, vert, frag)
+            pendingPresentation?.let(::applyPresentationToRenderer)
             val thread = HandlerThread("JarvisCp07GL").apply {
                 isDaemon = true
                 start()
@@ -342,6 +368,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
     fun onPause() {
         paused = true
         framePacer.reset()
+        pendingPresentation = pendingPresentation?.copy(audioRms = 0f)
         _coreRenderer?.setAudioRms(0f)
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
     }
@@ -365,6 +392,7 @@ class Cp07LiquidCoreView @JvmOverloads constructor(
         attached = false
         requestedVertShaderRes = null
         requestedFragShaderRes = null
+        pendingPresentation = null
         runOnUiThread { Choreographer.getInstance().removeFrameCallback(frameCallback) }
 
         val h = glHandler

@@ -246,7 +246,9 @@ class LiquidComposeBridge private constructor(
                     pendingPrompt = event.text.takeIf { it.isNotBlank() }
                 )
                 LiquidHomeEventKind.CORE_STATE -> old.copy(
-                    coreState = event.coreState
+                    coreState = event.coreState,
+                    corePresentation = event.corePresentation
+                        ?: CoreC7PresentationPolicy.withSystemState(old.corePresentation, event.coreState)
                 )
                 LiquidHomeEventKind.AUDIO -> old
             }

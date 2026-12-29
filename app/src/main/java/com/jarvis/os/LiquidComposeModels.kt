@@ -37,7 +37,8 @@ data class LiquidHomeEvent(
     val isError: Boolean = false,
     val coreState: Cp07SystemState = Cp07SystemState.IDLE,
     val audioRms: Float = 0f,
-    val audioGeneration: Long = 0L
+    val audioGeneration: Long = 0L,
+    val corePresentation: CoreC7PresentationSpec? = null
 )
 
 data class LiquidChatMessage(
@@ -88,7 +89,8 @@ data class LiquidUiState(
     val commandText: String = "",
     val dashboard: LiquidDashboard = LiquidDashboard(),
     val loadError: String? = null,
-    val historyError: String? = null
+    val historyError: String? = null,
+    val corePresentation: CoreC7PresentationSpec = CoreC7PresentationSpec()
 )
 
 /** Pure policies shared by Compose and JVM regression tests. */

@@ -60,6 +60,9 @@ class JarvisAssistActivity : AppCompatActivity() {
     private var orbAssist: AiVoiceOrbView? = null
     private var cp07VoiceCore: Cp07LiquidCoreView? = null
     private var useGpuCore: Boolean = false
+    private var assistOrbState: AiVoiceOrbView.OrbState = AiVoiceOrbView.OrbState.IDLE
+    private var assistAudioRms: Float = 0f
+    private var organismPresentationListener: ((OrganismStateBus.State) -> Unit)? = null
 
     private lateinit var smartRecorder: SmartVoiceRecorder
     private lateinit var offlineVoiceManager: VoiceInputManager
@@ -191,7 +194,7 @@ class JarvisAssistActivity : AppCompatActivity() {
                     updateMuteVisual(false, "تحدّث")
                     setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                     etAssistInput.setText(heard)
-                    executeAssistText(heard)
+                    executeAssistText(heard, CoreC7PresentationSource.VOICE_COMMAND)
                 }
             },
             onStatus = { status ->
@@ -214,6 +217,14 @@ class JarvisAssistActivity : AppCompatActivity() {
         cp07VoiceCore = findViewById(R.id.cp07VoiceCore)
         orbAssist = findViewById(R.id.orbAssist)
         initVoiceOrbSurface()
+        organismPresentationListener = { state ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                applyAssistPresentation(state)
+            }
+        }
+        OrganismStateBus.addListener(organismPresentationListener!!)
+        applyAssistPresentation(OrganismStateBus.current())
 
         tvAssistHealth = findViewById(R.id.tvAssistHealth)
         assistSupervisorBanner = findViewById(R.id.assistSupervisorBanner)
@@ -228,6 +239,7 @@ class JarvisAssistActivity : AppCompatActivity() {
         approvalCancellationRegistration = InstantCommandRuntime.registerApprovalCancellation {
             runOnUiThread {
                 pendingApproval = null
+                CoreC7PresentationCommands.setApprovalPending(false)
                 if (::btnAssistConfirm.isInitialized) btnAssistConfirm.visibility = View.GONE
             }
         }
@@ -334,6 +346,7 @@ class JarvisAssistActivity : AppCompatActivity() {
         btnAssistConfirm.setOnClickListener {
             val p = pendingApproval ?: return@setOnClickListener
             pendingApproval = null
+            CoreC7PresentationCommands.setApprovalPending(false)
             btnAssistConfirm.visibility = View.GONE
             renderTwoToneTranscript("", "جاري التنفيذ...")
             setVoiceOrbState(AiVoiceOrbView.OrbState.THINKING)
@@ -341,6 +354,7 @@ class JarvisAssistActivity : AppCompatActivity() {
                 val out = CommandGrammar.confirmPending(applicationContext, p)
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
+                    CoreC7PresentationCommands.complete(approvalPending = false)
                     setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                     renderTwoToneTranscript(out, "")
                     refreshOverlayStatus()
@@ -405,25 +419,64 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     private fun setVoiceOrbState(state: AiVoiceOrbView.OrbState) {
+        assistOrbState = state
         orbAssist?.setState(state)
-        if (!useGpuCore) return
-        val core = cp07VoiceCore ?: return
-        val cpState = when (state) {
-            AiVoiceOrbView.OrbState.LISTENING -> Cp07SystemState.LISTENING
-            AiVoiceOrbView.OrbState.THINKING -> Cp07SystemState.THINKING
-            AiVoiceOrbView.OrbState.LIVE, AiVoiceOrbView.OrbState.SPEAKING -> Cp07SystemState.SPEAKING
-            AiVoiceOrbView.OrbState.IDLE -> Cp07SystemState.IDLE
-        }
-        core.coreRendererOrNull()?.setSystemState(cpState)
-        core.updatePowerTier(
-            if (state == AiVoiceOrbView.OrbState.IDLE) Cp07FpsTier.IDLE_24 else Cp07FpsTier.ACTIVE_60
+        CoreC7PresentationCommands.setVoiceState(
+            when (state) {
+                AiVoiceOrbView.OrbState.LISTENING -> CoreC7VoiceState.LISTENING
+                AiVoiceOrbView.OrbState.THINKING -> CoreC7VoiceState.THINKING
+                AiVoiceOrbView.OrbState.LIVE -> if (assistAudioRms >= CoreC7PresentationPolicy.SPEECH_RMS_THRESHOLD) {
+                    CoreC7VoiceState.SPEAKING
+                } else {
+                    CoreC7VoiceState.LISTENING
+                }
+                AiVoiceOrbView.OrbState.SPEAKING -> CoreC7VoiceState.SPEAKING
+                AiVoiceOrbView.OrbState.IDLE -> CoreC7VoiceState.NONE
+            }
         )
+        applyAssistPresentation(OrganismStateBus.current())
     }
 
     private fun setVoiceAudioRms(level: Float) {
-        orbAssist?.setAmplitude(level)
+        assistAudioRms = CoreC7PresentationPolicy.boundedAudio(level)
+        orbAssist?.setAmplitude(assistAudioRms)
+        if (GeminiLiveClient.isActive()) {
+            CoreC7PresentationCommands.setVoiceState(
+                if (assistAudioRms >= CoreC7PresentationPolicy.SPEECH_RMS_THRESHOLD) {
+                    CoreC7VoiceState.SPEAKING
+                } else {
+                    CoreC7VoiceState.LISTENING
+                },
+                source = CoreC7PresentationSource.AUDIO
+            )
+        }
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(assistAudioRms) }
+        applyAssistPresentation(OrganismStateBus.current())
+    }
+
+    /** Applies the same reducer snapshot used by Home and Dynamic Island to this voice Core. */
+    private fun applyAssistPresentation(state: OrganismStateBus.State) {
+        val spec = CoreC7PresentationPolicy.resolve(
+            organism = state,
+            islandState = state.presentation.islandState,
+            islandHiddenSleepsHost = false,
+            audioRms = assistAudioRms,
+            isReducedMotionOrPowerSave = JarvisMotion.isReducedMotion(this) || isPowerSaveMode(),
+            nowMs = MonotonicTtlClock.nowMs()
+        )
         if (useGpuCore) {
-            cp07VoiceCore?.coreRendererOrNull()?.setAudioRms(level)
+            cp07VoiceCore?.applyPresentation(spec)
+        } else {
+            val fallbackState = when (spec.systemState) {
+                com.jarvis.os.ui.cp07.Cp07SystemState.LISTENING -> AiVoiceOrbView.OrbState.LISTENING
+                com.jarvis.os.ui.cp07.Cp07SystemState.THINKING -> AiVoiceOrbView.OrbState.THINKING
+                com.jarvis.os.ui.cp07.Cp07SystemState.SPEAKING -> AiVoiceOrbView.OrbState.SPEAKING
+                else -> AiVoiceOrbView.OrbState.IDLE
+            }
+            if (fallbackState != assistOrbState) {
+                assistOrbState = fallbackState
+                orbAssist?.setState(fallbackState)
+            }
         }
     }
 
@@ -532,14 +585,19 @@ class JarvisAssistActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        assistAudioRms = 0f
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(0f) }
         GeminiLiveClient.attachListener(liveListener)
         if (useGpuCore) {
             cp07VoiceCore?.onResume()
         }
+        applyAssistPresentation(OrganismStateBus.current())
         refreshOverlayStatus()
     }
 
     override fun onPause() {
+        assistAudioRms = 0f
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(0f) }
         GeminiLiveClient.clearListener(liveListener)
         if (useGpuCore) {
             cp07VoiceCore?.onPause()
@@ -681,7 +739,7 @@ class JarvisAssistActivity : AppCompatActivity() {
                     setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                     if (ok && result.isNotBlank()) {
                         etAssistInput.setText(result)
-                        executeAssistText(result)
+                        executeAssistText(result, CoreC7PresentationSource.VOICE_COMMAND)
                     } else {
                         renderTwoToneTranscript("⚠️ $result", "")
                     }
@@ -762,9 +820,13 @@ class JarvisAssistActivity : AppCompatActivity() {
         }
     }
 
-    private fun executeAssistText(raw: String) {
+    private fun executeAssistText(
+        raw: String,
+        source: CoreC7PresentationSource = CoreC7PresentationSource.TEXT_COMMAND
+    ) {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return
+        CoreC7PresentationCommands.submit(trimmed, source)
         etAssistInput.setText("")
         btnAssistConfirm.visibility = View.GONE
 
@@ -820,6 +882,8 @@ class JarvisAssistActivity : AppCompatActivity() {
                     finish()
                     SkydiveEngine.runStep(appCtx, trimmed, preLaunchedPkg = preLaunchedPkg) { status ->
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            CoreC7PresentationCommands.complete()
+                            setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                             Toast.makeText(appCtx, status.take(90), Toast.LENGTH_LONG).show()
                         }
                     }
@@ -830,6 +894,7 @@ class JarvisAssistActivity : AppCompatActivity() {
                 SkydiveEngine.runStep(applicationContext, trimmed) { status ->
                     runOnUiThread {
                         if (isFinishing || isDestroyed) return@runOnUiThread
+                        CoreC7PresentationCommands.complete()
                         setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                         renderTwoToneTranscript(status, "")
                         refreshOverlayStatus()
@@ -839,6 +904,8 @@ class JarvisAssistActivity : AppCompatActivity() {
             }
             if (skyStep is SkydiveEngine.ParsedStep.Stop && SkydiveEngine.isSessionActive()) {
                 SkydiveEngine.stopSession(applicationContext, "تم إيقاف المساعدة المباشرة.")
+                CoreC7PresentationCommands.complete()
+                setVoiceOrbState(AiVoiceOrbView.OrbState.IDLE)
                 renderTwoToneTranscript("تم الإيقاف ✅", "")
                 refreshOverlayStatus()
                 return
@@ -890,6 +957,7 @@ class JarvisAssistActivity : AppCompatActivity() {
             .trim()
 
     private fun showAssistResponse(res: CommandResponse) {
+        CoreC7PresentationCommands.complete(approvalPending = res.pending != null)
         renderTwoToneTranscript(cleanMd(res.message), "")
         when (res.uiAction) {
             "INSTANT_STOP", "INSTANT_WAIT", "INSTANT_SILENT" -> {
@@ -913,6 +981,10 @@ class JarvisAssistActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        organismPresentationListener?.let { OrganismStateBus.removeListener(it) }
+        organismPresentationListener = null
+        CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.NONE)
+        assistAudioRms = 0f
         approvalCancellationRegistration?.invoke()
         approvalCancellationRegistration = null
         GeminiLiveClient.clearListener(liveListener)

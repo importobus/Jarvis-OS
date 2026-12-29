@@ -41,7 +41,9 @@ object OrganismStateBus {
         val offlineQueueCount: Int = 0,
         val unknownChunkCount: Int = 0,
         val updatedAtMs: Long = MonotonicTtlClock.nowMs(),
-        val localTaskActive: Boolean = false
+        val localTaskActive: Boolean = false,
+        /** Shared Core C7 expression/command snapshot; system fields above remain authoritative. */
+        val presentation: CoreC7PresentationState = CoreC7PresentationState()
     )
 
     private val currentState = AtomicReference(State())

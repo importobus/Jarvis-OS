@@ -71,6 +71,10 @@ class HomeTabController(
     private val cp07AudioSmoother = OrganismFrameGovernor.AudioRmsSmoother()
     internal var audioGeneration: Long = 0L
         private set
+    private var cp07AudioRms: Float = 0f
+    private var cp07LastPresentation: CoreC7PresentationSpec? = null
+    private var applyingCp07Presentation: Boolean = false
+    private var pendingCommandSource: CoreC7PresentationSource = CoreC7PresentationSource.TEXT_COMMAND
 
     /** Optional Compose observation hook; legacy XML behavior is unchanged when it is absent. */
     var liquidEventListener: ((LiquidHomeEvent) -> Unit)? = null
@@ -84,6 +88,16 @@ class HomeTabController(
     val homeLiveListener = object : GeminiLiveClient.Listener {
         override fun onStateChanged(state: GeminiLiveClient.LiveState, statusText: String) {
             host.runUiSafe {
+                val voiceState = when (state) {
+                    GeminiLiveClient.LiveState.CONNECTING -> CoreC7VoiceState.THINKING
+                    GeminiLiveClient.LiveState.ACTIVE -> if (cp07AudioRms >= CoreC7PresentationPolicy.SPEECH_RMS_THRESHOLD) {
+                        CoreC7VoiceState.SPEAKING
+                    } else {
+                        CoreC7VoiceState.LISTENING
+                    }
+                    else -> CoreC7VoiceState.NONE
+                }
+                CoreC7PresentationCommands.setVoiceState(voiceState)
                 when (state) {
                     GeminiLiveClient.LiveState.CONNECTING -> showThinking(statusText.ifBlank { "جارٍ الاتصال..." })
                     GeminiLiveClient.LiveState.ACTIVE -> showThinking(statusText.ifBlank { "جارٍ الاستماع..." })
@@ -253,12 +267,14 @@ class HomeTabController(
         btnConfirmPending.setOnClickListener {
             val p = pendingApproval ?: return@setOnClickListener
             pendingApproval = null
+            CoreC7PresentationCommands.setApprovalPending(false)
             btnConfirmPending.visibility = View.GONE
             showThinking("جارٍ التحقق والتنفيذ...")
             JarvisExecutors.cloudNet.execute {
                 val out = CommandGrammar.confirmPending(act.applicationContext, p)
                 host.runUiSafe {
                     hideThinking()
+                    CoreC7PresentationCommands.complete(approvalPending = false)
                     appendChatBubble(cleanMarkdownForUi(out), isUser = false)
                     host.refreshDashboard()
                 }
@@ -269,6 +285,7 @@ class HomeTabController(
         approvalCancellationRegistration = InstantCommandRuntime.registerApprovalCancellation {
             host.runUiSafe {
                 pendingApproval = null
+                CoreC7PresentationCommands.setApprovalPending(false)
                 if (::btnConfirmPending.isInitialized) btnConfirmPending.visibility = View.GONE
             }
         }
@@ -434,9 +451,23 @@ class HomeTabController(
 
         val bridge = com.jarvis.os.ui.cp07.Cp07OrganismBridge(
             onStateChanged = { sysState, fpsTier ->
-                runCatching {
-                    coreView.coreRendererOrNull()?.setSystemState(sysState)
-                    coreView.updatePowerTier(fpsTier)
+                if (!applyingCp07Presentation) {
+                    host.runUiSafe {
+                        val spec = CoreC7PresentationPolicy.withSystemState(
+                            currentCp07Presentation(),
+                            sysState,
+                            fpsTier
+                        )
+                        cp07LastPresentation = spec
+                        runCatching { coreView.applyPresentation(spec) }
+                        liquidEventListener?.invoke(
+                            LiquidHomeEvent(
+                                kind = LiquidHomeEventKind.CORE_STATE,
+                                coreState = spec.systemState,
+                                corePresentation = spec
+                            )
+                        )
+                    }
                 }
             },
             onOverlayAlphaClamped = { clampedAlpha -> overlayHost.alpha = clampedAlpha }
@@ -474,7 +505,8 @@ class HomeTabController(
             backdropScrim = cp07Scrim,
             onOrbPullUpToVoice = openVoiceHud,
             onPillMorphChanged = { isOrb -> animateOrbBoxShape(isOrb) },
-            onDragVelocity = { vx, vy -> coreView.setInertialVelocity(vx, vy) }
+            onDragVelocity = { vx, vy -> coreView.setInertialVelocity(vx, vy) },
+            onPresentationGesture = { gesture -> CoreC7PresentationCommands.onGesture(gesture) }
         )
 
         cp07CoreView = coreView
@@ -486,22 +518,7 @@ class HomeTabController(
             host.runUiSafe {
                 bridge.onCallStateChanged(st.callYieldActive)
                 bridge.onScreenStateChanged(!st.screenOffHibernated)
-                val target = when {
-                    st.screenOffHibernated || st.callYieldActive -> com.jarvis.os.ui.cp07.Cp07SystemState.SLEEP_TUCKED
-                    st.thermalWarning || st.lowVoltageAlert -> com.jarvis.os.ui.cp07.Cp07SystemState.THERMAL_GUARD
-                    st.lowBatteryAlert -> com.jarvis.os.ui.cp07.Cp07SystemState.LOW_BATTERY
-                    st.reminderActive -> com.jarvis.os.ui.cp07.Cp07SystemState.REMINDER_ALERT
-                    st.xRayActive -> com.jarvis.os.ui.cp07.Cp07SystemState.XRAY_LENS
-                    st.offlineQueueCount > 0 -> com.jarvis.os.ui.cp07.Cp07SystemState.OFFLINE_LOCAL
-                    st.localTaskActive || st.emotion == OrganismStateBus.Emotion.WAITING -> com.jarvis.os.ui.cp07.Cp07SystemState.THINKING
-                    st.emotion == OrganismStateBus.Emotion.HAPPY -> com.jarvis.os.ui.cp07.Cp07SystemState.SPEAKING
-                    else -> com.jarvis.os.ui.cp07.Cp07SystemState.IDLE
-                }
-                liquidEventListener?.invoke(
-                    LiquidHomeEvent(LiquidHomeEventKind.CORE_STATE, coreState = target)
-                )
-                bridge.requestState(target)
-                runCatching { coreView.setTaskProgress(st.orbitProgress ?: 0f) }
+                applyCp07Presentation(currentCp07Presentation(st))
             }
         }
         cp07BusListener = busListener
@@ -600,6 +617,8 @@ class HomeTabController(
         activityResumed = true
         audioGeneration++
         cp07AudioSmoother.resetSilence()
+        cp07AudioRms = 0f
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(0f) }
         GeminiLiveClient.attachListener(homeLiveListener)
         if (!composePresentationActive) {
             val applier = cp07FeatureFlagsApplier
@@ -629,6 +648,7 @@ class HomeTabController(
             cp07CoreView?.onPause()
         }
         cp07OrganismBridge?.onScreenStateChanged(true)
+        applyCp07Presentation(currentCp07Presentation())
         if (flags.nowContextStrip) nowContextHandle?.refresh?.invoke()
     }
 
@@ -636,6 +656,8 @@ class HomeTabController(
         activityResumed = false
         audioGeneration++
         cp07AudioSmoother.resetSilence()
+        cp07AudioRms = 0f
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(0f) }
         cp07OrganismBridge?.onScreenStateChanged(false)
         cp07CoreView?.onPause()
         GeminiLiveClient.clearListener(homeLiveListener)
@@ -647,13 +669,81 @@ class HomeTabController(
         }
     }
 
+    private fun currentCp07Presentation(
+        state: OrganismStateBus.State = OrganismStateBus.current()
+    ): CoreC7PresentationSpec {
+        val pm = act.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val reduced = JarvisMotion.isReducedMotion(act) ||
+            OrganismHaptics.isReduceMotionEnabled(act) || pm?.isPowerSaveMode == true
+        return CoreC7PresentationPolicy.resolve(
+            organism = state,
+            // Share the Island context, but HIDDEN only hides Island and never sleeps this Core.
+            islandState = state.presentation.islandState,
+            islandHiddenSleepsHost = false,
+            audioRms = cp07AudioRms,
+            isReducedMotionOrPowerSave = reduced,
+            nowMs = MonotonicTtlClock.nowMs()
+        )
+    }
+
+    private fun applyCp07Presentation(
+        spec: CoreC7PresentationSpec,
+        notifyCompose: Boolean = true
+    ) {
+        val core = cp07CoreView ?: return
+        val bridge = cp07OrganismBridge
+        var effective = spec
+        applyingCp07Presentation = true
+        try {
+            effective = if (spec.systemState == com.jarvis.os.ui.cp07.Cp07SystemState.XRAY_LENS &&
+                bridge?.requestState(spec.systemState) == false
+            ) {
+                // Preserve the existing WORK-consent gate without letting Island and Core diverge.
+                currentCp07Presentation(OrganismStateBus.current().copy(xRayActive = false))
+            } else {
+                bridge?.requestState(spec.systemState)
+                spec
+            }
+        } finally {
+            applyingCp07Presentation = false
+        }
+        val semanticChanged = cp07LastPresentation?.let {
+            it.systemState != effective.systemState || it.morphGlyph != effective.morphGlyph
+        } != false
+        cp07LastPresentation = effective
+        runCatching { core.applyPresentation(effective) }
+        if (notifyCompose || semanticChanged) {
+            liquidEventListener?.invoke(
+                LiquidHomeEvent(
+                    kind = LiquidHomeEventKind.CORE_STATE,
+                    coreState = effective.systemState,
+                    corePresentation = effective
+                )
+            )
+        }
+    }
+
     private fun publishAudioAmplitude(rawLevel: Float) {
         if (!activityResumed) {
             cp07AudioSmoother.resetSilence()
+            cp07AudioRms = 0f
+            runCatching { JarvisDynamicIslandOverlay.updateAudioRms(0f) }
             return
         }
         val smoothed = cp07AudioSmoother.update(rawLevel, 16f)
-        runCatching { cp07CoreView?.setAudioRms(smoothed) }
+        cp07AudioRms = smoothed
+        if (GeminiLiveClient.isActive()) {
+            CoreC7PresentationCommands.setVoiceState(
+                if (smoothed >= CoreC7PresentationPolicy.SPEECH_RMS_THRESHOLD) {
+                    CoreC7VoiceState.SPEAKING
+                } else {
+                    CoreC7VoiceState.LISTENING
+                },
+                source = CoreC7PresentationSource.AUDIO
+            )
+        }
+        runCatching { JarvisDynamicIslandOverlay.updateAudioRms(smoothed) }
+        host.runUiSafe { applyCp07Presentation(currentCp07Presentation(), notifyCompose = false) }
         liquidEventListener?.invoke(
             LiquidHomeEvent(
                 kind = LiquidHomeEventKind.AUDIO,
@@ -664,6 +754,8 @@ class HomeTabController(
     }
 
     fun onVoiceResult(heard: String) {
+        pendingCommandSource = CoreC7PresentationSource.VOICE_COMMAND
+        CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.NONE)
         commandCapsuleHost?.visibility = View.VISIBLE
         etCommand.setText(heard)
         tvResponse.visibility = View.VISIBLE
@@ -674,6 +766,9 @@ class HomeTabController(
     fun runCommandText(cmd: String) {
         val trimmed = cmd.trim()
         if (trimmed.isEmpty()) return
+        val source = pendingCommandSource
+        pendingCommandSource = CoreC7PresentationSource.TEXT_COMMAND
+        CoreC7PresentationCommands.submit(trimmed, source)
         val offlineMode = JarvisFeatureFlags.ensureLoaded(act).offlineAssistantMode
         commandCapsuleHost?.visibility = View.VISIBLE
         if (etCommand.text.toString().trim() == trimmed) etCommand.setText("")
@@ -729,6 +824,7 @@ class HomeTabController(
                 SkydiveEngine.runStep(act.applicationContext, trimmed) { status ->
                     host.runUiSafe {
                         hideThinking()
+                        CoreC7PresentationCommands.complete()
                         tvResponse.visibility = View.GONE
                         appendChatBubble(status, isUser = false)
                         host.refreshDashboard()
@@ -893,9 +989,11 @@ class HomeTabController(
 
         if (mgr.isListening()) {
             mgr.stopListening()
+            CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.NONE)
             hideThinking()
         } else {
             showThinking("جارٍ الاستماع...")
+            CoreC7PresentationCommands.setVoiceState(CoreC7VoiceState.LISTENING)
             mgr.startListening()
         }
     }
@@ -1043,6 +1141,7 @@ class HomeTabController(
 
     fun showResponse(res: CommandResponse) {
         hideThinking()
+        CoreC7PresentationCommands.complete(approvalPending = res.pending != null)
         val clean = cleanMarkdownForUi(res.message)
         val isErrorOrTimeout = clean.contains("لا يوجد اتصال") ||
             clean.contains("انتهت المهلة") ||
@@ -1073,6 +1172,7 @@ class HomeTabController(
 
     fun showResultBanner(msg: String) {
         hideThinking()
+        CoreC7PresentationCommands.complete()
         tvResponse.visibility = View.VISIBLE
         tvResponse.setOnClickListener(null)
         tvResponse.text = msg

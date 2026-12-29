@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import com.jarvis.os.CoreC7Gesture
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,7 +30,8 @@ class Cp07BottomOrbController(
     private val backdropScrim: View? = null,
     private val onOrbPullUpToVoice: (() -> Unit)? = null,
     private val onPillMorphChanged: ((isOrb: Boolean) -> Unit)? = null,
-    private val onDragVelocity: ((vx: Float, vy: Float) -> Unit)? = null
+    private val onDragVelocity: ((vx: Float, vy: Float) -> Unit)? = null,
+    private val onPresentationGesture: ((CoreC7Gesture) -> Unit)? = null
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private val density = orbContainer.resources.displayMetrics.density
@@ -51,6 +53,7 @@ class Cp07BottomOrbController(
 
     private val longPressRunnable = Runnable {
         longPressTriggered = true
+        onPresentationGesture?.invoke(CoreC7Gesture.LONG_PRESS)
         orbContainer.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         startSpring(orbContainer, DynamicAnimation.SCALE_X, 1.07f, stiffness = 620f, damping = 0.74f)
         startSpring(orbContainer, DynamicAnimation.SCALE_Y, 1.07f, stiffness = 620f, damping = 0.74f)
@@ -96,6 +99,7 @@ class Cp07BottomOrbController(
                     downRawY = ev.rawY
                     longPressTriggered = false
                     pulledOrb = false
+                    onPresentationGesture?.invoke(CoreC7Gesture.TOUCH)
                     velocityTracker?.recycle()
                     velocityTracker = VelocityTracker.obtain()?.apply {
                         val copy = MotionEvent.obtain(ev)
@@ -124,6 +128,7 @@ class Cp07BottomOrbController(
                     }
                     if (!isCoreOpen && !pulledOrb && dist >= pillToOrbThresholdPx) {
                         pulledOrb = true
+                        onPresentationGesture?.invoke(CoreC7Gesture.DRAG)
                         onPillMorphChanged?.invoke(true)
                     }
                     if (!isCoreOpen && dist > 10f * density) {
@@ -143,6 +148,7 @@ class Cp07BottomOrbController(
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     handler.removeCallbacks(longPressRunnable)
+                    onPresentationGesture?.invoke(CoreC7Gesture.NONE)
                     velocityTracker?.recycle()
                     velocityTracker = null
                     activePointerId = MotionEvent.INVALID_POINTER_ID
@@ -188,13 +194,16 @@ class Cp07BottomOrbController(
                     }
                     snapOrbHome()
                     if ((vy < pullUpVelocityThresholdPx || dy < -pullUpVoiceThresholdPx) && onOrbPullUpToVoice != null) {
+                        onPresentationGesture?.invoke(CoreC7Gesture.PULL_UP_VOICE)
                         v.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         onOrbPullUpToVoice.invoke()
                     } else if (abs(dx) >= swipeThresholdPx && abs(dx) > abs(dy) * 1.4f) {
                         currentTab = if (dx < 0f) currentTab.next() else currentTab.prev()
+                        onPresentationGesture?.invoke(CoreC7Gesture.TAB_SWIPE)
                         v.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                         onTabSelected(currentTab)
                     } else {
+                        onPresentationGesture?.invoke(CoreC7Gesture.CLICK)
                         v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                         v.performClick()
                     }
@@ -277,6 +286,7 @@ class Cp07BottomOrbController(
 
     fun openCore() {
         if (isCoreOpen) return
+        onPresentationGesture?.invoke(CoreC7Gesture.CORE_OPEN)
         isCoreOpen = true
         handler.removeCallbacksAndMessages(null)
         cancelActiveSprings()
@@ -337,6 +347,7 @@ class Cp07BottomOrbController(
 
     fun closeCore() {
         if (!isCoreOpen) return
+        onPresentationGesture?.invoke(CoreC7Gesture.CORE_CLOSE)
         isCoreOpen = false
         handler.removeCallbacksAndMessages(null)
         cancelActiveSprings()

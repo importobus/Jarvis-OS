@@ -63,7 +63,16 @@ data class DynamicIslandCp07Spec(
     val morphGlyph: Cp07MorphGlyph,
     val fpsTier: Cp07FpsTier,
     val orbNormY: Float,
-    val progress: Float
+    val progress: Float,
+    val audioRms: Float = 0f,
+    val source: CoreC7PresentationSource = CoreC7PresentationSource.SYSTEM_EVENT,
+    val commandIntent: CoreC7CommandIntent = CoreC7CommandIntent.NONE,
+    val gesture: CoreC7Gesture = CoreC7Gesture.NONE,
+    val voiceState: CoreC7VoiceState = CoreC7VoiceState.NONE,
+    val coreExpanded: Boolean = false,
+    val morphHost: CoreC7MorphHost = CoreC7MorphHost.STATE_ONLY,
+    val revision: Long = 0L,
+    val islandState: IslandState? = null
 )
 
 /**
@@ -72,6 +81,26 @@ data class DynamicIslandCp07Spec(
  * morph glyphs (! / ؟ / speaking harmonic), normalized orb anchor, and Mali-G57 FPS tier.
  */
 object DynamicIslandCp07Mapper {
+    /** Shared Core C7 snapshot used by the Island renderer and by parity tests. */
+    fun resolveShared(
+        islandState: IslandState,
+        organism: OrganismStateBus.State,
+        progressPct: Int? = null,
+        audioRms: Float = 0f,
+        isReducedMotionOrPowerSave: Boolean = false,
+        renderFpsCap: Int = 60,
+        nowMs: Long = MonotonicTtlClock.nowMs()
+    ): CoreC7PresentationSpec = CoreC7PresentationPolicy.resolve(
+        organism = organism,
+        islandState = islandState,
+        progressPct = progressPct,
+        audioRms = audioRms,
+        isReducedMotionOrPowerSave = isReducedMotionOrPowerSave,
+        renderFpsCap = renderFpsCap,
+        nowMs = nowMs
+    )
+
+    /** Backward-compatible Island DTO; both hosts now use the same reducer. */
     fun resolve(
         islandState: IslandState,
         organism: OrganismStateBus.State,
@@ -80,117 +109,29 @@ object DynamicIslandCp07Mapper {
         isReducedMotionOrPowerSave: Boolean = false,
         renderFpsCap: Int = 60
     ): DynamicIslandCp07Spec {
-        val safeRms = if (audioRms.isFinite()) audioRms.coerceIn(0f, 1f) else 0f
-        val rawProgress = progressPct?.let { (it / 100f).coerceIn(0f, 1f) }
-            ?: organism.orbitProgress?.coerceIn(0f, 1f)
-            ?: 0f
-
-        if (organism.screenOffHibernated || organism.callYieldActive || islandState == IslandState.HIDDEN) {
-            return DynamicIslandCp07Spec(
-                systemState = Cp07SystemState.SLEEP_TUCKED,
-                morphGlyph = Cp07MorphGlyph.NONE,
-                fpsTier = Cp07FpsTier.STATIC_SLEEP_0,
-                orbNormY = 0f,
-                progress = rawProgress
-            )
-        }
-
-        if (organism.thermalWarning) {
-            return DynamicIslandCp07Spec(
-                systemState = Cp07SystemState.THERMAL_GUARD,
-                morphGlyph = Cp07MorphGlyph.EXCLAMATION,
-                fpsTier = Cp07FpsTier.STATIC_SLEEP_0,
-                orbNormY = -0.24f,
-                progress = rawProgress
-            )
-        }
-
-        val baseState: Cp07SystemState
-        val baseGlyph: Cp07MorphGlyph
-        val activeMotion: Boolean
-
-        when {
-            organism.lowBatteryAlert || organism.lowVoltageAlert -> {
-                baseState = Cp07SystemState.LOW_BATTERY
-                baseGlyph = Cp07MorphGlyph.EXCLAMATION
-                activeMotion = false
-            }
-            organism.reminderActive || islandState == IslandState.TIMER_ALARM -> {
-                baseState = Cp07SystemState.REMINDER_ALERT
-                baseGlyph = Cp07MorphGlyph.EXCLAMATION
-                activeMotion = true
-            }
-            organism.xRayActive -> {
-                baseState = Cp07SystemState.XRAY_LENS
-                baseGlyph = Cp07MorphGlyph.NONE
-                activeMotion = true
-            }
-            islandState == IslandState.AI_CONSENT_SESSION -> {
-                baseState = Cp07SystemState.APPROVAL
-                baseGlyph = Cp07MorphGlyph.QUESTION_AR
-                activeMotion = true
-            }
-            islandState == IslandState.LIVE_VOICE -> {
-                val isSpeaking = safeRms >= 0.08f
-                baseState = if (isSpeaking) Cp07SystemState.SPEAKING else Cp07SystemState.LISTENING
-                baseGlyph = Cp07MorphGlyph.NONE
-                activeMotion = true
-            }
-            islandState == IslandState.MEDIA_COMPANION -> {
-                baseState = Cp07SystemState.SPEAKING
-                baseGlyph = Cp07MorphGlyph.NONE
-                activeMotion = true
-            }
-            islandState == IslandState.CALIBRATION_MODE -> {
-                baseState = Cp07SystemState.THINKING
-                baseGlyph = Cp07MorphGlyph.QUESTION_AR
-                activeMotion = true
-            }
-            islandState == IslandState.CAMPAIGN_PROGRESS || islandState == IslandState.ACTIVE_TASK -> {
-                baseState = Cp07SystemState.APPROVAL
-                baseGlyph = when (organism.emotion) {
-                    OrganismStateBus.Emotion.SURPRISED -> Cp07MorphGlyph.EXCLAMATION
-                    OrganismStateBus.Emotion.WAITING -> Cp07MorphGlyph.QUESTION_AR
-                    else -> Cp07MorphGlyph.NONE
-                }
-                activeMotion = true
-            }
-            organism.emotion == OrganismStateBus.Emotion.SURPRISED -> {
-                baseState = Cp07SystemState.REMINDER_ALERT
-                baseGlyph = Cp07MorphGlyph.EXCLAMATION
-                activeMotion = true
-            }
-            organism.emotion == OrganismStateBus.Emotion.WAITING -> {
-                baseState = Cp07SystemState.THINKING
-                baseGlyph = Cp07MorphGlyph.QUESTION_AR
-                activeMotion = true
-            }
-            organism.offlineQueueCount > 0 -> {
-                baseState = Cp07SystemState.OFFLINE_LOCAL
-                baseGlyph = Cp07MorphGlyph.NONE
-                activeMotion = false
-            }
-            else -> {
-                baseState = Cp07SystemState.IDLE
-                baseGlyph = Cp07MorphGlyph.NONE
-                activeMotion = false
-            }
-        }
-
-        val fpsTier = when {
-            isReducedMotionOrPowerSave || renderFpsCap <= 0 -> Cp07FpsTier.STATIC_SLEEP_0
-            activeMotion || safeRms > 0.02f -> Cp07FpsTier.ACTIVE_60
-            else -> Cp07FpsTier.IDLE_24
-        }
-
-        val orbNormY = if (baseGlyph != Cp07MorphGlyph.NONE) -0.24f else 0f
-
+        val shared = resolveShared(
+            islandState = islandState,
+            organism = organism,
+            progressPct = progressPct,
+            audioRms = audioRms,
+            isReducedMotionOrPowerSave = isReducedMotionOrPowerSave,
+            renderFpsCap = renderFpsCap
+        )
         return DynamicIslandCp07Spec(
-            systemState = baseState,
-            morphGlyph = baseGlyph,
-            fpsTier = fpsTier,
-            orbNormY = orbNormY,
-            progress = rawProgress
+            systemState = shared.systemState,
+            morphGlyph = shared.morphGlyph,
+            fpsTier = shared.fpsTier,
+            orbNormY = shared.orbNormY,
+            progress = shared.progress,
+            audioRms = shared.audioRms,
+            source = shared.source,
+            commandIntent = shared.commandIntent,
+            gesture = shared.gesture,
+            voiceState = shared.voiceState,
+            coreExpanded = shared.coreExpanded,
+            morphHost = shared.morphHost,
+            revision = shared.revision,
+            islandState = shared.islandState
         )
     }
 }
@@ -294,9 +235,19 @@ object JarvisDynamicIslandOverlay {
     fun updateAudioRms(level: Float) {
         val clamped = if (level.isFinite()) level.coerceIn(0f, 1f) else 0f
         lastAudioRms = clamped
+        if (visible && currentState == IslandState.LIVE_VOICE) {
+            CoreC7PresentationCommands.setVoiceState(
+                if (clamped >= CoreC7PresentationPolicy.SPEECH_RMS_THRESHOLD) {
+                    CoreC7VoiceState.SPEAKING
+                } else {
+                    CoreC7VoiceState.LISTENING
+                },
+                source = CoreC7PresentationSource.AUDIO
+            )
+        }
         val core = cp07CoreView ?: return
         core.setAudioRms(clamped)
-        if (visible && currentState == IslandState.LIVE_VOICE) {
+        if (visible) {
             mainHandler.post {
                 val ctx = resolveOverlayContext(appContextRef) ?: return@post
                 syncCp07Expression(ctx, OrganismStateBus.current())
@@ -565,6 +516,7 @@ object JarvisDynamicIslandOverlay {
             val hostChanged = visible && currentHostIsA11y != isA11yHost
 
             currentState = item.state
+            CoreC7PresentationCommands.setIslandState(item.state)
             currentPriority = item.priority
             currentTitle = item.title
             currentSubtitle = item.subtitle
@@ -587,7 +539,7 @@ object JarvisDynamicIslandOverlay {
                 return
             }
 
-            hideInternal()
+            hideInternal(notifyPresentation = false)
             val wm = overlayCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
             wmRef = wm
             currentHostIsA11y = isA11yHost
@@ -843,10 +795,12 @@ object JarvisDynamicIslandOverlay {
         var downRawX = 0f
         var downRawY = 0f
         var longPressTriggered = false
+        var dragPublished = false
         var velocityTracker: VelocityTracker? = null
 
         val longPressRunnable = Runnable {
             longPressTriggered = true
+            CoreC7PresentationCommands.onGesture(CoreC7Gesture.LONG_PRESS)
             cancelAutoCollapse()
             try {
                 rootView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -866,6 +820,8 @@ object JarvisDynamicIslandOverlay {
                     downRawX = ev.rawX
                     downRawY = ev.rawY
                     longPressTriggered = false
+                    dragPublished = false
+                    CoreC7PresentationCommands.onGesture(CoreC7Gesture.TOUCH)
                     velocityTracker?.recycle()
                     velocityTracker = VelocityTracker.obtain()
                     velocityTracker?.addMovement(ev)
@@ -878,6 +834,10 @@ object JarvisDynamicIslandOverlay {
                     val dy = ev.rawY - downRawY
                     if (abs(dx) > tapSlopPx || abs(dy) > tapSlopPx) {
                         mainHandler.removeCallbacks(longPressRunnable)
+                        if (!dragPublished) {
+                            dragPublished = true
+                            CoreC7PresentationCommands.onGesture(CoreC7Gesture.DRAG)
+                        }
                     }
                     true
                 }
@@ -893,6 +853,11 @@ object JarvisDynamicIslandOverlay {
                     }
                     val dx = ev.rawX - downRawX
                     val dy = ev.rawY - downRawY
+                    val isTap = abs(dx) <= tapSlopPx && abs(dy) <= tapSlopPx
+                    if (!isTap && !dragPublished) {
+                        dragPublished = true
+                        CoreC7PresentationCommands.onGesture(CoreC7Gesture.DRAG)
+                    }
                     when {
                         dy > swipeThresholdPx || vy > swipeVelocityThresholdPx -> {
                             if (!expanded) {
@@ -912,7 +877,8 @@ object JarvisDynamicIslandOverlay {
                         abs(dx) > swipeSidePx -> {
                             dismissCurrentOrHide(overlayCtx)
                         }
-                        abs(dx) <= tapSlopPx && abs(dy) <= tapSlopPx -> {
+                        isTap -> {
+                            CoreC7PresentationCommands.onGesture(CoreC7Gesture.CLICK)
                             if (!expanded) {
                                 setExpanded(overlayCtx, targetExpanded = true)
                                 if (currentAutoCollapseMs > 0L) {
@@ -932,6 +898,7 @@ object JarvisDynamicIslandOverlay {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     mainHandler.removeCallbacks(longPressRunnable)
+                    CoreC7PresentationCommands.onGesture(CoreC7Gesture.NONE)
                     velocityTracker?.recycle()
                     velocityTracker = null
                     true
@@ -993,6 +960,9 @@ object JarvisDynamicIslandOverlay {
 
     private fun setExpanded(context: Context, targetExpanded: Boolean) {
         val container = contentContainer ?: return
+        if (expanded != targetExpanded) {
+            CoreC7PresentationCommands.setCoreExpanded(targetExpanded)
+        }
         expanded = targetExpanded
         applyContentAndStyle(context)
         val geom = computeCurrentGeometry(context, isExpanded = targetExpanded)
@@ -1242,7 +1212,7 @@ object JarvisDynamicIslandOverlay {
         return fallback?.applicationContext ?: appContextRef
     }
 
-    private fun hideInternal() {
+    private fun hideInternal(notifyPresentation: Boolean = true) {
         cancelAutoCollapse()
         unregisterScreenOffReceiver()
         contentContainer?.animate()?.cancel()
@@ -1252,6 +1222,7 @@ object JarvisDynamicIslandOverlay {
         expanded = false
         currentHostIsA11y = false
         currentState = IslandState.HIDDEN
+        if (notifyPresentation) CoreC7PresentationCommands.setIslandState(IslandState.HIDDEN)
         currentPriority = IslandPriority.INCOMING_NOTIFICATION
         currentProgressPct = null
         currentAutoHideOnCollapse = false
@@ -1381,7 +1352,7 @@ object JarvisDynamicIslandOverlay {
         renderFpsCap: Int = 60
     ) {
         val core = cp07CoreView ?: return
-        val mapped = DynamicIslandCp07Mapper.resolve(
+        val mapped = DynamicIslandCp07Mapper.resolveShared(
             islandState = currentState,
             organism = organism,
             progressPct = currentProgressPct,
@@ -1389,12 +1360,8 @@ object JarvisDynamicIslandOverlay {
             isReducedMotionOrPowerSave = !canUseCp07Core(context),
             renderFpsCap = renderFpsCap
         )
-        core.setSystemState(mapped.systemState)
-        core.triggerGlyph(mapped.morphGlyph)
-        core.setOrbNormalizedPosition(0f, mapped.orbNormY)
-        core.setTaskProgress(mapped.progress)
-        core.setAudioRms(lastAudioRms)
-        core.updatePowerTier(mapped.fpsTier)
+        // STATE_ONLY: apply the same snapshot locally; do not animate between Android windows.
+        core.applyPresentation(mapped)
     }
 
     private fun defaultPriorityFor(state: IslandState): IslandPriority = when (state) {

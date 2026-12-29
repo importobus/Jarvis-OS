@@ -79,6 +79,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.jarvis.os.CoreC7Gesture
+import com.jarvis.os.CoreC7PresentationCommands
+import com.jarvis.os.CoreC7PresentationPolicy
+import com.jarvis.os.CoreC7PresentationSpec
 import com.jarvis.os.Cp07CoreMode
 import com.jarvis.os.JarvisMotion
 import com.jarvis.os.LiquidComposeBridge
@@ -194,6 +198,15 @@ fun LiquidApp(bridge: LiquidComposeBridge) {
                             bridge = bridge,
                             audioRms = bridge.audioRms,
                             coreState = coreState,
+                            corePresentation = CoreC7PresentationPolicy.withSystemState(
+                                state.corePresentation,
+                                coreState,
+                                LiquidPresentationPolicy.fpsTierFor(
+                                    coreState,
+                                    bridge.audioRms.floatValue,
+                                    resumed
+                                )
+                            ).copy(audioRms = bridge.audioRms.floatValue),
                             useGpu = useGpu,
                             reducedMotion = reducedMotion,
                             active = resumed
@@ -308,6 +321,7 @@ private fun LiquidHomePage(
     bridge: LiquidComposeBridge,
     audioRms: MutableFloatState,
     coreState: Cp07SystemState,
+    corePresentation: CoreC7PresentationSpec,
     useGpu: Boolean,
     reducedMotion: Boolean,
     active: Boolean
@@ -336,6 +350,7 @@ private fun LiquidHomePage(
         item {
             LiquidCoreHero(
                 state = coreState,
+                corePresentation = corePresentation,
                 audioRms = audioRms,
                 useGpu = useGpu,
                 reducedMotion = reducedMotion,
@@ -446,6 +461,7 @@ private fun LiquidHomePage(
 @Composable
 private fun LiquidCoreHero(
     state: Cp07SystemState,
+    corePresentation: CoreC7PresentationSpec,
     audioRms: MutableFloatState,
     useGpu: Boolean,
     reducedMotion: Boolean,
@@ -479,8 +495,17 @@ private fun LiquidCoreHero(
                 .pointerInput(active) {
                     if (active) {
                         detectDragGestures(
-                            onDragEnd = { dragOffset = Offset.Zero },
-                            onDragCancel = { dragOffset = Offset.Zero }
+                            onDragStart = {
+                                CoreC7PresentationCommands.onGesture(CoreC7Gesture.DRAG)
+                            },
+                            onDragEnd = {
+                                dragOffset = Offset.Zero
+                                CoreC7PresentationCommands.onGesture(CoreC7Gesture.NONE)
+                            },
+                            onDragCancel = {
+                                dragOffset = Offset.Zero
+                                CoreC7PresentationCommands.onGesture(CoreC7Gesture.NONE)
+                            }
                         ) { change, amount ->
                             val maxDrag = 48.dp.toPx()
                             dragOffset = Offset(
@@ -501,6 +526,7 @@ private fun LiquidCoreHero(
             if (gpuActive) {
                 Cp07ComposeCore(
                     state = state,
+                    presentation = corePresentation,
                     audioRms = audioLevel,
                     active = active,
                     onUnavailable = { gpuFailed = true },
@@ -547,6 +573,7 @@ private fun LiquidCoreHero(
 @Composable
 private fun Cp07ComposeCore(
     state: Cp07SystemState,
+    presentation: CoreC7PresentationSpec,
     audioRms: Float,
     active: Boolean,
     onUnavailable: () -> Unit,
@@ -570,18 +597,26 @@ private fun Cp07ComposeCore(
                 }
                 setHeroOrbMode(true)
                 setPillBlendTarget(0f)
-                setSystemState(state)
-                setAudioRms(audioRms)
-                updatePowerTier(LiquidPresentationPolicy.fpsTierFor(state, audioRms, active))
+                applyPresentation(
+                    CoreC7PresentationPolicy.withSystemState(
+                        presentation,
+                        state,
+                        LiquidPresentationPolicy.fpsTierFor(state, audioRms, active)
+                    ).copy(audioRms = audioRms)
+                )
                 if (active) onResume() else onPause()
                 coreViewHolder[0] = this
             }
         },
         update = { view ->
             coreViewHolder[0] = view
-            view.setSystemState(state)
-            view.setAudioRms(audioRms)
-            view.updatePowerTier(LiquidPresentationPolicy.fpsTierFor(state, audioRms, active))
+            view.applyPresentation(
+                CoreC7PresentationPolicy.withSystemState(
+                    presentation,
+                    state,
+                    LiquidPresentationPolicy.fpsTierFor(state, audioRms, active)
+                ).copy(audioRms = audioRms)
+            )
         }
     )
     DisposableEffect(active) {
