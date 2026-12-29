@@ -22,6 +22,10 @@ class GeminiHedgedRequestExecutorTest {
             listOf("primary", "default", "fallback"),
             GeminiTextPolicy.fallbackModels("primary", listOf("default", "primary", "fallback"))
         )
+        assertEquals(
+            listOf("default"),
+            GeminiTextPolicy.fallbackModels("default", listOf("default", " "))
+        )
     }
 
     @Test
@@ -30,7 +34,6 @@ class GeminiHedgedRequestExecutorTest {
         val scheduler = Executors.newSingleThreadScheduledExecutor()
         try {
             val hedge = GeminiHedgedRequestExecutor(requests, scheduler, hedgeDelayMs = 50L)
-            val callIndex = AtomicInteger()
             val secondStarted = AtomicBoolean(false)
             val secondCancelled = AtomicBoolean(false)
             val secondRelease = CountDownLatch(1)
@@ -38,11 +41,10 @@ class GeminiHedgedRequestExecutorTest {
 
             val result = hedge.execute(
                 model = "primary",
-                callFactory = {
-                    val index = callIndex.getAndIncrement()
+                callFactory = { _, attempt ->
                     object : GeminiHedgedCall {
                         override fun execute(): GeminiHedgedResponse {
-                            if (index == 0) {
+                            if (attempt == 0) {
                                 Thread.sleep(100L)
                                 return GeminiHedgedResponse(200, "first", "primary", 0)
                             }
@@ -52,7 +54,7 @@ class GeminiHedgedRequestExecutorTest {
                         }
 
                         override fun cancel() {
-                            if (index == 1) {
+                            if (attempt == 1) {
                                 secondCancelled.set(true)
                                 secondRelease.countDown()
                             }
@@ -79,17 +81,15 @@ class GeminiHedgedRequestExecutorTest {
         val firstRelease = CountDownLatch(1)
         try {
             val hedge = GeminiHedgedRequestExecutor(requests, scheduler, hedgeDelayMs = 50L)
-            val callIndex = AtomicInteger()
             val firstCancelled = AtomicBoolean(false)
             val winners = AtomicInteger()
 
             val result = hedge.execute(
                 model = "primary",
-                callFactory = {
-                    val index = callIndex.getAndIncrement()
+                callFactory = { _, attempt ->
                     object : GeminiHedgedCall {
                         override fun execute(): GeminiHedgedResponse {
-                            if (index == 0) {
+                            if (attempt == 0) {
                                 firstRelease.await(1, TimeUnit.SECONDS)
                                 return GeminiHedgedResponse(200, "first", "primary", 0)
                             }
@@ -97,7 +97,7 @@ class GeminiHedgedRequestExecutorTest {
                         }
 
                         override fun cancel() {
-                            if (index == 0) {
+                            if (attempt == 0) {
                                 firstCancelled.set(true)
                                 firstRelease.countDown()
                             }
@@ -114,6 +114,37 @@ class GeminiHedgedRequestExecutorTest {
             requests.shutdownNow()
             scheduler.shutdownNow()
             firstRelease.countDown()
+        }
+    }
+
+    @Test
+    fun failuresDoNotCountAsWinningResponses() {
+        val requests = Executors.newFixedThreadPool(2)
+        val scheduler = Executors.newSingleThreadScheduledExecutor()
+        try {
+            val hedge = GeminiHedgedRequestExecutor(requests, scheduler, hedgeDelayMs = 10L)
+            val winners = AtomicInteger()
+            val result = hedge.execute(
+                model = "primary",
+                callFactory = { _, attempt ->
+                    object : GeminiHedgedCall {
+                        override fun execute(): GeminiHedgedResponse {
+                            if (attempt == 0) Thread.sleep(30L)
+                            val code = if (attempt == 0) 404 else 503
+                            return GeminiHedgedResponse(code, "failure", "primary", attempt)
+                        }
+
+                        override fun cancel() = Unit
+                    }
+                },
+                onWinningResponse = { winners.incrementAndGet() }
+            )
+
+            assertTrue(result.code == 404 || result.code == 503)
+            assertEquals(0, winners.get())
+        } finally {
+            requests.shutdownNow()
+            scheduler.shutdownNow()
         }
     }
 }

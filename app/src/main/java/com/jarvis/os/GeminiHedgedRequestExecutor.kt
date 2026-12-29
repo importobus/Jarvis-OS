@@ -43,7 +43,7 @@ class GeminiHedgedRequestExecutor(
 
     fun execute(
         model: String,
-        callFactory: (String) -> GeminiHedgedCall,
+        callFactory: (String, Int) -> GeminiHedgedCall,
         onWinningResponse: (GeminiHedgedResponse) -> Unit = {}
     ): GeminiHedgedResponse {
         require(model.isNotBlank()) { "model must not be blank" }
@@ -52,7 +52,7 @@ class GeminiHedgedRequestExecutor(
 
     private inner class Session(
         private val model: String,
-        private val callFactory: (String) -> GeminiHedgedCall,
+        private val callFactory: (String, Int) -> GeminiHedgedCall,
         private val onWinningResponse: (GeminiHedgedResponse) -> Unit
     ) {
         private val winner = CompletableFuture<GeminiHedgedResponse>()
@@ -108,7 +108,7 @@ class GeminiHedgedRequestExecutor(
                 return
             }
             val call = try {
-                callFactory(model)
+                callFactory(model, attempt)
             } catch (error: Throwable) {
                 lastFailure.set(failure(error, attempt))
                 finishAttempt()

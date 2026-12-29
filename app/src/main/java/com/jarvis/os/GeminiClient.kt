@@ -742,7 +742,7 @@ object GeminiClient {
         for ((index, candidate) in models.withIndex()) {
             val response = hedgedRequests.execute(
                 model = candidate,
-                callFactory = { candidateModel ->
+                callFactory = { candidateModel, _ ->
                     newHedgedGenerateContentCall(
                         apiKey = apiKey,
                         model = candidateModel,
