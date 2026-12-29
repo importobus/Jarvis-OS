@@ -111,6 +111,19 @@ object GeminiTextPolicy {
         fallbackEstimate
     }
 
+    /** HTTP statuses for which trying the next configured model is safe. */
+    fun isFallbackStatus(code: Int): Boolean = code == 404 || code == 429 || code == 503
+
+    /**
+     * Ordered, de-duplicated model chain. The primary model remains first so callers can
+     * skip it when they only want the fallback models.
+     */
+    fun fallbackModels(primary: String, candidates: List<String>): List<String> =
+        (listOf(primary) + candidates)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
     /** The limit is inclusive: usage == limit must not start another request. */
     fun isDailyQuotaExhausted(used: Long, limit: Long): Boolean = used >= limit
 

@@ -25,6 +25,7 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.FileInputStream
 import java.io.FilterOutputStream
+import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.net.ConnectException
 import java.net.UnknownHostException
@@ -53,6 +54,13 @@ object GeminiClient {
             .build()
     }
     private val jsonMediaType = "application/json; charset=UTF-8".toMediaType()
+    private val hedgedRequests by lazy {
+        GeminiHedgedRequestExecutor(
+            requestExecutor = JarvisExecutors.geminiHedge,
+            scheduler = JarvisExecutors.geminiHedgeScheduler
+        )
+    }
+    private val textFallbackModels = listOf(SecureVault.DEFAULT_MODEL, "gemini-3.8-flash")
 
     private const val MAX_HISTORY_TURNS = GeminiTextPolicy.MAX_HISTORY_TURNS
     private const val MAX_HISTORY_CHARS = GeminiTextPolicy.MAX_HISTORY_CHARS
@@ -107,7 +115,9 @@ object GeminiClient {
                 maxOutputTokens = maxOutputTokens,
                 jsonMode = jsonMode
             )
-            val (code, raw) = postGenerateContent(apiKey, model, body, context = context)
+            val response = postGenerateContentHedged(apiKey, model, body, context = context)
+            val code = response.code
+            val raw = response.body
             if (code !in 200..299) {
                 if (code == 0 || code == 429 || code >= 500) {
                     NetworkCircuitBreaker.recordFailure("askRawText_HTTP_$code")
@@ -294,13 +304,30 @@ object GeminiClient {
                     return CommandResponse("وصلت للحد اليومي ($limit) أثناء تنفيذ الأدوات — يتصفّر تلقائياً غداً.")
                 }
                 currentTurn++
-                val (code, raw) = postGenerateContent(apiKey, model, buildRequestBody(contents), context = context)
+                val response = if (currentTurn == 1) {
+                    postGenerateContentHedged(
+                        apiKey = apiKey,
+                        model = model,
+                        payload = buildRequestBody(contents),
+                        context = context
+                    )
+                } else {
+                    val (code, raw) = postGenerateContent(
+                        apiKey = apiKey,
+                        model = model,
+                        payload = buildRequestBody(contents),
+                        context = context
+                    )
+                    GeminiHedgedResponse(code, raw, model, attempt = currentTurn)
+                }
+                val code = response.code
+                val raw = response.body
                 if (code !in 200..299) {
                     if (code == 0 || code == 429 || code >= 500) {
                         NetworkCircuitBreaker.recordFailure("ask_HTTP_$code")
                     }
                     return when (code) {
-                        404 -> CommandResponse("النموذج «$model» غير متاح (404). غيّره إلى gemini-3.5-flash-lite أو gemini-3.8-flash واضغط حفظ.")
+                        404 -> CommandResponse("النموذج «${response.model}» غير متاح (404). غيّره إلى gemini-3.5-flash-lite أو gemini-3.8-flash واضغط حفظ.")
                         429 -> CommandResponse("وصلت لحد الطلبات المؤقت (429). انتظر قليلاً وجرّب مجدداً.")
                         503 -> CommandResponse("خادم Gemini مشغول حالياً (503). أعد المحاولة بعد ثوانٍ.")
                         else -> CommandResponse("تعذّر الاتصال بـ Gemini ($code). يمكنك متابعة الأوامر المحلية بدون نت.")
@@ -585,6 +612,27 @@ object GeminiClient {
         requestBody: RequestBody,
         readTimeoutMs: Int = 35_000,
         context: Context? = null
+    ): Pair<Int, String> = executeGenerateContentWithRetries(
+        apiKey = apiKey,
+        model = model,
+        requestBody = requestBody,
+        readTimeoutMs = readTimeoutMs,
+        context = context
+    )
+
+    /**
+     * Shared bounded retry loop for ordinary and hedged text requests. Hedged callers
+     * register each OkHttp Call so cancelling a losing race cancels the actual socket.
+     */
+    private fun executeGenerateContentWithRetries(
+        apiKey: String,
+        model: String,
+        requestBody: RequestBody,
+        readTimeoutMs: Int,
+        context: Context?,
+        isCancelled: () -> Boolean = { false },
+        onCallRegistered: (okhttp3.Call) -> Unit = {},
+        onCallUnregistered: (okhttp3.Call) -> Unit = {}
     ): Pair<Int, String> {
         if (context != null && !isOnline(context)) {
             throw UnknownHostException("device_offline")
@@ -594,45 +642,125 @@ object GeminiClient {
         var lastCode = 500
         var lastRaw = ""
         for (attempt in 0..2) {
+            if (isCancelled()) throw InterruptedIOException("cancelled")
             val remainingMs = (deadlineMs - System.currentTimeMillis()).toInt()
             if (remainingMs <= 1_500) break
-            try {
-                val callClient = if (readTimeoutMs != 35_000) {
-                    httpClient.newBuilder()
-                        .connectTimeout(remainingMs.coerceAtMost(15_000).toLong(), TimeUnit.MILLISECONDS)
-                        .readTimeout(remainingMs.coerceAtMost(readTimeoutMs).toLong(), TimeUnit.MILLISECONDS)
-                        .build()
-                } else {
-                    httpClient
-                }
-                val req = okhttp3.Request.Builder()
-                    .url(endpoint)
-                    .header("x-goog-api-key", apiKey)
-                    .post(requestBody)
+            val callClient = if (readTimeoutMs != 35_000) {
+                httpClient.newBuilder()
+                    .connectTimeout(remainingMs.coerceAtMost(15_000).toLong(), TimeUnit.MILLISECONDS)
+                    .readTimeout(remainingMs.coerceAtMost(readTimeoutMs).toLong(), TimeUnit.MILLISECONDS)
                     .build()
+            } else {
+                httpClient
+            }
+            val req = okhttp3.Request.Builder()
+                .url(endpoint)
+                .header("x-goog-api-key", apiKey)
+                .post(requestBody)
+                .build()
+            val call = callClient.newCall(req)
+            onCallRegistered(call)
+            try {
+                if (isCancelled()) {
+                    call.cancel()
+                    throw InterruptedIOException("cancelled")
+                }
                 var retryAfterMs = 0L
-                val (code, rawResp) = callClient.newCall(req).execute().use { resp ->
+                val (code, rawResp) = call.execute().use { resp ->
                     retryAfterMs = (resp.header("Retry-After")?.trim()?.toLongOrNull() ?: 0L) * 1000L
                     resp.code to (resp.body?.string().orEmpty())
                 }
+                if (isCancelled()) throw InterruptedIOException("cancelled")
                 lastCode = code
                 lastRaw = rawResp
                 if (code != 429 && code != 503) return code to rawResp
                 if (code == 429 && isHardDailyQuota429(rawResp)) return code to rawResp
                 if (attempt < 2) {
+                    if (isCancelled()) throw InterruptedIOException("cancelled")
                     val jitter = (System.nanoTime() and 0x1FFL)
                     val waitMs = if (retryAfterMs in 500L..12_000L) retryAfterMs else ((attempt + 1) * 1600L + jitter)
                     Thread.sleep(waitMs.coerceAtMost((deadlineMs - System.currentTimeMillis()).coerceAtLeast(300L)))
                 }
             } catch (t: Throwable) {
+                if (isCancelled()) throw InterruptedIOException("cancelled")
+                if (t is InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw t
+                }
                 lastRaw = t.message ?: "network_error"
                 val offlineFailFast = (t is UnknownHostException || t is ConnectException) &&
                     context != null && !isOnline(context)
                 if (offlineFailFast || attempt >= 2) throw t
                 Thread.sleep((attempt + 1) * 1400L)
+            } finally {
+                onCallUnregistered(call)
             }
         }
         return lastCode to lastRaw
+    }
+
+    private fun newHedgedGenerateContentCall(
+        apiKey: String,
+        model: String,
+        requestBody: RequestBody,
+        context: Context?
+    ): GeminiHedgedCall = object : GeminiHedgedCall {
+        @Volatile private var currentCall: okhttp3.Call? = null
+        @Volatile private var cancelled = false
+
+        override fun execute(): GeminiHedgedResponse {
+            val (code, raw) = executeGenerateContentWithRetries(
+                apiKey = apiKey,
+                model = model,
+                requestBody = requestBody,
+                readTimeoutMs = 35_000,
+                context = context,
+                isCancelled = { cancelled },
+                onCallRegistered = { currentCall = it },
+                onCallUnregistered = { if (currentCall === it) currentCall = null }
+            )
+            return GeminiHedgedResponse(code, raw, model, attempt = 0)
+        }
+
+        override fun cancel() {
+            cancelled = true
+            currentCall?.cancel()
+        }
+    }
+
+    /** Races two identical text requests, then tries at most two fallback models. */
+    private fun postGenerateContentHedged(
+        apiKey: String,
+        model: String,
+        payload: JSONObject,
+        context: Context?
+    ): GeminiHedgedResponse {
+        require(model.isNotBlank()) { "model must not be blank" }
+        val models = GeminiTextPolicy.fallbackModels(model, textFallbackModels)
+        val payloadBytes = payload.toString().toByteArray(Charsets.UTF_8)
+        var lastResponse = GeminiHedgedResponse(500, "", model, attempt = 0)
+        for ((index, candidate) in models.withIndex()) {
+            val response = hedgedRequests.execute(
+                model = candidate,
+                callFactory = { candidateModel ->
+                    newHedgedGenerateContentCall(
+                        apiKey = apiKey,
+                        model = candidateModel,
+                        requestBody = payloadBytes.toRequestBody(jsonMediaType),
+                        context = context
+                    )
+                }
+            )
+            lastResponse = response
+            if (response.code in 200..299) return response
+            // A hard daily quota is not a model availability problem; do not spend
+            // requests on other models or on another hedge.
+            if (response.code == 429 && isHardDailyQuota429(response.body)) return response
+            if (!GeminiTextPolicy.isFallbackStatus(response.code) || index == models.lastIndex) {
+                return response
+            }
+        }
+        return lastResponse
     }
 
     private fun buildRequestBody(contents: JSONArray): JSONObject {

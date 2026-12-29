@@ -13,6 +13,8 @@ object JarvisExecutors {
     private val uiDbCounter = AtomicInteger(1)
     private val cloudNetCounter = AtomicInteger(1)
     private val heavyMediaCounter = AtomicInteger(1)
+    private val geminiHedgeCounter = AtomicInteger(1)
+    private val geminiHedgeTimerCounter = AtomicInteger(1)
 
     /** Single daemon thread for fast local SQLite & dashboard reads. */
     val uiDb: ExecutorService = Executors.newSingleThreadExecutor(
@@ -33,6 +35,21 @@ object JarvisExecutors {
     /** Single low-priority daemon thread for heavy gallery scans, PDFs, or ZIP tasks. */
     val heavyMedia: ExecutorService = Executors.newSingleThreadExecutor(
         daemonFactory("jarvis-heavy-media-${heavyMediaCounter.getAndIncrement()}", Thread.MIN_PRIORITY + 1)
+    )
+
+    /**
+     * Dedicated bounded pool for the two concurrent requests in a Gemini hedge.
+     * It is deliberately separate from cloudNet: askCloud callers already occupy
+     * both cloudNet threads while they wait for their winning response.
+     */
+    val geminiHedge: ExecutorService = Executors.newFixedThreadPool(
+        4,
+        daemonFactory("jarvis-gemini-hedge-${geminiHedgeCounter.getAndIncrement()}", Thread.NORM_PRIORITY)
+    )
+
+    /** Only schedules hedge timers; it never performs network or database work. */
+    val geminiHedgeScheduler = Executors.newSingleThreadScheduledExecutor(
+        daemonFactory("jarvis-gemini-hedge-timer-${geminiHedgeTimerCounter.getAndIncrement()}", Thread.NORM_PRIORITY)
     )
 
     private fun daemonFactory(threadName: String, threadPriority: Int): ThreadFactory =
