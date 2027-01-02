@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- JARVIS OS v2.9.0 — Reference-Faithful Core C7 Obsidian Charcoal Palette -->
+    <!-- Zero Blur | Unisoc T620 / Mali-G57 MP1 | 100% Canvas Prototype Parity -->
+
+    <!-- 5-Tier Neutral Charcoal-Violet Surface Ladder -->
+    <color name="jarvis_surface_0">#111217</color>
+    <color name="jarvis_surface_1">#1B1D25</color>
+    <color name="jarvis_surface_2">#222530</color>
+    <color name="jarvis_surface_3">#2A2D3A</color>
+    <color name="jarvis_surface_4">#343849</color>
+
+    <!-- 1dp Hairlines / Borders -->
+    <color name="jarvis_border_hairline">#14FFFFFF</color>
+    <color name="jarvis_border_rim">#24FFFFFF</color>
+    <color name="jarvis_border_strong">#33FFFFFF</color>
+    <color name="jarvis_border_focus">#38BDF8</color>
+
+    <!-- WCAG AA/AAA Inks -->
+    <color name="jarvis_ink_primary">#F7F7F9</color>
+    <color name="jarvis_ink_secondary">#B4B7C4</color>
+    <color name="jarvis_ink_muted">#7C8091</color>
+    <color name="jarvis_ink_on_accent">#111217</color>
+
+    <!-- Reference Prototype Hero & Voice Tokens -->
+    <color name="jarvis_cta_white">#F7F7F9</color>
+    <color name="jarvis_cta_ink">#111217</color>
+    <color name="jarvis_voice_bg">#0D0E13</color>
+    <color name="jarvis_voice_tail">#6E7385</color>
+    <color name="jarvis_accent_indigo">#6366F1</color>
+    <color name="jarvis_accent_violet">#5B4EF5</color>
+    <color name="jarvis_accent_teal">#22B8A0</color>
+
+    <!-- Accents & Semantic Colors -->
+    <color name="jarvis_accent_primary">#38BDF8</color>
+    <color name="jarvis_accent_ai">#818CF8</color>
+    <color name="jarvis_accent_success">#22C55E</color>
+    <color name="jarvis_accent_warning">#F59E0B</color>
+    <color name="jarvis_accent_error">#EF4444</color>
+    <color name="jarvis_accent_danger">#FCA5A5</color>
+
+    <!-- Soft Semantic Tints (10% alpha) -->
+    <color name="jarvis_tint_success">#1A22C55E</color>
+    <color name="jarvis_tint_warning">#1AF59E0B</color>
+    <color name="jarvis_tint_danger">#1AFCA5A5</color>
+    <color name="jarvis_tint_accent">#1A38BDF8</color>
+
+    <!-- Backward-Compatible Aliases -->
+    <color name="jarvis_bg_root">@color/jarvis_surface_0</color>
+    <color name="jarvis_bg_surface">@color/jarvis_surface_1</color>
+    <color name="jarvis_bg_surface_alt">@color/jarvis_surface_2</color>
+    <color name="jarvis_bg_sheet">@color/jarvis_surface_3</color>
+    <color name="jarvis_bg_input">@color/jarvis_surface_1</color>
+    <color name="jarvis_surface_elevated">@color/jarvis_surface_3</color>
+    <color name="jarvis_surface_highest">@color/jarvis_surface_4</color>
+    <color name="jarvis_border_subtle">@color/jarvis_border_hairline</color>
+    <color name="jarvis_border_glass">@color/jarvis_border_rim</color>
+    <color name="jarvis_accent_secondary">@color/jarvis_surface_3</color>
+    <color name="jarvis_success_bg">@color/jarvis_tint_success</color>
+    <color name="jarvis_warning_bg">@color/jarvis_tint_warning</color>
+    <color name="jarvis_danger_bg">@color/jarvis_tint_danger</color>
+    <color name="jarvis_btn_primary_text">@color/jarvis_ink_on_accent</color>
+    <color name="jarvis_text_primary">@color/jarvis_ink_primary</color>
+    <color name="jarvis_text_secondary">@color/jarvis_ink_secondary</color>
+    <color name="jarvis_text_muted">@color/jarvis_ink_muted</color>
+    <color name="jarvis_text_accent">@color/jarvis_accent_primary</color>
+
+    <!-- Navigation & Bubble Tokens -->
+    <color name="jarvis_nav_bg">@color/jarvis_surface_1</color>
+    <color name="jarvis_nav_active">@color/jarvis_accent_primary</color>
+    <color name="jarvis_nav_inactive">@color/jarvis_surface_2</color>
+    <color name="jarvis_bubble_user_bg">#1E3A5F</color>
+    <color name="jarvis_bubble_user_stroke">#2E5485</color>
+
+    <!-- Track 1: Theme, Scrim & Circle Button Tokens -->
+    <color name="jarvis_circle_btn_bg">#08FFFFFF</color>
+    <color name="jarvis_circle_btn_stroke">#1FFFFFFF</color>
+    <color name="jarvis_dock_scrim_start">#F5111217</color>
+    <color name="jarvis_dock_scrim_end">#00111217</color>
+    <color name="jarvis_voice_tail_muted">#6E7385</color>
+</resources>

@@ -6,8 +6,43 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  select:
     runs-on: ubuntu-latest
+    outputs:
+      zip: ${{ steps.select.outputs.zip }}
+      r21: ${{ steps.select.outputs.r21 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select the newest source archive
+        id: select
+        run: |
+          set -euo pipefail
+          ZIP=$(for f in jarvis-*.zip; do
+            [ -f "$f" ] || continue
+            ts=$(git log -1 --format=%ct -- "$f" 2>/dev/null || echo 0)
+            echo "$ts $f"
+          done | sort -k1,1nr -k2,2Vr | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$ZIP" ]; then
+            echo "::error::No jarvis-*.zip file found in repository root!"
+            exit 1
+          fi
+          echo "zip=$ZIP" >> "$GITHUB_OUTPUT"
+          if [ "$ZIP" = "jarvis-r21-liquid.zip" ]; then
+            echo "r21=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "r21=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: select
+    # R21 is debug-verified below until physical-device QA is complete. Do not sign or publish it.
+    if: needs.select.outputs.r21 != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -72,8 +107,17 @@ jobs:
           EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
         run: |
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          CERT_OUT=$("$APKSIGNER" verify --print-certs _build_src/app/build/outputs/apk/release/app-release.apk)
+          CERT_OUT=$("$APKSIGNER" verify --verbose --print-certs _build_src/app/build/outputs/apk/release/app-release.apk)
           echo "$CERT_OUT"
+          if [ -z "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::EXPECTED_CERT_SHA256 must be configured to prevent signing key drift."
+            exit 1
+          fi
+          EXPECTED_CLEAN=$(echo "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          if ! [[ "$EXPECTED_CLEAN" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::EXPECTED_CERT_SHA256 must be 64 hexadecimal characters."
+            exit 1
+          fi
           ACTUAL_SHA256=$(echo "$CERT_OUT" | grep -m1 "certificate SHA-256 digest:" | awk '{print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')
           echo "Actual SHA-256: $ACTUAL_SHA256"
           if [ -n "$EXPECTED_CERT_SHA256" ]; then
@@ -85,9 +129,188 @@ jobs:
             echo "Certificate SHA-256 verified OK."
           fi
 
+      - name: Validate APK package and capture integrity evidence
+        env:
+          PREVIOUS_VERSION_CODE: ${{ vars.PREVIOUS_VERSION_CODE }}
+        run: |
+          set -euo pipefail
+          APK=_build_src/app/build/outputs/apk/release/app-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          ZIPALIGN="$(dirname "$AAPT")/zipalign"
+          mkdir -p release-evidence
+          "$AAPT" dump badging "$APK" > release-evidence/badging.txt
+          cat release-evidence/badging.txt
+          grep -q "^package: name='com.jarvis.os'" release-evidence/badging.txt
+          VERSION=$(grep '^package:' release-evidence/badging.txt | grep -o "versionCode='[0-9]*'" | cut -d"'" -f2)
+          [[ "$VERSION" =~ ^[0-9]+$ ]]
+          if [ -n "$PREVIOUS_VERSION_CODE" ]; then
+            [[ "$PREVIOUS_VERSION_CODE" =~ ^[0-9]+$ ]]
+            (( VERSION > PREVIOUS_VERSION_CODE ))
+          else
+            echo "::warning::Previous version code not configured; upgrade continuity not verified."
+          fi
+          "$ZIPALIGN" -c -v 4 "$APK" > release-evidence/zipalign.txt
+          unzip -t "$APK" > release-evidence/zip-test.txt
+          cp "$APK" "release-evidence/jarvis-${VERSION}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.apk"
+          (cd release-evidence && sha256sum *.apk > SHA256SUMS.txt)
+
       - name: Upload Release APK Artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: jarvis-v2.9.0-corec7-release-apk
-          path: _build_src/app/build/outputs/apk/release/app-release.apk
+          name: jarvis-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-evidence/
+          if-no-files-found: error
+
+      - name: Publish private repository prerelease backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="r20-ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" release-evidence/* --target "$GITHUB_SHA" --prerelease --title "$TAG" --notes "Engineering build; device upgrade not yet validated."
+          gh release view "$TAG" --json assets,url
+
+  verify-r21-debug:
+    needs: select
+    if: needs.select.outputs.r21 == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify direct Android source
+        run: |
+          set -euo pipefail
+          test -f app/build.gradle.kts
+          test -f settings.gradle.kts
+          echo "Building Android source directly from repository root"
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          # v3's legacy `tools` package is no longer available from Google.
+          packages: platform-tools
+      - name: Locate Android sdkmanager
+        id: android-sdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for candidate in "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager; do
+              if [ -x "$candidate" ]; then SDKMANAGER="$candidate"; break; fi
+            done
+          fi
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager was not installed."
+            exit 1
+          fi
+          echo "sdkmanager=$SDKMANAGER" >> "$GITHUB_OUTPUT"
+      - name: Install Android 36 platform and build tools
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${{ steps.android-sdk.outputs.sdkmanager }}"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0"
+      - name: Run unit tests and debug APK build
+        shell: bash
+        run: |
+          set -euo pipefail
+          GRADLE_LOG="$RUNNER_TEMP/jarvis-gradle.log"
+          set +e
+          gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace > "$GRADLE_LOG" 2>&1
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          root = Path('app/build/test-results/testDebugUnitTest')
+          failures = 0
+          for result in sorted(root.rglob('*.xml')):
+              try:
+                  suite = ET.parse(result).getroot()
+              except ET.ParseError as exc:
+                  print(f'::error::Invalid JUnit XML {result}: {exc}')
+                  continue
+              print(f"::notice::{suite.get('name', result.name)}: tests={suite.get('tests', '?')} failures={suite.get('failures', '?')} errors={suite.get('errors', '?')} skipped={suite.get('skipped', '?')}")
+              for case in suite.iter('testcase'):
+                  for problem in list(case.findall('failure')) + list(case.findall('error')):
+                      failures += 1
+                      message = (problem.get('message') or problem.tag).replace('%', '%25').replace('\n', '%0A').replace('\r', '%0D')
+                      lines = [line.strip() for line in (problem.text or '').splitlines() if line.strip()]
+                      detail = lines[0] if lines else ''
+                      print(f'::error::{case.get("classname", "")}.{case.get("name", "")}: {message}' + (f' | {detail}' if detail else ''))
+              if failures >= 50:
+                  print('::warning::JUnit failure annotation limit reached (50).')
+                  break
+          PY
+            while IFS= read -r line; do
+              clean="${line//$'\r'/}"
+              clean="${clean//%/\\%25}"
+              echo "::error::$clean"
+            done < <(grep -E '(^e:|^.*error:|FAILURE:|What went wrong|Execution failed)' "$GRADLE_LOG" | head -80)
+            echo "::error::Gradle exited with status $status"
+            exit "$status"
+          fi
+      - name: Publish Gemini latency metrics
+        run: python3 .github/scripts/report_jarvis_metrics.py
+      - name: Verify R21 debug APK and JUnit outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          apks=(app/build/outputs/apk/debug/*.apk)
+          if [ "${#apks[@]}" -ne 1 ] || [ ! -s "${apks[0]}" ]; then
+            echo "::error::Expected exactly one non-empty debug APK."
+            exit 1
+          fi
+          mapfile -t test_results < <(find app/build/test-results/testDebugUnitTest -type f -name '*.xml' -print)
+          if [ "${#test_results[@]}" -eq 0 ]; then
+            echo "::error::Expected JUnit XML test results."
+            exit 1
+          fi
+          for result in "${test_results[@]}"; do
+            if [ ! -s "$result" ]; then
+              echo "::error::Empty JUnit result: $result"
+              exit 1
+            fi
+          done
+          mapfile -t v240_results < <(find app/build/test-results/testDebugUnitTest -type f -name 'TEST-com.jarvis.os.V240OrganismUiTest.xml' -print)
+          if [ "${#v240_results[@]}" -ne 1 ]; then
+            echo "::error::Expected one V240OrganismUiTest JUnit result."
+            exit 1
+          fi
+          if ! grep -q 'audioRmsSmoother_resetSilenceClearsStaleVoiceEnergy' "${v240_results[0]}"; then
+            echo "::error::V240 silence-reset regression test did not run."
+            exit 1
+          fi
+          sha256sum "${apks[0]}" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          find app/build/test-results/testDebugUnitTest -name '*.xml' -type f -print
+      - name: Upload R21 debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-r21-debug-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: app/build/outputs/apk/debug/
+          if-no-files-found: error
+      - name: Upload R21 JUnit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-r21-junit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            app/build/test-results/testDebugUnitTest/**/*.xml
+            app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: error

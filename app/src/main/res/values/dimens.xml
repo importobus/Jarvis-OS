@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 8dp Grid Spacing Scale -->
+    <dimen name="jarvis_space_4">4dp</dimen>
+    <dimen name="jarvis_space_8">8dp</dimen>
+    <dimen name="jarvis_space_12">12dp</dimen>
+    <dimen name="jarvis_space_16">16dp</dimen>
+    <dimen name="jarvis_space_20">20dp</dimen>
+    <dimen name="jarvis_space_24">24dp</dimen>
+
+    <!-- 4 Unified Corner Radii -->
+    <dimen name="jarvis_radius_sheet">24dp</dimen>
+    <dimen name="jarvis_radius_card">16dp</dimen>
+    <dimen name="jarvis_radius_input">12dp</dimen>
+    <dimen name="jarvis_radius_pill">999dp</dimen>
+
+    <!-- Component Layout Metrics -->
+    <dimen name="jarvis_screen_padding">16dp</dimen>
+    <dimen name="jarvis_card_padding">16dp</dimen>
+    <dimen name="jarvis_section_gap">16dp</dimen>
+    <dimen name="jarvis_item_gap">8dp</dimen>
+    <dimen name="jarvis_touch_target">48dp</dimen>
+    <dimen name="jarvis_drag_handle_width">40dp</dimen>
+    <dimen name="jarvis_drag_handle_height">4dp</dimen>
+    <dimen name="jarvis_icon_sm">20dp</dimen>
+    <dimen name="jarvis_icon_md">24dp</dimen>
+
+    <!-- Backward-Compatible Radius Aliases -->
+    <dimen name="jarvis_card_radius">@dimen/jarvis_radius_card</dimen>
+    <dimen name="jarvis_sheet_radius">@dimen/jarvis_radius_sheet</dimen>
+    <dimen name="jarvis_input_radius">@dimen/jarvis_radius_input</dimen>
+
+    <!-- Typography Scale (Arabic 15sp-16sp Body Floor) -->
+    <dimen name="jarvis_text_display">26sp</dimen>
+    <dimen name="jarvis_text_title">20sp</dimen>
+    <dimen name="jarvis_text_heading">17sp</dimen>
+    <dimen name="jarvis_text_body_large">16sp</dimen>
+    <dimen name="jarvis_text_body">15sp</dimen>
+    <dimen name="jarvis_text_label">13sp</dimen>
+    <dimen name="jarvis_text_caption">12sp</dimen>
+
+    <!-- Track 1: Home, Radii & Dock Metrics -->
+    <dimen name="jarvis_home_padding_h">20dp</dimen>
+    <dimen name="jarvis_radius_hero">22dp</dimen>
+    <dimen name="jarvis_radius_tile">20dp</dimen>
+    <dimen name="jarvis_radius_recent">18dp</dimen>
+    <dimen name="jarvis_top_circle_btn">44dp</dimen>
+    <dimen name="jarvis_dock_side_btn">48dp</dimen>
+    <dimen name="jarvis_dock_scrim_height">92dp</dimen>
+</resources>

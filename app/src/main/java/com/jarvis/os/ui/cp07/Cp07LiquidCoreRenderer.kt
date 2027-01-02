@@ -1,0 +1,461 @@
+package com.jarvis.os.ui.cp07
+
+import android.content.Context
+import android.opengl.GLES30
+import android.opengl.GLSurfaceView
+import android.util.Log
+import androidx.annotation.RawRes
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+
+/**
+ * OpenGL ES 3.0 renderer for the CP07 Liquid Core.
+ * Works seamlessly with TextureView+EGL14 (native View Z-order transparency) as well as GLSurfaceView.
+ * Strict 5-tap mapSDF fragment budget, zero live GPU blur, bounded harmonics.
+ */
+class Cp07LiquidCoreRenderer(
+    private val context: Context,
+    @RawRes private val vertShaderRes: Int,
+    @RawRes private val fragShaderRes: Int
+) : GLSurfaceView.Renderer {
+
+    private val lock = Any()
+
+    // Mutable simulation state updated from UI/Bus thread and consumed on GL thread
+    private var contextMode = Cp07ContextMode.IN_APP
+    private var systemState = Cp07SystemState.IDLE
+    private var morphGlyph = Cp07MorphGlyph.NONE
+    private var taskProgress = 0f
+    private var pRadius = 0.42f
+    private var orbNormX = 0f
+    private var orbNormY = 0f
+    private var islandW = 0.34f
+    private var islandH = 0.068f
+    private var pillBlend = 1f
+    private var heroOrbMode = false
+    private var haloScaleOverride = 1.0f
+
+    // Springs on GL thread
+    private val morphSpring = Cp07Spring(stiffness = 280f, dampingRatioIn = 0.66f, dampingRatioOut = 0.90f, initialValue = 0f)
+    private val semTintSpring = Cp07Spring(stiffness = 180f, dampingRatioIn = 0.85f, initialValue = 0f)
+    private val clickPulseSpring = Cp07Spring(stiffness = 340f, dampingRatioIn = 0.72f, initialValue = 0f)
+    private val pillBlendSpring = Cp07Spring(stiffness = 380f, dampingRatioIn = 0.80f, dampingRatioOut = 0.90f, initialValue = 1f)
+
+    private var programId = 0
+    private var vaoId = 0
+    private var vboId = 0
+    private var viewportW = 1
+    private var viewportH = 1
+    private var startTimeNs = System.nanoTime()
+    private var lastFrameNs = startTimeNs
+
+    // Uniform locations
+    private var uRes = -1
+    private var uTime = -1
+    private var uMat = -1
+    private var uPPos = -1
+    private var uPRad = -1
+    private var uPillSize = -1
+    private var uPillBlend = -1
+    private var uCPos = -1
+    private var uCRad = -1
+    private var uCAng = -1
+    private var uCStr = -1
+    private var uAxis = -1
+    private var uHarm = -1
+    private var uInertial = -1
+    private var uRipple = -1
+    private var uNeck = -1
+    private var uP1 = -1
+    private var uP2 = -1
+    private var uPR = -1
+    private var uSaddle = -1
+    private var uNuc = -1
+    private var uTarget = -1
+    private var uTargetPres = -1
+    private var uMorphType = -1
+    private var uMorphAmt = -1
+    private var uCursorAng = -1
+    private var uCursorPress = -1
+    private var uClickPulse = -1
+    private var uSemTint = -1
+    private var uSemPulse = -1
+    private var uHaloMult = -1
+    private var uGlyphFlip = -1
+    private var uProg = -1
+
+    fun setContextMode(mode: Cp07ContextMode) {
+        synchronized(lock) {
+            contextMode = mode
+            val targetBlend = if (mode == Cp07ContextMode.OUT_OF_APP) 1f else if (heroOrbMode) 0f else pillBlendSpring.target
+            pillBlend = targetBlend
+            pillBlendSpring.target = targetBlend
+            orbNormX = 0f
+            orbNormY = if (mode == Cp07ContextMode.OUT_OF_APP) 0.86f else 0f
+        }
+    }
+
+    fun setPillBlendTarget(target: Float) {
+        synchronized(lock) {
+            val clamped = target.coerceIn(0f, 1f)
+            pillBlend = clamped
+            pillBlendSpring.target = clamped
+        }
+    }
+
+    fun setHeroOrbMode(isHero: Boolean) {
+        synchronized(lock) {
+            heroOrbMode = isHero
+            if (isHero) {
+                pillBlend = 0f
+                pillBlendSpring.snap(0f)
+            }
+        }
+    }
+
+    fun setSystemState(state: Cp07SystemState) {
+        synchronized(lock) {
+            val preset = Cp07OrganismPreset.forState(state)
+            val targetMorph = if (state.defaultGlyph == Cp07MorphGlyph.NONE) 0f else 1.0f
+            val targetTint = if (state == Cp07SystemState.SPEAKING) preset.semTint else state.defaultGlyph.semanticTint
+            // Compose updates can happen at a higher frequency than the simulation state changes.
+            // Skip only when both the state and its targets are already bound; an explicit glyph
+            // override must still be able to restore the semantic state afterwards.
+            if (systemState == state && morphGlyph == state.defaultGlyph &&
+                morphSpring.target == targetMorph && semTintSpring.target == targetTint
+            ) return
+            systemState = state
+            morphGlyph = state.defaultGlyph
+            morphSpring.target = targetMorph
+            semTintSpring.target = targetTint
+        }
+    }
+
+    fun setOrbNormalizedPosition(x: Float, y: Float) {
+        synchronized(lock) {
+            orbNormX = if (x.isFinite()) x.coerceIn(-0.9f, 0.9f) else 0f
+            orbNormY = if (y.isFinite()) y.coerceIn(-0.9f, 0.9f) else 0f
+        }
+    }
+
+    fun setHaloScaleOverride(mult: Float) {
+        synchronized(lock) {
+            haloScaleOverride = mult.coerceIn(0.25f, 1.25f)
+        }
+    }
+
+    fun triggerGlyph(glyph: Cp07MorphGlyph) {
+        synchronized(lock) {
+            morphGlyph = glyph
+            morphSpring.target = if (glyph == Cp07MorphGlyph.NONE) 0f else 1.05f
+            semTintSpring.target = glyph.semanticTint
+        }
+    }
+
+    fun triggerClickPulse() {
+        synchronized(lock) {
+            clickPulseSpring.snap(1.0f)
+            clickPulseSpring.target = 0f
+        }
+    }
+
+    fun setTaskProgress(progress: Float) {
+        synchronized(lock) {
+            taskProgress = progress.coerceIn(0f, 1f)
+        }
+    }
+
+    @Volatile private var audioRms: Float = 0f
+    @Volatile private var inertialX: Float = 0f
+    @Volatile private var inertialY: Float = 0f
+
+    /** Lock-free, zero-allocation live audio RMS setter feeding bounded u_harm & u_ripple. */
+    fun setAudioRms(rms: Float) {
+        audioRms = if (rms.isFinite()) rms.coerceIn(0f, 1f) else 0f
+    }
+
+    /** Lock-free drag/spring velocity setter feeding bounded u_inertial [-0.08..0.08]. */
+    fun setInertialVelocity(vx: Float, vy: Float) {
+        inertialX = if (vx.isFinite()) (vx * 0.00018f).coerceIn(-0.08f, 0.08f) else 0f
+        inertialY = if (vy.isFinite()) (-vy * 0.00018f).coerceIn(-0.08f, 0.08f) else 0f
+    }
+
+    fun hasActiveMotion(): Boolean {
+        synchronized(lock) {
+            return !morphSpring.isSettled() || !semTintSpring.isSettled() || !clickPulseSpring.isSettled() || !pillBlendSpring.isSettled() || audioRms > 0.02f
+        }
+    }
+
+    /** Called on the GL thread after shader compilation/linking and quad setup. */
+    fun isShaderProgramReady(): Boolean = programId != 0 && vaoId != 0
+
+    fun onSurfaceCreatedInternal() {
+        releaseGlResources()
+        GLES30.glClearColor(0f, 0f, 0f, 0f)
+        GLES30.glEnable(GLES30.GL_BLEND)
+        GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        val vertSrc = context.resources.openRawResource(vertShaderRes).bufferedReader().use { it.readText() }
+        val fragSrc = context.resources.openRawResource(fragShaderRes).bufferedReader().use { it.readText() }
+
+        val vs = compileShader(GLES30.GL_VERTEX_SHADER, vertSrc)
+        val fs = compileShader(GLES30.GL_FRAGMENT_SHADER, fragSrc)
+        if (vs == 0 || fs == 0) {
+            if (vs != 0) GLES30.glDeleteShader(vs)
+            if (fs != 0) GLES30.glDeleteShader(fs)
+            programId = 0
+            return
+        }
+        val prog = GLES30.glCreateProgram()
+        GLES30.glAttachShader(prog, vs)
+        GLES30.glAttachShader(prog, fs)
+        GLES30.glLinkProgram(prog)
+        val linkStatus = IntArray(1)
+        GLES30.glGetProgramiv(prog, GLES30.GL_LINK_STATUS, linkStatus, 0)
+        GLES30.glDeleteShader(vs)
+        GLES30.glDeleteShader(fs)
+        if (linkStatus[0] == 0) {
+            Log.w("JarvisCp07", "Shader link failed: ${GLES30.glGetProgramInfoLog(prog)}")
+            GLES30.glDeleteProgram(prog)
+            programId = 0
+            return
+        }
+        programId = prog
+
+        cacheUniforms(programId)
+        setupFullScreenQuad()
+        startTimeNs = System.nanoTime()
+        lastFrameNs = startTimeNs
+        // Automatic state re-bind after EGL context loss (screen lock / app switch)
+        synchronized(lock) {
+            val g = morphGlyph
+            morphSpring.target = if (g == Cp07MorphGlyph.NONE) 0f else 1f
+            semTintSpring.target = g.semanticTint
+        }
+    }
+
+    fun onSurfaceChangedInternal(width: Int, height: Int) {
+        viewportW = width.coerceAtLeast(1)
+        viewportH = height.coerceAtLeast(1)
+        GLES30.glViewport(0, 0, viewportW, viewportH)
+    }
+
+    fun onDrawFrameInternal() {
+        val now = System.nanoTime()
+        val dt = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
+        lastFrameNs = now
+        val elapsedSec = (now - startTimeNs) / 1_000_000_000f
+
+        val mode: Cp07ContextMode
+        val state: Cp07SystemState
+        val glyph: Cp07MorphGlyph
+        val prog: Float
+        val px: Float
+        val py: Float
+        val blend: Float
+        val morphVal: Float
+        val tintVal: Float
+        val pulseVal: Float
+        val haloScale: Float
+
+        synchronized(lock) {
+            mode = contextMode
+            state = systemState
+            glyph = morphGlyph
+            prog = taskProgress
+            px = orbNormX
+            py = orbNormY
+            haloScale = haloScaleOverride
+            morphVal = morphSpring.step(dt).coerceIn(0f, Cp07DesignTokens.MORPH_AMT_MAX)
+            tintVal = semTintSpring.step(dt).coerceIn(0f, 1f)
+            pulseVal = clickPulseSpring.step(dt).coerceIn(0f, 1f)
+            blend = if (heroOrbMode) 0f else pillBlendSpring.step(dt).coerceIn(0f, 1f)
+            pillBlend = blend
+        }
+
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        if (programId == 0 || vaoId == 0) return
+
+        GLES30.glUseProgram(programId)
+        GLES30.glBindVertexArray(vaoId)
+
+        val rms = audioRms
+        val t = elapsedSec
+        val pRadScale = if (mode == Cp07ContextMode.OUT_OF_APP && state == Cp07SystemState.SLEEP_TUCKED) {
+            Cp07DesignTokens.SLEEP_TUCKED_RADIUS
+        } else if (state == Cp07SystemState.SLEEP_TUCKED) {
+            (0.74f + kotlin.math.sin(t * 2.1f) * 0.018f + rms * 0.045f) * 0.45f
+        } else {
+            0.74f + kotlin.math.sin(t * 2.1f) * 0.018f + rms * 0.045f
+        }
+
+        val aspect = viewportW.toFloat() / viewportH.toFloat().coerceAtLeast(1f)
+        if (aspect >= 1f) {
+            islandW = kotlin.math.max(0.55f, aspect * 0.86f)
+            islandH = 0.72f
+        } else {
+            islandW = 0.78f
+            islandH = kotlin.math.max(0.55f, (1f / aspect.coerceAtLeast(0.01f)) * 0.72f)
+        }
+
+        val harm = Cp07UniformMath.computeHarmonics(rms)
+        val ripple = Cp07UniformMath.computeRipple(rms, t)
+        val preset = Cp07OrganismPreset.forState(state)
+        val activeMorphType = if (glyph == Cp07MorphGlyph.NONE && state == Cp07SystemState.SPEAKING) {
+            preset.morphType
+        } else {
+            glyph.uniformType
+        }
+        val activeProg = when {
+            state == Cp07SystemState.THINKING -> 0.22f + 0.68f * (0.5f + 0.5f * kotlin.math.sin(t * 1.9f))
+            prog > 0.001f -> prog
+            else -> preset.prog
+        }
+        val pulseFreq = when (state) {
+            Cp07SystemState.LOW_BATTERY, Cp07SystemState.THERMAL_GUARD -> 6.5f
+            else -> 3.4f
+        }
+        val nucX = px + kotlin.math.cos(t * 1.3f) * 0.14f
+        val nucY = py + kotlin.math.sin(t * 1.1f) * 0.14f + 0.12f
+
+        GLES30.glUniform2f(uRes, viewportW.toFloat(), viewportH.toFloat())
+        GLES30.glUniform1f(uTime, t)
+        GLES30.glUniform1f(uMat, Cp07UniformMath.normalizedMaterialFactor(state))
+        GLES30.glUniform2f(uPPos, px, py)
+        GLES30.glUniform1f(uPRad, pRadScale)
+        GLES30.glUniform2f(uPillSize, islandW, islandH)
+        GLES30.glUniform1f(uPillBlend, blend)
+        GLES30.glUniform2f(uCPos, px, py)
+        GLES30.glUniform1f(uCRad, 0f)
+        GLES30.glUniform1f(uCAng, 0f)
+        GLES30.glUniform1f(uCStr, 0f)
+        GLES30.glUniform1f(uAxis, t * 0.42f)
+        GLES30.glUniform3f(uHarm, harm.h1, harm.h2, harm.h3)
+        GLES30.glUniform2f(uInertial, inertialX, inertialY)
+        GLES30.glUniform3f(uRipple, ripple.amp, ripple.phase, t * 0.35f)
+        GLES30.glUniform1f(uNeck, 0.001f)
+        GLES30.glUniform2f(uP1, 0f, 0f)
+        GLES30.glUniform2f(uP2, 0f, 0f)
+        GLES30.glUniform1f(uPR, 0f)
+        GLES30.glUniform2f(uSaddle, 0f, 0f)
+        GLES30.glUniform2f(uNuc, nucX, nucY)
+        GLES30.glUniform2f(uTarget, px, py)
+        GLES30.glUniform1f(uTargetPres, 0f)
+        GLES30.glUniform1f(uMorphType, activeMorphType)
+        GLES30.glUniform1f(uMorphAmt, morphVal)
+        GLES30.glUniform1f(uCursorAng, 0f)
+        GLES30.glUniform1f(uCursorPress, 0f)
+        GLES30.glUniform1f(uClickPulse, pulseVal)
+        GLES30.glUniform1f(uSemTint, tintVal)
+        GLES30.glUniform1f(uSemPulse, (0.5f + 0.5f * kotlin.math.sin(t * pulseFreq)).coerceIn(0f, 1f))
+        GLES30.glUniform1f(uHaloMult, (state.haloMult * haloScale).coerceIn(0.25f, 1.25f))
+        GLES30.glUniform1f(uGlyphFlip, mode.glyphFlip)
+        GLES30.glUniform1f(uProg, activeProg.coerceIn(0f, 1f))
+
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        GLES30.glBindVertexArray(0)
+    }
+
+    fun releaseGlResources() {
+        if (vboId != 0) {
+            GLES30.glDeleteBuffers(1, intArrayOf(vboId), 0)
+            vboId = 0
+        }
+        if (vaoId != 0) {
+            GLES30.glDeleteVertexArrays(1, intArrayOf(vaoId), 0)
+            vaoId = 0
+        }
+        if (programId != 0) {
+            GLES30.glDeleteProgram(programId)
+            programId = 0
+        }
+    }
+
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) = onSurfaceCreatedInternal()
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) = onSurfaceChangedInternal(width, height)
+    override fun onDrawFrame(gl: GL10?) = onDrawFrameInternal()
+
+    private fun setupFullScreenQuad() {
+        val quad = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
+        val buf: FloatBuffer = ByteBuffer.allocateDirect(quad.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .put(quad)
+        buf.position(0)
+
+        val vaos = IntArray(1)
+        val vbos = IntArray(1)
+        GLES30.glGenVertexArrays(1, vaos, 0)
+        GLES30.glGenBuffers(1, vbos, 0)
+        vaoId = vaos[0]
+        vboId = vbos[0]
+        if (vaoId == 0 || vboId == 0) {
+            throw IllegalStateException("Unable to allocate the CP07 full-screen quad")
+        }
+
+        GLES30.glBindVertexArray(vaoId)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vboId)
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, quad.size * 4, buf, GLES30.GL_STATIC_DRAW)
+
+        val aPos = GLES30.glGetAttribLocation(programId, "a_pos")
+        if (aPos < 0) {
+            throw IllegalStateException("CP07 vertex shader is missing a_pos")
+        }
+        GLES30.glEnableVertexAttribArray(aPos)
+        GLES30.glVertexAttribPointer(aPos, 2, GLES30.GL_FLOAT, false, 0, 0)
+        GLES30.glBindVertexArray(0)
+    }
+
+    private fun cacheUniforms(prog: Int) {
+        uRes = GLES30.glGetUniformLocation(prog, "u_res")
+        uTime = GLES30.glGetUniformLocation(prog, "u_time")
+        uMat = GLES30.glGetUniformLocation(prog, "u_mat")
+        uPPos = GLES30.glGetUniformLocation(prog, "u_pPos")
+        uPRad = GLES30.glGetUniformLocation(prog, "u_pRad")
+        uPillSize = GLES30.glGetUniformLocation(prog, "u_pillSize")
+        uPillBlend = GLES30.glGetUniformLocation(prog, "u_pillBlend")
+        uCPos = GLES30.glGetUniformLocation(prog, "u_cPos")
+        uCRad = GLES30.glGetUniformLocation(prog, "u_cRad")
+        uCAng = GLES30.glGetUniformLocation(prog, "u_cAng")
+        uCStr = GLES30.glGetUniformLocation(prog, "u_cStr")
+        uAxis = GLES30.glGetUniformLocation(prog, "u_axis")
+        uHarm = GLES30.glGetUniformLocation(prog, "u_harm")
+        uInertial = GLES30.glGetUniformLocation(prog, "u_inertial")
+        uRipple = GLES30.glGetUniformLocation(prog, "u_ripple")
+        uNeck = GLES30.glGetUniformLocation(prog, "u_neck")
+        uP1 = GLES30.glGetUniformLocation(prog, "u_p1")
+        uP2 = GLES30.glGetUniformLocation(prog, "u_p2")
+        uPR = GLES30.glGetUniformLocation(prog, "u_pR")
+        uSaddle = GLES30.glGetUniformLocation(prog, "u_saddle")
+        uNuc = GLES30.glGetUniformLocation(prog, "u_nuc")
+        uTarget = GLES30.glGetUniformLocation(prog, "u_target")
+        uTargetPres = GLES30.glGetUniformLocation(prog, "u_targetPres")
+        uMorphType = GLES30.glGetUniformLocation(prog, "u_morphType")
+        uMorphAmt = GLES30.glGetUniformLocation(prog, "u_morphAmt")
+        uCursorAng = GLES30.glGetUniformLocation(prog, "u_cursorAng")
+        uCursorPress = GLES30.glGetUniformLocation(prog, "u_cursorPress")
+        uClickPulse = GLES30.glGetUniformLocation(prog, "u_clickPulse")
+        uSemTint = GLES30.glGetUniformLocation(prog, "u_semTint")
+        uSemPulse = GLES30.glGetUniformLocation(prog, "u_semPulse")
+        uHaloMult = GLES30.glGetUniformLocation(prog, "u_haloMult")
+        uGlyphFlip = GLES30.glGetUniformLocation(prog, "u_glyphFlip")
+        uProg = GLES30.glGetUniformLocation(prog, "u_prog")
+    }
+
+    private fun compileShader(type: Int, src: String): Int {
+        val shader = GLES30.glCreateShader(type)
+        if (shader == 0) return 0
+        GLES30.glShaderSource(shader, src)
+        GLES30.glCompileShader(shader)
+        val status = IntArray(1)
+        GLES30.glGetShaderiv(shader, GLES30.GL_COMPILE_STATUS, status, 0)
+        if (status[0] == 0) {
+            Log.w("JarvisCp07", "Shader compilation failed: ${GLES30.glGetShaderInfoLog(shader)}")
+            GLES30.glDeleteShader(shader)
+            return 0
+        }
+        return shader
+    }
+}

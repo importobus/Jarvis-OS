@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/assistRootBackdrop"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/jarvis_voice_bg"
+    android:layoutDirection="rtl">
+
+    <LinearLayout
+        android:id="@+id/assistSheetCard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_voice_hud_radial"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="@dimen/jarvis_space_8"
+        android:paddingBottom="@dimen/jarvis_space_24">
+
+        <!-- Drag Handle (swipe down to dismiss) -->
+        <FrameLayout
+            android:id="@+id/assistDragHandle"
+            android:layout_width="match_parent"
+            android:layout_height="24dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="@dimen/jarvis_drag_handle_width"
+                android:layout_height="@dimen/jarvis_drag_handle_height"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_drag_handle" />
+        </FrameLayout>
+
+        <!-- 3-Part RTL Top Bar (Reference 1 Middle) -->
+        <LinearLayout
+            android:id="@+id/voiceTopBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="@dimen/jarvis_space_4"
+            android:paddingBottom="@dimen/jarvis_space_8">
+
+            <ImageButton
+                android:id="@+id/btnVoiceBack"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_circle_hairline_btn"
+                android:contentDescription="رجوع"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_arrow_forward"
+                app:tint="@color/jarvis_ink_primary" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/tvVoiceTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:text="التحدث مع جارفيس"
+                    android:textColor="@color/jarvis_ink_primary"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAssistHealth"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:letterSpacing="0"
+                    android:maxLines="1"
+                    android:text="تفضل، أنا أستمع إليك"
+                    android:textColor="@color/jarvis_ink_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnVoiceMore"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_circle_hairline_btn"
+                android:contentDescription="خيارات وإدخال نصي"
+                android:padding="10dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_settings"
+                app:tint="@color/jarvis_ink_primary" />
+        </LinearLayout>
+
+        <!-- AutomationSupervisor Active Banner -->
+        <LinearLayout
+            android:id="@+id/assistSupervisorBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/jarvis_space_4"
+            android:layout_marginBottom="@dimen/jarvis_space_8"
+            android:background="@drawable/bg_banner_warning"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvAssistSupervisorInfo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="0"
+                android:text="مهمة تلقائية نشطة حالياً"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_accent_warning" />
+
+            <Button
+                android:id="@+id/btnAssistPauseAutomation"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:backgroundTint="@color/jarvis_tint_danger"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:letterSpacing="0"
+                android:text="إيقاف مؤقت"
+                android:textAllCaps="false"
+                android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                android:textColor="@color/jarvis_accent_danger"
+                app:cornerRadius="@dimen/jarvis_radius_input" />
+        </LinearLayout>
+
+        <!-- Upper spacer pushing orb to upper-middle focal area -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Centered 240dp Voice Orb Slot (GPU CP07 Core + Zero-GPU Fallback) -->
+        <FrameLayout
+            android:id="@+id/voiceOrbSlot"
+            android:layout_width="240dp"
+            android:layout_height="240dp"
+            android:layout_gravity="center_horizontal">
+
+            <com.jarvis.os.ui.cp07.Cp07LiquidCoreView
+                android:id="@+id/cp07VoiceCore"
+                android:layout_width="224dp"
+                android:layout_height="224dp"
+                android:layout_gravity="center" />
+
+            <com.jarvis.os.AiVoiceOrbView
+                android:id="@+id/orbAssist"
+                android:layout_width="224dp"
+                android:layout_height="224dp"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Open-Canvas Two-Tone Transcript (no box/border) -->
+        <TextView
+            android:id="@+id/tvAssistResponse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/jarvis_space_20"
+            android:background="@android:color/transparent"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:letterSpacing="0"
+            android:lineSpacingMultiplier="1.25"
+            android:maxLines="4"
+            android:minLines="2"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="جاهز — اضغط زر المايك وتحدث مباشرة."
+            android:textColor="@color/jarvis_ink_primary"
+            android:textSize="19.5sp"
+            android:textStyle="bold" />
+
+        <!-- Tucked Pending Confirmation Action -->
+        <Button
+            android:id="@+id/btnAssistConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="@dimen/jarvis_space_16"
+            android:backgroundTint="@color/jarvis_cta_white"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:letterSpacing="0"
+            android:text="تأكيد التنفيذ"
+            android:textAllCaps="false"
+            android:textAppearance="@style/TextAppearance.Jarvis.Label"
+            android:textColor="@color/jarvis_cta_ink"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="@dimen/jarvis_radius_card" />
+
+        <!-- Lower spacer anchoring voice dock cleanly at bottom -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 3-Button Bottom Voice Dock (Reference 1 Middle) -->
+        <LinearLayout
+            android:id="@+id/assistControlDock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/jarvis_space_12"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <!-- Read Screen (48dp neutral hairline circle; long-press toggles text input) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/btnAssistReadScreen"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_circle_hairline_btn"
+                    android:contentDescription="قراءة الشاشة"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text=""
+                    app:backgroundTint="@null"
+                    app:cornerRadius="24dp"
+                    app:icon="@drawable/ic_eye"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/jarvis_ink_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:text="اقرأ الشاشة"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+            </LinearLayout>
+
+            <!-- Center Concentric White Mic (96 / 72 / 50dp) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:layout_width="96dp"
+                    android:layout_height="96dp"
+                    android:background="@drawable/bg_concentric_outer">
+
+                    <FrameLayout
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_concentric_mid">
+
+                        <Button
+                            android:id="@+id/btnAssistMute"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
+                            android:layout_gravity="center"
+                            android:backgroundTint="@color/jarvis_cta_white"
+                            android:contentDescription="تشغيل أو كتم الميكروفون"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:minHeight="0dp"
+                            android:padding="0dp"
+                            android:text=""
+                            app:cornerRadius="25dp"
+                            app:icon="@drawable/ic_mic"
+                            app:iconGravity="textStart"
+                            app:iconPadding="0dp"
+                            app:iconSize="22dp"
+                            app:iconTint="@color/jarvis_cta_ink" />
+                    </FrameLayout>
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tvAssistMuteLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:text="تحدّث"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_primary" />
+            </LinearLayout>
+
+            <!-- Close (48dp neutral hairline circle) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/btnAssistClose"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_circle_hairline_btn"
+                    android:contentDescription="إغلاق المساعد"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text=""
+                    app:backgroundTint="@null"
+                    app:cornerRadius="24dp"
+                    app:icon="@drawable/ic_close"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:iconSize="20dp"
+                    app:iconTint="@color/jarvis_ink_primary" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:letterSpacing="0"
+                    android:text="إغلاق"
+                    android:textAppearance="@style/TextAppearance.Jarvis.Caption"
+                    android:textColor="@color/jarvis_ink_secondary" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Collapsible Text Command Capsule (hidden by default; toggled via btnVoiceMore or ReadScreen long-press) -->
+        <LinearLayout
+            android:id="@+id/assistInputBarHost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/jarvis_space_16"
+            android:background="@drawable/bg_command_capsule"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etAssistInput"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="أو اكتب أمراً سريعاً..."
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences"
+                android:letterSpacing="0"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Jarvis.Body"
+                android:textColor="@color/jarvis_ink_primary"
+                android:textColorHint="@color/jarvis_ink_muted" />
+
+            <Button
+                android:id="@+id/btnAssistSend"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:backgroundTint="@color/jarvis_cta_white"
+                android:contentDescription="إرسال"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:text=""
+                app:cornerRadius="22dp"
+                app:icon="@drawable/ic_send"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/jarvis_cta_ink" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
